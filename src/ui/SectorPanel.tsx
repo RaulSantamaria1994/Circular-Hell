@@ -3,6 +3,7 @@ import {
   type Action,
   BUILDING_IDS,
   BUILDINGS,
+  type BuildingId,
   baseStrength,
   buildingFits,
   countUnits,
@@ -21,6 +22,7 @@ import {
 import { Icon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
+  LEVEL_TEXT,
   playerName,
   RING_TEXT,
   resourceText,
@@ -108,7 +110,10 @@ export function SectorPanel(props: SectorPanelProps) {
         {sector.building && (
           <>
             {" "}
-            <b>{BUILDING_TEXT[sector.building].name}:</b> {BUILDING_TEXT[sector.building].effect}
+            <b>
+              {BUILDING_TEXT[sector.building].name}, nivel {LEVEL_TEXT[sector.level]}:
+            </b>{" "}
+            {BUILDING_TEXT[sector.building].effects[sector.level - 1]}
           </>
         )}
         {defended && sector.home === null && (
@@ -149,30 +154,71 @@ export function SectorPanel(props: SectorPanelProps) {
         <div className="group">
           <h3>Construir</h3>
           <div className="choices">
-            {BUILDING_IDS.filter((id) => buildingFits(sector, id)).map((building) => {
-              const action: Action = { type: "build", sector: sector.id, building };
-              return (
-                <button
+            {BUILDING_IDS.filter((id) => buildingFits(sector, id))
+              .sort((a, b) => Number(BUILDINGS[b].special) - Number(BUILDINGS[a].special))
+              .map((building) => (
+                <BuildButton
                   key={building}
-                  type="button"
-                  disabled={whyNot(view, action) !== null}
-                  onClick={() => onAction(action)}
-                >
-                  <Icon name={building} size={26} />
-                  <span>
-                    <b>{BUILDING_TEXT[building].name}</b>
-                    <small>{BUILDING_TEXT[building].effect}</small>
-                  </span>
-                  <strong className="cost">
-                    {BUILDINGS[building].cost} <Icon name="brimstone" size={16} />
-                  </strong>
-                </button>
-              );
-            })}
+                  view={view}
+                  action={{ type: "build", sector: sector.id, building }}
+                  building={building}
+                  level={1}
+                  onAction={onAction}
+                />
+              ))}
+          </div>
+        </div>
+      )}
+      {active && sector.building && sector.level < 2 && (
+        <div className="group">
+          <h3>Mejorar</h3>
+          <div className="choices">
+            <BuildButton
+              view={view}
+              action={{ type: "improve", sector: sector.id }}
+              building={sector.building}
+              level={2}
+              onAction={onAction}
+            />
           </div>
         </div>
       )}
     </section>
+  );
+}
+
+function BuildButton({
+  view,
+  action,
+  building,
+  level,
+  onAction,
+}: {
+  view: GameView;
+  action: Action;
+  building: BuildingId;
+  level: 1 | 2;
+  onAction: (action: Action) => void;
+}) {
+  const { name, effects } = BUILDING_TEXT[building];
+  const problem = whyNot(view, action);
+  return (
+    <button
+      type="button"
+      className={BUILDINGS[building].special ? "special" : undefined}
+      disabled={problem !== null}
+      title={problem ?? undefined}
+      onClick={() => onAction(action)}
+    >
+      <Icon name={building} size={26} />
+      <span>
+        <b>{level > 1 ? `${name}, nivel II` : name}</b>
+        <small>{effects[level - 1]}</small>
+      </span>
+      <strong className="cost">
+        {BUILDINGS[building].cost} <Icon name="brimstone" size={16} />
+      </strong>
+    </button>
   );
 }
 
@@ -187,9 +233,9 @@ function Recruit({
 }) {
   const [units, setUnits] = useState<Units>(noUnits);
   const room = RULES.stackLimit - countUnits(sector.units);
-  const cost = recruitCost(view, view.viewer, units);
+  const cost = recruitCost(sector, units);
   const { souls } = view.players[view.viewer];
-  const priceOf = (type: UnitType) => recruitCost(view, view.viewer, { ...noUnits(), [type]: 1 });
+  const priceOf = (type: UnitType) => recruitCost(sector, { ...noUnits(), [type]: 1 });
   const action: Action = { type: "recruit", sector: sector.id, units };
   const maxOf = (type: UnitType) =>
     countUnits(units) < room && cost + priceOf(type) <= souls ? units[type] + 1 : units[type];

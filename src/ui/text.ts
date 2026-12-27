@@ -40,76 +40,164 @@ export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passiv
   },
 };
 
-export const UNIT_TEXT: Record<UnitType, { name: string; many: string; note: string }> = {
-  imp: { name: "Diablillo", many: "Diablillos", note: "Barato. Es el primero en morir." },
+export const UNIT_TEXT: Record<
+  UnitType,
+  { name: string; many: string; note: string; elite: string }
+> = {
+  imp: {
+    name: "Diablillo",
+    many: "Diablillos",
+    note: "Barato. Es el primero en morir.",
+    elite: `Tus ejércitos con algún Diablillo suman +${EFFECTS.elite}.`,
+  },
   hound: {
     name: "Cerbero",
     many: "Cerberos",
     note: "Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente.",
+    elite: `Tus ejércitos con algún Cerbero suman +${EFFECTS.elite}.`,
   },
-  colossus: { name: "Coloso", many: "Colosos", note: "Mucho daño en poco sitio." },
+  colossus: {
+    name: "Coloso",
+    many: "Colosos",
+    note: "Mucho daño en poco sitio.",
+    elite: `Cada Coloso tuyo suma +${EFFECTS.elite}.`,
+  },
 };
 
-export const BUILDING_TEXT: Record<BuildingId, { name: string; effect: string }> = {
-  mine: { name: "Mina", effect: "Duplica las almas o el azufre del sector." },
+/** Nombre, dónde se levanta y lo que hace en cada nivel. */
+export const BUILDING_TEXT: Record<
+  BuildingId,
+  { name: string; place: string; effects: [string, string] }
+> = {
+  mine: {
+    name: "Mina",
+    place: "Pozo de almas o filón de azufre",
+    effects: ["El sector da el doble.", "El sector da el triple."],
+  },
   bastion: {
     name: "Bastión",
-    effect: `Suma +${RULES.bastionDefense} al defender y defiende aunque no haya tropas.`,
+    place: "Cualquiera",
+    effects: [
+      `Suma +${RULES.bastionDefense[1]} al defender y defiende aunque no haya tropas.`,
+      `Suma +${RULES.bastionDefense[2]} al defender.`,
+    ],
   },
-  portal: { name: "Portal", effect: "Permite invocar tropas en el sector." },
+  portal: {
+    name: "Portal",
+    place: "Cualquiera",
+    effects: [
+      "Permite invocar tropas en el sector.",
+      `Los Cerberos y Colosos que invocas en él cuestan ${RULES.portalDiscount} alma menos.`,
+    ],
+  },
   altar: {
     name: "Altar",
-    effect: `Da ${RULES.altarDominion} Dominio en cada cosecha. Solo en ruinas.`,
+    place: "Ruinas",
+    effects: ["Da 1 Dominio en cada cosecha.", "Da 2 Dominio en cada cosecha."],
+  },
+  arena: {
+    name: "Coliseo",
+    place: "Osario",
+    effects: [
+      "Tu primera victoria de cada turno al atacar a otro demonio da 1 Dominio más.",
+      "Esa victoria da 2 Dominio más.",
+    ],
+  },
+  forge: {
+    name: "Forja",
+    place: "Cráter",
+    effects: ["Todos tus ejércitos suman +1.", "Todos tus ejércitos suman +2."],
+  },
+  pandemonium: {
+    name: "Pandemónium",
+    place: "Trono",
+    effects: ["El Trono da 1 Dominio más en cada cosecha.", "El Trono da 2 Dominio más."],
   },
 };
 
+export const LEVEL_TEXT = ["", "I", "II"];
+
 export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
-  claws: {
-    name: "Garras de hierro",
-    effect: `Tus ejércitos con algún Diablillo suman +${EFFECTS.claws}.`,
-  },
-  fangs: {
-    name: "Colmillos de brasa",
-    effect: `Tus ejércitos con algún Cerbero suman +${EFFECTS.fangs}.`,
-  },
-  obsidian: {
-    name: "Piel de obsidiana",
-    effect: `Cada Coloso tuyo suma +${EFFECTS.obsidianPerColossus}.`,
-  },
-  wings: { name: "Alas de ceniza", effect: "Tus Diablillos marchan tan lejos como los Cerberos." },
-  veins: { name: "Vetas profundas", effect: `Cada Mina tuya da ${EFFECTS.veins} más.` },
-  walls: { name: "Murallas de hueso", effect: `Tus Bastiones suman +${EFFECTS.walls} más.` },
-  gates: {
-    name: "Portales voraces",
-    effect: `Cada Cerbero y cada Coloso te cuesta ${EFFECTS.gatesDiscount} alma menos.`,
-  },
-  blood: {
-    name: "Altares sangrientos",
-    effect: `Cada Altar tuyo da además ${EFFECTS.bloodSouls} almas.`,
-  },
   fury: { name: "Furia", effect: `+${EFFECTS.fury} en esta batalla.` },
   smash: { name: "Golpe brutal", effect: `+${EFFECTS.smash} en esta batalla.` },
   loaded: { name: "Dados cargados", effect: "Tiras dos dados y te quedas el mejor." },
   fodder: { name: "Carne de cañón", effect: "Tu bando no sufre bajas, ganes o pierdas." },
   curse: { name: "Maldición", effect: "El dado rival vale 1." },
+  ambush: { name: "Emboscada", effect: `+${EFFECTS.ambush} si defiendes.` },
+  stampede: {
+    name: "Estampida",
+    effect: `+${EFFECTS.stampedePerHound} por cada Cerbero tuyo en la batalla.`,
+  },
+  swarm: {
+    name: "Enjambre",
+    effect: `+${EFFECTS.swarmPerImp} por cada Diablillo tuyo en la batalla.`,
+  },
+  carnage: {
+    name: "Sin cuartel",
+    effect: `+${EFFECTS.carnage} en esta batalla. Si ganas, mueren todas las tropas rivales.`,
+  },
+  spoils: { name: "Botín", effect: `Si ganas, te llevas ${EFFECTS.spoilsSouls} almas.` },
+  silence: { name: "Silencio", effect: "Anula la carta de combate rival." },
   frenzy: { name: "Frenesí", effect: "Tienes una acción más este turno." },
   tithe: { name: "Diezmo", effect: `Cada rival te da ${EFFECTS.tithePerRival} alma, si la tiene.` },
+  alchemy: { name: "Alquimia", effect: `Ganas ${EFFECTS.alchemyBrimstone} azufre.` },
+  eye: { name: "Ojo del abismo", effect: `Robas ${EFFECTS.eyeCards} cartas.` },
+  thief: { name: "Ladrón", effect: "Quitas una carta al azar al rival que más tiene." },
+  bribe: {
+    name: "Soborno",
+    effect: "Descubres un sector vecino al tuyo y su guardián se marcha. No vale en el Trono.",
+  },
+  horde: {
+    name: "Horda",
+    effect: `Aparecen ${EFFECTS.hordeImps} Diablillos en un sector tuyo con sitio.`,
+  },
+  plague: { name: "Peste", effect: "Muere la tropa más débil de un ejército rival." },
   gear: { name: "Engranaje", effect: "Gira un anillo un paso." },
   vortex: { name: "Vórtice", effect: `Gira un anillo de uno a ${EFFECTS.vortexSteps} pasos.` },
-  quake: { name: "Seísmo", effect: "Destruye un edificio." },
+  quake: { name: "Seísmo", effect: "Un edificio pierde un nivel. Si era de nivel I, cae." },
   fault: { name: "Falla", effect: "Intercambia dos sectores del mismo anillo, salvo ciudadelas." },
   rift: {
     name: "Grieta",
     effect:
       "Lleva un ejército tuyo entero a cualquier sector de su anillo. Si hay enemigos, ataca.",
   },
+  clock: { name: "Rueda trucada", effect: "Eliges qué giro anuncia ahora la rueda." },
+  maelstrom: {
+    name: "Torbellino",
+    effect:
+      "Giran los tres anillos un paso: el interior y el exterior a derechas, y el medio a izquierdas.",
+  },
+  eruption: {
+    name: "Erupción",
+    effect: `Un pozo o un filón tuyo produce ${EFFECTS.eruption} más toda la partida.`,
+  },
+  defile: {
+    name: "Profanación",
+    effect: "Un sector tuyo sin edificio se convierte en ruinas. No vale en el Trono.",
+  },
+  awaken: {
+    name: "Despertar",
+    effect: `Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza ${RULES.awakenedGuardian}.`,
+  },
 };
 
 export const KIND_TEXT: Record<CardKind, string> = {
-  upgrade: "Mejora",
   battle: "Combate",
   turn: "Rápida",
   cataclysm: "Cataclismo",
+};
+
+/** Qué hay que tocar en el tablero para apuntar una carta. */
+export const AIM_TEXT: Partial<Record<CardId, [string, string?]>> = {
+  quake: ["Toca el edificio que pierde un nivel."],
+  bribe: ["Toca el sector vecino que quieres descubrir."],
+  horde: ["Toca el sector tuyo donde aparecen."],
+  plague: ["Toca el ejército rival."],
+  eruption: ["Toca un pozo o un filón tuyo."],
+  defile: ["Toca el sector tuyo que se convierte en ruinas."],
+  awaken: ["Toca el sector donde despierta el guardián."],
+  fault: ["Toca el primer sector.", "Toca el sector con el que cambia de sitio."],
+  rift: ["Toca el ejército que viaja.", "Toca su destino en el mismo anillo."],
 };
 
 export const RING_TEXT: Record<Ring, string> = {
@@ -150,6 +238,10 @@ export function sectorName(state: Pick<PublicState, "players">, sector: Sector):
       return "Filón de azufre";
     case "ruins":
       return "Ruinas";
+    case "bones":
+      return "Osario";
+    case "crater":
+      return "Cráter";
     default:
       return "Sector oculto";
   }
@@ -158,7 +250,7 @@ export function sectorName(state: Pick<PublicState, "players">, sector: Sector):
 export function terrainText(sector: Sector): string {
   switch (sector.terrain) {
     case "throne":
-      return `Da ${RULES.throneDominion} Dominio en cada cosecha.`;
+      return `Da ${RULES.throneDominion} Dominio en cada cosecha. Admite el Pandemónium.`;
     case "citadel":
       return `Da ${resourceText("souls", RULES.citadelSouls)} y ${resourceText("brimstone", RULES.citadelBrimstone)} en cada cosecha. Nadie puede invadirla.`;
     case "souls":
@@ -166,6 +258,10 @@ export function terrainText(sector: Sector): string {
       return `Da ${resourceText(sector.terrain, sector.yield)} en cada cosecha.`;
     case "ruins":
       return `Da ${plural(sector.yield, "carta", "cartas")} en cada cosecha. Admite un Altar.`;
+    case "bones":
+      return `Da ${resourceText("souls", sector.yield)} en cada cosecha. Admite un Coliseo.`;
+    case "crater":
+      return `Da ${resourceText("brimstone", sector.yield)} en cada cosecha. Admite una Forja.`;
     default:
       return ["", "Guardián de fuerza 3 o 4.", "Guardián de fuerza 1 a 3.", "Sin guardián."][
         sector.ring
@@ -181,7 +277,7 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
   const who = "player" in event ? playerName(state, event.player) : "";
   const at = (id: number) => {
     const name = sectorName(state, state.sectors[id]);
-    return name.startsWith("Ciudadela") || name.startsWith("Ruinas") ? name : name.toLowerCase();
+    return name.startsWith("Ciudadela") ? name : name.toLowerCase();
   };
   switch (event.type) {
     case "turn":
@@ -208,7 +304,27 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
     case "recruit":
       return `${who} invoca ${unitsText(event.units)}.`;
     case "build":
-      return `${who} construye: ${BUILDING_TEXT[event.building].name}.`;
+      return event.level > 1
+        ? `${who} mejora a nivel II: ${BUILDING_TEXT[event.building].name}.`
+        : `${who} construye: ${BUILDING_TEXT[event.building].name}.`;
+    case "train":
+      return `${who} mejora a nivel II sus ${UNIT_TEXT[event.unit].many}.`;
+    case "steal":
+      return `${who} quita una carta ${toPlayer(state, event.from)}.`;
+    case "bribe":
+      return `${who} soborna y descubre: ${at(event.sector)}.`;
+    case "plague":
+      return `La peste mata ${unitsText(event.units)} de ${playerName(state, event.victim)}.`;
+    case "wheel":
+      return `${who} truca la rueda: girará el ${RING_TEXT[event.ring]}, ${spinText(event.spin)}.`;
+    case "eruption":
+      return `${who} aumenta lo que da: ${at(event.sector)}.`;
+    case "defile":
+      return `${who} convierte un sector en ruinas.`;
+    case "awaken":
+      return event.previous === null
+        ? `Despierta un guardián: ${at(event.sector)}.`
+        : `Un guardián arrebata a ${playerName(state, event.previous)}: ${at(event.sector)}.`;
     case "card":
       return `${who} juega ${CARD_TEXT[event.card].name}.`;
     case "burn":
@@ -218,7 +334,9 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
     case "rotate":
       return `${event.cause === "wheel" ? "La rueda gira" : `${who} gira`} el ${RING_TEXT[event.ring]} ${spinText(event.steps)}.`;
     case "quake":
-      return `Cae un edificio: ${BUILDING_TEXT[event.building].name}.`;
+      return event.level > 0
+        ? `Un edificio baja a nivel I: ${BUILDING_TEXT[event.building].name}.`
+        : `Cae un edificio: ${BUILDING_TEXT[event.building].name}.`;
     case "fault":
       return "Dos sectores cambian de sitio.";
     case "over":

@@ -34,10 +34,7 @@ export function Hand({
                 </span>
               </header>
               <h3>{CARD_TEXT[card].name}</h3>
-              <p>
-                {CARD_TEXT[card].effect}
-                {kind === "upgrade" && ` Te da ${RULES.upgradeDominion} Dominio.`}
-              </p>
+              <p>{CARD_TEXT[card].effect}</p>
               {myTurn && (
                 <footer>
                   <button

@@ -2,13 +2,14 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import {
   countUnits,
   type GameView,
+  type Player,
   RING_SIZES,
   type Ring,
   type Sector,
   UNIT_TYPES,
 } from "../engine/index.ts";
 import { type IconName, iconPath } from "./icons.tsx";
-import { BUILDING_TEXT, playerName, sectorName, unitsText } from "./text.ts";
+import { BUILDING_TEXT, LEVEL_TEXT, playerName, sectorName, unitsText } from "./text.ts";
 
 /** Radios interior y exterior de cada anillo, en unidades del dibujo. */
 const RADII: Record<Ring, [number, number]> = {
@@ -63,37 +64,47 @@ interface Placed {
 
 /**
  * Contenido de un sector, siempre derecho. A los lados del tablero la cuña es alta y estrecha,
- * así que las piezas se apilan en columna.
+ * así que las piezas se apilan en columna. Las tropas van en la parte ancha, la de fuera: arriba en
+ * la mitad de arriba del tablero y abajo en la de abajo (`low`).
  */
 function SectorContent({
   sector,
-  faction,
+  owner,
   tall,
+  low,
+  lean,
 }: {
   sector: Sector;
-  faction: string | null;
+  owner: Player | null;
   tall: boolean;
+  low: boolean;
+  /** Cuánto se aparta hacia fuera la fila de dentro, que en diagonal es la estrecha. */
+  lean: number;
 }) {
   const troops = UNIT_TYPES.filter((type) => sector.units[type] > 0);
   const { building, guardian, terrain, revealed } = sector;
   const army = troops.length > 0;
   const stacked = tall && army;
+  const side = low ? -1 : 1;
+  const shift = army ? lean : 0;
   const [terrainX, terrainY] = stacked
     ? [33, building ? -34 : 0]
     : tall
       ? [0, building ? -30 : 0]
-      : [building ? -30 : 0, army ? 38 : 0];
-  const [buildingX, buildingY] = tall ? [stacked ? 33 : 0, 38] : [42, army ? 38 : 0];
+      : [(building ? -30 : 0) + shift, army ? 38 * side : 0];
+  const [buildingX, buildingY] = tall ? [stacked ? 33 : 0, 38] : [42 + shift, army ? 38 * side : 0];
 
   return (
     <>
-      {troops.map((type, i) => {
-        const along = (i - (troops.length - 1) / 2) * 60;
+      {troops.toReversed().map((type) => {
+        // Al revés, para que la siguiente ficha no tape el número de la anterior.
+        const along =
+          (troops.indexOf(type) - (troops.length - 1) / 2) * (troops.length > 2 ? 47 : 60);
         return (
           <g
             key={type}
-            className={`token of-${faction}`}
-            transform={stacked ? `translate(-30 ${along})` : `translate(${along} -26)`}
+            className={`token of-${owner?.faction}${owner?.elite.includes(type) ? " elite" : ""}`}
+            transform={stacked ? `translate(-30 ${along})` : `translate(${along} ${-26 * side})`}
           >
             <circle r="29" />
             <Glyph name={type} x={0} y={0} size={42} className="token-icon" />
@@ -112,7 +123,9 @@ function SectorContent({
         {!revealed && <Glyph name="guardian" x={0} y={0} size={46} className="unknown" />}
         {terrain === "throne" && <Glyph name="throne" x={0} y={guardian ? -28 : 0} size={60} />}
         {terrain === "citadel" && <Glyph name="citadel" x={0} y={0} size={44} />}
-        {(terrain === "souls" || terrain === "brimstone" || terrain === "ruins") &&
+        {terrain !== null &&
+          terrain !== "throne" &&
+          terrain !== "citadel" &&
           (stacked ? (
             <>
               <Glyph name={terrain} x={0} y={-20} size={40} />
@@ -136,7 +149,10 @@ function SectorContent({
         )}
       </g>
       {building && (
-        <g transform={`translate(${buildingX} ${buildingY})`} className="building">
+        <g
+          transform={`translate(${buildingX} ${buildingY})`}
+          className={`building level-${sector.level}`}
+        >
           <rect x="-25" y="-25" width="50" height="50" rx="5" />
           <Glyph name={building} x={0} y={0} size={40} />
         </g>
@@ -160,7 +176,8 @@ export function Board({ view, selected, targets, preview, onPick }: BoardProps) 
     const parts = [sectorName(view, sector)];
     if (sector.owner !== null && sector.home === null)
       parts.push(`de ${playerName(view, sector.owner)}`);
-    if (sector.building) parts.push(BUILDING_TEXT[sector.building].name);
+    if (sector.building)
+      parts.push(`${BUILDING_TEXT[sector.building].name}, nivel ${LEVEL_TEXT[sector.level]}`);
     if (countUnits(sector.units) > 0) parts.push(unitsText(sector.units));
     if (sector.guardian > 0) parts.push(`guardián de fuerza ${sector.guardian}`);
     const target = targets.get(sector.id);
@@ -185,7 +202,9 @@ export function Board({ view, selected, targets, preview, onPick }: BoardProps) 
                   ring === 0 ? [0, 0] : point((inner + outer) / 2 - 8, (arc[0] + arc[1]) / 2);
                 const heading = (((arc[0] + arc[1]) / 2 + steps * 45) * Math.PI) / 180;
                 const tall = ring > 0 && Math.abs(Math.sin(heading)) > 0.85;
-                const faction = sector.owner === null ? null : view.players[sector.owner].faction;
+                const low = ring > 0 && Math.cos(heading) < -0.3;
+                const owner = sector.owner === null ? null : view.players[sector.owner];
+                const faction = owner?.faction;
                 const target = targets.get(sector.id);
                 const classes = [
                   "sector",
@@ -224,7 +243,13 @@ export function Board({ view, selected, targets, preview, onPick }: BoardProps) 
                       style={{ "--x": `${x}px`, "--y": `${y}px` } as CSSProperties}
                     >
                       <g transform={ring === 0 ? undefined : "scale(0.92)"}>
-                        <SectorContent sector={sector} faction={faction} tall={tall} />
+                        <SectorContent
+                          sector={sector}
+                          owner={owner}
+                          tall={tall}
+                          low={low}
+                          lean={ring > 1 ? Math.sin(heading) * 34 : 0}
+                        />
                       </g>
                       {target && (
                         <g className="odds" transform={`translate(0 ${ring === 0 ? 72 : 44})`}>
