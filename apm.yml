@@ -1,0 +1,7 @@
+name: circular-hell
+version: 0.1.0
+description: Juego de mesa 4X digital para cuatro demonios en un infierno de anillos que giran.
+targets: [claude]
+dependencies:
+  apm:
+    - venturars/delivery-workflow#v4.8.1
