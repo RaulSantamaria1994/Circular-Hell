@@ -6,9 +6,10 @@ import {
   EFFECTS,
   isBattleCard,
   isTurnCard,
-  isUpgrade,
   RULES,
+  spinLimit,
   UNIT_TYPES,
+  UNITS,
 } from "./data.ts";
 import type {
   Action,
@@ -33,8 +34,8 @@ const isArmy = (units: Units) =>
   UNIT_TYPES.every((type) => isCount(units?.[type])) && countUnits(units) > 0;
 const covers = (have: Units, want: Units) => UNIT_TYPES.every((type) => have[type] >= want[type]);
 
-export function recruitCost(state: PublicState, player: PlayerId, units: Units): number {
-  const discount = state.players[player].upgrades.includes("gates") ? EFFECTS.gatesDiscount : 0;
+export function recruitCost(sector: Sector, units: Units): number {
+  const discount = sector.building === "portal" && sector.level > 1 ? RULES.portalDiscount : 0;
   return costOf(units) - discount * (units.hound + units.colossus);
 }
 
@@ -42,9 +43,8 @@ const canRecruitAt = (sector: Sector, player: PlayerId) =>
   sector.owner === player && (sector.terrain === "citadel" || sector.building === "portal");
 
 export function buildingFits(sector: Sector, building: BuildingId): boolean {
-  if (building === "mine") return sector.terrain === "souls" || sector.terrain === "brimstone";
-  if (building === "altar") return sector.terrain === "ruins";
-  return true;
+  const { terrains } = BUILDINGS[building];
+  return sector.terrain !== null && (terrains === null || terrains.includes(sector.terrain));
 }
 
 function entryProblem(state: PublicState, target: Sector, units: Units): string | null {
@@ -61,12 +61,9 @@ function entryProblem(state: PublicState, target: Sector, units: Units): string 
 /** Si estas tropas llegan de un sector a otro en una sola marcha. */
 export function canReach(state: PublicState, from: Sector, to: Sector, units: Units): boolean {
   if (areAdjacent(state, from, to)) return true;
-  const player = state.players[state.active];
-  const fast = player.upgrades.includes("wings")
-    ? units.colossus === 0
-    : units.imp === 0 && units.colossus === 0;
   return (
-    fast &&
+    units.imp === 0 &&
+    units.colossus === 0 &&
     from.id !== to.id &&
     neighbors(state, from).some(
       (middle) => middle.owner === state.active && areAdjacent(state, middle, to),
@@ -74,16 +71,71 @@ export function canReach(state: PublicState, from: Sector, to: Sector, units: Un
   );
 }
 
+const isMineral = (sector: Sector) => sector.terrain === "souls" || sector.terrain === "brimstone";
+
+/** El rival con más cartas; si hay empate, el que juega antes después del jugador activo. */
+export function richestHand(state: PublicState): PlayerId | null {
+  let best: PlayerId | null = null;
+  for (let step = 1; step < 4; step++) {
+    const id = ((state.active + step) % 4) as PlayerId;
+    const { length } = state.players[id].hand;
+    if (length > 0 && (best === null || length > state.players[best].hand.length)) best = id;
+  }
+  return best;
+}
+
 function targetProblem(state: PublicState, card: CardId, target: CardTarget = {}): string | null {
   const sector = state.sectors[target.sector ?? -1];
   const other = state.sectors[target.sector2 ?? -1];
-  if (card === "gear" || card === "vortex") {
-    const limit = card === "gear" ? EFFECTS.gearSteps : EFFECTS.vortexSteps;
+  if (CARDS[card].aim === "spin") {
+    const limit = spinLimit(card);
     const steps = Math.abs(target.steps ?? 0);
     if (target.ring !== 1 && target.ring !== 2 && target.ring !== 3) return "Elige un anillo.";
     return Number.isInteger(steps) && steps >= 1 && steps <= limit ? null : "Elige cuánto gira.";
   }
-  if (card === "quake") return sector?.building ? null : "Elige un sector con edificio.";
+  if (card === "thief") return richestHand(state) === null ? "Ningún rival tiene cartas." : null;
+  if (CARDS[card].aim === "sector" && !sector) return "Elige un sector.";
+  switch (card) {
+    case "quake":
+      return sector.building ? null : "Elige un sector con edificio.";
+    case "eruption":
+      return sector.owner === state.active && isMineral(sector)
+        ? null
+        : "Elige un pozo o un filón tuyo.";
+    case "defile":
+      return sector.owner === state.active &&
+        !sector.building &&
+        sector.home === null &&
+        sector.terrain !== "throne" &&
+        sector.terrain !== "ruins"
+        ? null
+        : "Elige un sector tuyo sin edificio.";
+    case "awaken":
+      return sector.revealed &&
+        sector.guardian === 0 &&
+        sector.terrain !== "citadel" &&
+        sector.terrain !== "throne" &&
+        !sector.building &&
+        countUnits(sector.units) === 0
+        ? null
+        : "Elige un sector descubierto sin tropas, edificio ni guardián.";
+    case "horde":
+      if (sector.owner !== state.active) return "Elige un sector tuyo.";
+      return countUnits(sector.units) + EFFECTS.hordeImps > RULES.stackLimit
+        ? "Elige un sector con sitio."
+        : null;
+    case "plague":
+      return sector.owner !== null && sector.owner !== state.active && countUnits(sector.units) > 0
+        ? null
+        : "Elige un ejército rival.";
+    case "bribe":
+      return sector.owner === null &&
+        sector.terrain !== "throne" &&
+        (!sector.revealed || sector.guardian > 0) &&
+        neighbors(state, sector).some((s) => s.owner === state.active)
+        ? null
+        : "Elige un sector vecino oculto o con guardián.";
+  }
   if (card === "fault") {
     if (!sector || !other || sector.id === other.id) return "Elige dos sectores.";
     if (sector.ring !== other.ring) return "Los dos sectores tienen que ser del mismo anillo.";
@@ -132,7 +184,7 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (!isArmy(action.units)) return "Elige qué tropas invocas.";
       if (countUnits(addUnits(sector.units, action.units)) > RULES.stackLimit)
         return `En un sector caben ${RULES.stackLimit} tropas.`;
-      if (recruitCost(state, player.id, action.units) > player.souls) return "Te faltan almas.";
+      if (recruitCost(sector, action.units) > player.souls) return "Te faltan almas.";
       return needsAction();
     }
     case "build": {
@@ -145,11 +197,23 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (BUILDINGS[action.building].cost > player.brimstone) return "Te falta azufre.";
       return needsAction();
     }
+    case "train":
+      if (!Object.hasOwn(UNITS, action.unit)) return "Esa tropa no existe.";
+      if (player.elite.includes(action.unit)) return "Esa tropa ya es de nivel II.";
+      if (UNITS[action.unit].training > player.brimstone) return "Te falta azufre.";
+      return needsAction();
+    case "improve": {
+      const sector = state.sectors[action.sector];
+      if (!sector || sector.owner !== player.id) return "Ese sector no es tuyo.";
+      if (!sector.building) return "Ahí no hay edificio.";
+      if (sector.level > 1) return "Ese edificio ya es de nivel II.";
+      if (BUILDINGS[sector.building].cost > player.brimstone) return "Te falta azufre.";
+      return needsAction();
+    }
     case "card": {
       const { card } = action;
       if (!player.hand.includes(card)) return "No tienes esa carta.";
       if (isBattleCard(card)) return "Esa carta se juega durante una batalla.";
-      if (isUpgrade(card) && player.upgrades.includes(card)) return "Ya tienes esa mejora.";
       const spec = CARDS[card];
       if (player[spec.resource] < spec.cost)
         return spec.resource === "souls" ? "Te faltan almas." : "Te falta azufre.";
@@ -182,13 +246,19 @@ const SPINS = [1, -1] as const;
 
 function cardTargets(state: PublicState, card: CardId): (CardTarget | undefined)[] {
   const { sectors } = state;
+  switch (CARDS[card].aim) {
+    case "spin":
+      return SPIN_RINGS.flatMap((ring) =>
+        Array.from({ length: spinLimit(card) }, (_, i) => i + 1).flatMap((steps) =>
+          SPINS.map((spin) => ({ ring, steps: steps * spin })),
+        ),
+      );
+    case "sector":
+      return sectors.map((s) => ({ sector: s.id }));
+    case "none":
+      return [undefined];
+  }
   switch (card) {
-    case "gear":
-      return SPIN_RINGS.flatMap((ring) => SPINS.map((steps) => ({ ring, steps })));
-    case "vortex":
-      return SPIN_RINGS.flatMap((ring) => [-3, -2, -1, 1, 2, 3].map((steps) => ({ ring, steps })));
-    case "quake":
-      return sectors.filter((s) => s.building).map((s) => ({ sector: s.id }));
     case "fault":
       return sectors.flatMap((a) =>
         sectors
@@ -229,8 +299,10 @@ export function legalActions(state: PublicState): Action[] {
 
   if (state.actionsLeft > 0) {
     options.push({ type: "offering" });
+    for (const unit of UNIT_TYPES) options.push({ type: "train", unit });
     for (const sector of state.sectors) {
       if (sector.owner !== player.id) continue;
+      options.push({ type: "improve", sector: sector.id });
       for (const building of BUILDING_IDS)
         options.push({ type: "build", sector: sector.id, building });
       if (canRecruitAt(sector, player.id)) {

@@ -1,32 +1,55 @@
-import { countUnits, damageOf } from "./board.ts";
+import { countUnits, damageOf, noUnits } from "./board.ts";
 import { EFFECTS, FACTIONS, RULES } from "./data.ts";
-import type { BattleCardId, PlayerId, PublicState, Sector, Units } from "./types.ts";
+import type { BattleCardId, BuildingId, PlayerId, PublicState, Sector, Units } from "./types.ts";
 
-type Side = "attack" | "defense";
+export type Side = "attack" | "defense";
 
-/** Daño fijo de un bando: tropas, mejoras, facción, edificio y guardián. Sin dado ni carta. */
+/** Suma de niveles de los edificios de un tipo que posee un jugador. */
+export const levelsOf = (
+  state: Pick<PublicState, "sectors">,
+  player: PlayerId,
+  building: BuildingId,
+) =>
+  state.sectors.reduce(
+    (sum, s) => sum + (s.owner === player && s.building === building ? s.level : 0),
+    0,
+  );
+
+/** Daño fijo de un bando: tropas, mejoras, facción, edificios y guardián. Sin dado ni carta. */
 export function baseStrength(
-  state: Pick<PublicState, "players">,
+  state: Pick<PublicState, "players" | "sectors">,
   side: Side,
   player: PlayerId | null,
   units: Units,
   sector: Sector,
 ): number {
   if (player === null) return sector.guardian;
-  const { faction, upgrades } = state.players[player];
+  const { faction, elite } = state.players[player];
   let total = damageOf(units);
-  if (upgrades.includes("claws") && units.imp > 0) total += EFFECTS.claws;
-  if (upgrades.includes("fangs") && units.hound > 0) total += EFFECTS.fangs;
-  if (upgrades.includes("obsidian")) total += units.colossus * EFFECTS.obsidianPerColossus;
+  if (elite.includes("imp") && units.imp > 0) total += EFFECTS.elite;
+  if (elite.includes("hound") && units.hound > 0) total += EFFECTS.elite;
+  if (elite.includes("colossus")) total += units.colossus * EFFECTS.elite;
+  if (countUnits(units) > 0) total += levelsOf(state, player, "forge");
   if (side === "attack" && faction === "baal") total += FACTIONS.baal.attack;
-  if (side === "defense" && sector.building === "bastion") {
-    total += RULES.bastionDefense + (upgrades.includes("walls") ? EFFECTS.walls : 0);
-  }
+  if (side === "defense" && sector.building === "bastion")
+    total += RULES.bastionDefense[sector.level];
   return total;
 }
 
-export const cardStrength = (card: BattleCardId | null) =>
-  card === "fury" ? EFFECTS.fury : card === "smash" ? EFFECTS.smash : 0;
+/** Lo que suma una carta a la fuerza del bando que la juega. */
+export function cardStrength(card: BattleCardId | null, side: Side, units: Units): number {
+  if (card === "fury") return EFFECTS.fury;
+  if (card === "smash") return EFFECTS.smash;
+  if (card === "carnage") return EFFECTS.carnage;
+  if (card === "ambush") return side === "defense" ? EFFECTS.ambush : 0;
+  if (card === "stampede") return units.hound * EFFECTS.stampedePerHound;
+  if (card === "swarm") return units.imp * EFFECTS.swarmPerImp;
+  return 0;
+}
+
+/** La carta que surte efecto: ninguna si el rival juega Silencio. */
+export const effectiveCard = (own: BattleCardId | null, rival: BattleCardId | null) =>
+  rival === "silence" ? null : own;
 
 /** Si entrar en el sector provoca una batalla. */
 export const isDefended = (sector: Sector, attacker: PlayerId) =>
@@ -48,15 +71,23 @@ export interface Odds {
   pyrrhic: number;
 }
 
+/** Probabilidades de quien ataca. `armies` hace falta con cartas que cuentan tropas. */
 export function battleOdds(
   attack: number,
   defense: number,
-  attackCard: BattleCardId | null = null,
-  defenseCard: BattleCardId | null = null,
+  attackPlay: BattleCardId | null = null,
+  defensePlay: BattleCardId | null = null,
+  armies = { attack: noUnits(), defense: noUnits() },
 ): Odds {
+  const attackCard = effectiveCard(attackPlay, defensePlay);
+  const defenseCard = effectiveCard(defensePlay, attackPlay);
   const attackDie = dieOdds(attackCard, defenseCard);
   const defenseDie = dieOdds(defenseCard, attackCard);
-  const lead = attack + cardStrength(attackCard) - defense - cardStrength(defenseCard);
+  const lead =
+    attack +
+    cardStrength(attackCard, "attack", armies.attack) -
+    defense -
+    cardStrength(defenseCard, "defense", armies.defense);
   const odds: Odds = { win: 0, pyrrhic: 0 };
   for (let a = 0; a < 6; a++)
     for (let d = 0; d < 6; d++) {
