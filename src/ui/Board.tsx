@@ -1,0 +1,244 @@
+import type { CSSProperties, KeyboardEvent } from "react";
+import {
+  countUnits,
+  type GameView,
+  RING_SIZES,
+  type Ring,
+  type Sector,
+  UNIT_TYPES,
+} from "../engine/index.ts";
+import { type IconName, iconPath } from "./icons.tsx";
+import { BUILDING_TEXT, playerName, sectorName, unitsText } from "./text.ts";
+
+/** Radios interior y exterior de cada anillo, en unidades del dibujo. */
+const RADII: Record<Ring, [number, number]> = {
+  0: [0, 104],
+  1: [110, 222],
+  2: [228, 352],
+  3: [358, 490],
+};
+const GAP = 3;
+
+const point = (radius: number, degrees: number) => {
+  const angle = (degrees * Math.PI) / 180;
+  return [radius * Math.sin(angle), -radius * Math.cos(angle)] as const;
+};
+
+/** Ángulos de un sector sin girar. La primera ciudadela queda centrada arriba. */
+function arcOf(sector: Sector): [number, number] {
+  const width = 360 / RING_SIZES[sector.ring];
+  const start = sector.index * width - 22.5;
+  return [start, start + width];
+}
+
+function wedge(inner: number, outer: number, [start, end]: [number, number]): string {
+  const pad = (radius: number) => ((GAP / radius) * 180) / Math.PI;
+  const large = end - start > 180 ? 1 : 0;
+  const a = point(outer, start + pad(outer));
+  const b = point(outer, end - pad(outer));
+  const c = point(inner, end - pad(inner));
+  const d = point(inner, start + pad(inner));
+  return `M${a}A${outer} ${outer} 0 ${large} 1 ${b}L${c}A${inner} ${inner} 0 ${large} 0 ${d}Z`;
+}
+
+const rimArc = (radius: number, [start, end]: [number, number]) =>
+  `M${point(radius, start + 1.6)}A${radius} ${radius} 0 0 1 ${point(radius, end - 1.6)}`;
+
+function Glyph({ name, x, y, size, className }: Placed & { name: IconName }) {
+  return (
+    <path
+      className={className}
+      d={iconPath(name)}
+      fillRule="evenodd"
+      transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})`}
+    />
+  );
+}
+interface Placed {
+  x: number;
+  y: number;
+  size: number;
+  className?: string;
+}
+
+/**
+ * Contenido de un sector, siempre derecho. A los lados del tablero la cuña es alta y estrecha,
+ * así que las piezas se apilan en columna.
+ */
+function SectorContent({
+  sector,
+  faction,
+  tall,
+}: {
+  sector: Sector;
+  faction: string | null;
+  tall: boolean;
+}) {
+  const troops = UNIT_TYPES.filter((type) => sector.units[type] > 0);
+  const { building, guardian, terrain, revealed } = sector;
+  const army = troops.length > 0;
+  const stacked = tall && army;
+  const [terrainX, terrainY] = stacked
+    ? [33, building ? -34 : 0]
+    : tall
+      ? [0, building ? -30 : 0]
+      : [building ? -30 : 0, army ? 38 : 0];
+  const [buildingX, buildingY] = tall ? [stacked ? 33 : 0, 38] : [42, army ? 38 : 0];
+
+  return (
+    <>
+      {troops.map((type, i) => {
+        const along = (i - (troops.length - 1) / 2) * 60;
+        return (
+          <g
+            key={type}
+            className={`token of-${faction}`}
+            transform={stacked ? `translate(-30 ${along})` : `translate(${along} -26)`}
+          >
+            <circle r="29" />
+            <Glyph name={type} x={0} y={0} size={42} className="token-icon" />
+            {sector.units[type] > 1 && (
+              <g transform="translate(20 20)">
+                <circle className="token-badge" r="18" />
+                <text className="token-count" y="10">
+                  {sector.units[type]}
+                </text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      <g transform={`translate(${terrainX} ${terrainY})`}>
+        {!revealed && <Glyph name="guardian" x={0} y={0} size={46} className="unknown" />}
+        {terrain === "throne" && <Glyph name="throne" x={0} y={guardian ? -28 : 0} size={60} />}
+        {terrain === "citadel" && <Glyph name="citadel" x={0} y={0} size={44} />}
+        {(terrain === "souls" || terrain === "brimstone" || terrain === "ruins") &&
+          (stacked ? (
+            <>
+              <Glyph name={terrain} x={0} y={-20} size={40} />
+              <text y="36">{sector.yield}</text>
+            </>
+          ) : (
+            <g transform={`translate(0 ${guardian ? 24 : 0})`}>
+              <Glyph name={terrain} x={-16} y={0} size={42} />
+              <text x="20" y="13">
+                {sector.yield}
+              </text>
+            </g>
+          ))}
+        {guardian > 0 && (
+          <g transform={`translate(0 ${terrain === "throne" ? 26 : -24})`}>
+            <Glyph name="guardian" x={-20} y={0} size={42} />
+            <text x="20" y="14">
+              {guardian}
+            </text>
+          </g>
+        )}
+      </g>
+      {building && (
+        <g transform={`translate(${buildingX} ${buildingY})`} className="building">
+          <rect x="-25" y="-25" width="50" height="50" rx="5" />
+          <Glyph name={building} x={0} y={0} size={40} />
+        </g>
+      )}
+    </>
+  );
+}
+
+export interface BoardProps {
+  view: GameView;
+  selected: number | null;
+  /** Sectores que se pueden tocar como destino, con su rótulo si lo tienen. */
+  targets: Map<number, string>;
+  /** Giro que se enseña antes de confirmarlo. */
+  preview: { ring: Ring; steps: number } | null;
+  onPick?: (sector: number) => void;
+}
+
+export function Board({ view, selected, targets, preview, onPick }: BoardProps) {
+  const label = (sector: Sector) => {
+    const parts = [sectorName(view, sector)];
+    if (sector.owner !== null && sector.home === null)
+      parts.push(`de ${playerName(view, sector.owner)}`);
+    if (sector.building) parts.push(BUILDING_TEXT[sector.building].name);
+    if (countUnits(sector.units) > 0) parts.push(unitsText(sector.units));
+    if (sector.guardian > 0) parts.push(`guardián de fuerza ${sector.guardian}`);
+    const target = targets.get(sector.id);
+    if (target !== undefined) parts.push(target ? `atacar, ${target}` : "destino posible");
+    return parts.join(", ");
+  };
+
+  return (
+    <svg className="board" viewBox="-500 -500 1000 1000" aria-label="Tablero">
+      <circle className="board-bed" r="497" />
+      {([3, 2, 1, 0] as const).map((ring) => {
+        const steps = view.rotation[ring] + (preview?.ring === ring ? preview.steps : 0);
+        const spin = { "--spin": `${steps * 45}deg` } as CSSProperties;
+        return (
+          <g key={ring} className={preview?.ring === ring ? "ring previewed" : "ring"} style={spin}>
+            {view.sectors
+              .filter((sector) => sector.ring === ring)
+              .map((sector) => {
+                const arc = arcOf(sector);
+                const [inner, outer] = RADII[ring];
+                const [x, y] =
+                  ring === 0 ? [0, 0] : point((inner + outer) / 2 - 8, (arc[0] + arc[1]) / 2);
+                const heading = (((arc[0] + arc[1]) / 2 + steps * 45) * Math.PI) / 180;
+                const tall = ring > 0 && Math.abs(Math.sin(heading)) > 0.85;
+                const faction = sector.owner === null ? null : view.players[sector.owner].faction;
+                const target = targets.get(sector.id);
+                const classes = [
+                  "sector",
+                  `depth-${ring}`,
+                  faction && `owned of-${faction}`,
+                  !sector.revealed && "hidden",
+                  sector.id === selected && "selected",
+                  target !== undefined && "target",
+                  target && "attack",
+                ];
+                return (
+                  // biome-ignore lint/a11y/useSemanticElements: un <button> no cabe dentro de un SVG.
+                  <g
+                    key={sector.id}
+                    className={classes.filter(Boolean).join(" ")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={label(sector)}
+                    aria-pressed={sector.id === selected}
+                    data-sector={sector.id}
+                    onClick={() => onPick?.(sector.id)}
+                    onKeyDown={(event: KeyboardEvent) => {
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      onPick?.(sector.id);
+                    }}
+                  >
+                    {ring === 0 ? (
+                      <circle className="face" r={outer} />
+                    ) : (
+                      <path className="face" d={wedge(inner, outer, arc)} />
+                    )}
+                    {faction && ring > 0 && <path className="rim" d={rimArc(outer - 7, arc)} />}
+                    <g
+                      className="upright"
+                      style={{ "--x": `${x}px`, "--y": `${y}px` } as CSSProperties}
+                    >
+                      <g transform={ring === 0 ? undefined : "scale(0.92)"}>
+                        <SectorContent sector={sector} faction={faction} tall={tall} />
+                      </g>
+                      {target && (
+                        <g className="odds" transform={`translate(0 ${ring === 0 ? 72 : 44})`}>
+                          <rect x="-48" y="-25" width="96" height="46" rx="23" />
+                          <text y="11">{target}</text>
+                        </g>
+                      )}
+                    </g>
+                  </g>
+                );
+              })}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

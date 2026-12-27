@@ -1,6 +1,7 @@
 .env
 node_modules/
 dist/
+dist-single/
 
 
 # APM dependencies
