@@ -3,7 +3,7 @@
 El simulador juega partidas completas entre cuatro IA y cuenta quién gana, cuánto duran y de dónde sale el Dominio.
 
 ```bash
-npm run simulate -- 960 3
+npm run simulate -- 720 3
 ```
 
 El primer número son las partidas y el segundo, la semilla. Las partidas recorren los 24 órdenes de turno posibles para que ninguna facción juegue siempre en el mismo puesto.
@@ -15,21 +15,21 @@ El primer número son las partidas y el segundo, la semilla. Las partidas recorr
 
 ## Resultado
 
-960 partidas con cada semilla:
+720 partidas con cada semilla:
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 21,8 % | 21,0 % |
-| Gana Mammón | 26,4 % | 26,1 % |
-| Gana Belcebú | 25,3 % | 24,7 % |
-| Gana Leviatán | 26,6 % | 28,1 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 25,4 / 24,5 / 23,1 / 27,0 % | 25,7 / 25,8 / 24,1 / 24,4 % |
-| Rondas, media | 8,2 | 8,2 |
-| Minutos estimados, media | 71 | 71 |
-| Minutos estimados, 80 % central | 59 a 87 | 59 a 87 |
-| Ventaja media del ganador | 4,5 | 4,6 |
+| Gana Baal | 26,0 % | 27,1 % |
+| Gana Mammón | 25,8 % | 25,6 % |
+| Gana Belcebú | 26,1 % | 25,8 % |
+| Gana Leviatán | 22,1 % | 21,5 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 24,4 / 25,0 / 27,1 / 23,5 % | 23,3 / 22,6 / 24,0 / 30,0 % |
+| Rondas, media | 8,4 | 8,5 |
+| Minutos estimados, media | 75 | 76 |
+| Minutos estimados, 80 % central | 61 a 89 | 62 a 90 |
+| Ventaja media del ganador | 6,2 | 5,8 |
 
-El Dominio sale en un 52 % de batallas, en un 27 % de mejoras y en un 21 % del Trono y los Altares. Hay unas 39 batallas por partida, tres de cada cuatro entre demonios, y quien ataca gana el 85 %: la IA ataca cuando tiene ventaja.
+De cada 100 de Dominio, 56 salen de batallas, 33 del Trono, el Pandemónium y los Altares, y 10 del Coliseo. Hay unas 39 batallas por partida, tres de cada cuatro entre demonios, y quien ataca gana el 83 %: la IA ataca cuando tiene ventaja.
 
 ## Cómo se estima el tiempo
 
@@ -46,12 +46,18 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Baal ataca con +2 en vez de +1 | 17 % | 33 % | 27 % | 23 % |
 | Baal vuelve a +1 y saquea 1 alma; Leviatán gana 1 alma al girar | 17 % | 28 % | 28 % | 27 % |
 | Belcebú cobra solo por sus muertes | 22 % | 26 % | 25 % | 27 % |
+| Mejorar es una acción, sin cartas de mejora; edificios especiales de 4 y 5 azufre | 28 % | 25 % | 27 % | 20 % |
+| Edificios especiales de 3 y 4 azufre | 27 % | 25 % | 25 % | 24 % |
+| Profanación crea ruinas, en lugar de cambiar pozos por filones | 26 % | 25 % | 27 % | 22 % |
 
-Algunos pasos cambiaron además costes y almas iniciales, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla.
+Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 960 partidas: una diferencia de 3 o 4 puntos puede ser azar.
+
+Al abaratar los edificios especiales y añadir Profanación, el Trono y los edificios pasaron de dar el 35 % del Dominio al 43 %.
 
 ## Qué no dice el simulador
 
 - La IA no pacta ni se alía contra quien va ganando, y las personas sí.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
-- El Bastión se construye poco: 0,1 por jugador y partida. Falta ver si a las personas les compensa.
+- El Bastión se construye poco, menos de 0,1 por jugador y partida, y el Portal de nivel II casi nunca. Falta ver si a las personas les compensan.
+- La IA juega poco Despertar, Rueda trucada, Erupción y Soborno: menos de una vez cada dos partidas. Puede que las valore mal o que sean flojas.
 - Si divierte, solo lo dicen las partidas con personas.
