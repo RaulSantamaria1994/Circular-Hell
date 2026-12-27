@@ -1,0 +1,178 @@
+// Juega partidas completas entre cuatro IA y resume el equilibrio.
+// Uso: npm run simulate -- [partidas] [semilla]
+import { availableParallelism } from "node:os";
+import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { chooseAction } from "../src/ai/ai.ts";
+import {
+  applyAction,
+  createGame,
+  decider,
+  FACTION_IDS,
+  type FactionId,
+  type GameEvent,
+  type PlayerId,
+  ranking,
+  viewFor,
+} from "../src/engine/index.ts";
+
+/** Segundos que tarda una persona en cada cosa. Estimación, no medida. */
+const SECONDS = { turn: 25, action: 22, battle: 25, quick: 8 };
+
+const permutations = (items: FactionId[]): FactionId[][] =>
+  items.length < 2
+    ? [items]
+    : items.flatMap((item) =>
+        permutations(items.filter((other) => other !== item)).map((rest) => [item, ...rest]),
+      );
+const seatings = permutations(FACTION_IDS);
+
+type Table = Record<string, number>;
+const bump = (table: Table, key: string, by = 1) => {
+  table[key] = (table[key] ?? 0) + by;
+};
+
+interface Summary {
+  /** Contadores que se suman entre partidas. */
+  totals: Table;
+  rounds: number;
+  minutes: number;
+  margin: number;
+}
+
+function playGame(seed: number, factions: FactionId[]): Summary {
+  let state = createGame({ seed, factions });
+  const totals: Table = {};
+  const perPlayer: Table[] = [{}, {}, {}, {}];
+  let seconds = 0;
+  let lastEvent = 0;
+  let steps = 0;
+
+  const read = (event: GameEvent) => {
+    if (event.type === "harvest") bump(totals, "source:trono y altares", event.dominion);
+    if (event.type === "turn") seconds += SECONDS.turn;
+    if (["march", "recruit", "build", "offering", "card"].includes(event.type))
+      seconds += SECONDS.action;
+    if (event.type === "burn") seconds += SECONDS.quick;
+    if (event.type === "card") bump(totals, `card:${event.card}`);
+    if (event.type === "battle") {
+      seconds += SECONDS.battle;
+      bump(totals, "battles");
+      if (event.attackerWins) {
+        bump(totals, "battlesWon");
+        if (event.defense.player !== null) bump(totals, "source:batallas");
+      }
+      if (event.defense.player !== null) bump(totals, "battlesBetweenPlayers");
+      for (const side of [event.attack, event.defense])
+        if (side.card) bump(totals, `card:${side.card}`);
+    }
+    if (event.type === "rotate" && event.cause === "passive") bump(totals, "count:giro pasivo");
+    if ("player" in event && event.player !== null) {
+      const key = event.type === "build" ? `build ${event.building}` : event.type;
+      bump(perPlayer[event.player], key);
+    }
+  };
+
+  while (state.winner === null) {
+    const action = chooseAction(viewFor(state, decider(state)));
+    const result = applyAction(state, action);
+    if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(action)}`);
+    state = result.state;
+    for (const event of state.events) if (event.id > lastEvent) read(event);
+    lastEvent = state.nextEvent - 1;
+    if (++steps > 5000) throw new Error(`La partida con semilla ${seed} no termina.`);
+  }
+
+  const winner: PlayerId = state.winner;
+  const [first, second] = ranking(state).map((id) => state.players[id].dominion);
+  bump(totals, `win:${state.players[winner].faction}`);
+  bump(totals, `seat:${winner}`);
+  for (const player of state.players) {
+    bump(totals, `dominion:${player.faction}`, player.dominion);
+    bump(totals, "source:mejoras", player.upgrades.length);
+    for (const [key, value] of Object.entries(perPlayer[player.id])) {
+      bump(totals, `count:${key}`, value);
+      if (player.id === winner) bump(totals, `winner:${key}`, value);
+    }
+  }
+  return { totals, rounds: state.round, minutes: seconds / 60, margin: first - second };
+}
+
+function runShare(job: { games: number; seed: number; index: number; step: number }): Summary[] {
+  const results: Summary[] = [];
+  for (let game = job.index; game < job.games; game += job.step)
+    results.push(playGame(job.seed * 1_000_003 + game, seatings[game % seatings.length]));
+  return results;
+}
+
+function report(results: Summary[], seed: number): void {
+  const games = results.length;
+  const t: Table = {};
+  for (const { totals } of results)
+    for (const [key, value] of Object.entries(totals)) bump(t, key, value);
+  const get = (key: string) => t[key] ?? 0;
+  const group = (prefix: string) =>
+    Object.keys(t)
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length));
+  const percent = (value: number, total: number) => `${((100 * value) / total).toFixed(1)} %`;
+  const spread = (values: number[], digits: number) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const at = (q: number) => sorted[Math.floor(q * (sorted.length - 1))].toFixed(0);
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    return `media ${mean.toFixed(digits)}, de ${at(0.1)} a ${at(0.9)} en el 80 % central`;
+  };
+
+  console.log(`Partidas: ${games}. Semilla: ${seed}.\n`);
+  console.log("Victorias por facción (Dominio medio):");
+  for (const f of FACTION_IDS)
+    console.log(
+      `  ${f}: ${percent(get(`win:${f}`), games)} (${(get(`dominion:${f}`) / games).toFixed(1)})`,
+    );
+  console.log(
+    `Victorias por orden de turno: ${[0, 1, 2, 3].map((s) => percent(get(`seat:${s}`), games)).join(", ")}`,
+  );
+  const values = (key: "rounds" | "minutes" | "margin") => results.map((r) => r[key]);
+  console.log(`Rondas: ${spread(values("rounds"), 1)}.`);
+  console.log(`Minutos estimados: ${spread(values("minutes"), 0)}.`);
+  console.log(`Ventaja del ganador: ${spread(values("margin"), 1)}.`);
+
+  const dominion = group("source:").reduce((sum, key) => sum + get(`source:${key}`), 0);
+  console.log("\nOrigen del Dominio:");
+  for (const key of group("source:"))
+    console.log(`  ${key}: ${percent(get(`source:${key}`), dominion)}`);
+  console.log(
+    `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}.`,
+  );
+  console.log("\nPor jugador y partida (media / ganador):");
+  for (const key of group("count:").sort())
+    console.log(
+      `  ${key}: ${(get(`count:${key}`) / games / 4).toFixed(2)} / ${(get(`winner:${key}`) / games).toFixed(2)}`,
+    );
+  const cards = group("card:").sort((a, b) => get(`card:${b}`) - get(`card:${a}`));
+  console.log("\nCartas jugadas por partida:");
+  console.log(
+    `  ${cards.map((id) => `${id} ${(get(`card:${id}`) / games).toFixed(2)}`).join(", ")}`,
+  );
+}
+
+if (isMainThread) {
+  const games = Number(process.argv[2] ?? 480);
+  const seed = Number(process.argv[3] ?? 1);
+  const step = Math.min(availableParallelism(), games);
+  const shares = await Promise.all(
+    Array.from(
+      { length: step },
+      (_, index) =>
+        new Promise<Summary[]>((resolve, reject) => {
+          const worker = new Worker(new URL(import.meta.url), {
+            workerData: { games, seed, index, step },
+          });
+          worker.once("message", resolve);
+          worker.once("error", reject);
+        }),
+    ),
+  );
+  report(shares.flat(), seed);
+} else {
+  parentPort?.postMessage(runShare(workerData));
+}

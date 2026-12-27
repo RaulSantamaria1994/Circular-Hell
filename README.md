@@ -1,1 +1,42 @@
-# Circular-Hell
+# Circular Hell
+
+Juego de mesa 4X digital para cuatro demonios en un infierno de anillos que giran. Se juega en el navegador, en ordenador y en móvil, de una a cuatro personas en el mismo dispositivo. La IA lleva los demonios que falten.
+
+## Requisitos
+
+- Node.js 22.18 o posterior.
+
+## Arrancar el juego
+
+```bash
+npm ci
+```
+
+```bash
+npm run dev
+```
+
+Abre la dirección que muestra la terminal. Para jugar desde un móvil de la misma red, arranca con `npm run dev -- --host` y abre en él la dirección «Network».
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Arranca el juego en modo desarrollo. |
+| `npm run build` | Comprueba los tipos y genera la aplicación en `dist/`. |
+| `npm test` | Ejecuta los tests. |
+| `npm run lint` | Comprueba el código, los tipos y las fronteras entre capas. |
+| `npm run format:check` | Comprueba el formato. |
+| `npm run simulate -- 960 3` | Juega 960 partidas entre IA con la semilla 3 y resume el equilibrio. |
+
+## Documentación
+
+- [Reglas del juego](docs/REGLAS.md)
+- [Constitución: objetivo, alcance y principios](docs/CONSTITUTION.md)
+- [Arquitectura](docs/ARCHITECTURE.md)
+- [Equilibrio](docs/EQUILIBRIO.md)
+- [Cómo trabajan los agentes](AGENTS.md)
+
+## Desarrollo
+
+El proyecto usa [delivery-workflow](https://github.com/venturars/delivery-workflow), instalado con APM y declarado en `apm.yml`. Sus scripts de issues y pull requests necesitan un fichero `.env` con `FORGE_TOKEN`, que no se sube al repositorio.

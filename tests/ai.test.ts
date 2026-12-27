@@ -1,0 +1,85 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { chooseAction } from "../src/ai/ai.ts";
+import {
+  CARD_IDS,
+  CARDS,
+  countUnits,
+  createGame,
+  decider,
+  type GameState,
+  legalActions,
+  RULES,
+  UNIT_TYPES,
+  viewFor,
+} from "../src/engine/index.ts";
+import { act } from "./helpers.ts";
+
+const deckSize = CARD_IDS.reduce((sum, id) => sum + CARDS[id].copies, 0);
+
+function checkInvariants(state: GameState) {
+  const cards =
+    state.deck.length +
+    state.discard.length +
+    state.players.reduce((sum, p) => sum + p.hand.length + p.upgrades.length, 0);
+  expect(cards).toBe(deckSize);
+  for (const player of state.players) {
+    expect(player.souls).toBeGreaterThanOrEqual(0);
+    expect(player.brimstone).toBeGreaterThanOrEqual(0);
+    expect(player.hand.length).toBeLessThanOrEqual(RULES.handLimit);
+    expect(state.sectors.find((s) => s.home === player.id)?.owner).toBe(player.id);
+  }
+  for (const sector of state.sectors) {
+    expect(countUnits(sector.units)).toBeLessThanOrEqual(RULES.stackLimit);
+    expect(UNIT_TYPES.every((type) => sector.units[type] >= 0)).toBe(true);
+    if (sector.owner === null) expect(countUnits(sector.units)).toBe(0);
+    if (sector.owner !== null) expect([sector.revealed, sector.guardian]).toEqual([true, 0]);
+  }
+  for (const ring of [1, 2, 3]) {
+    const indexes = state.sectors.filter((s) => s.ring === ring).map((s) => s.index);
+    expect(new Set(indexes).size).toBe(indexes.length);
+  }
+}
+
+function play(seed: number, isSmart: (player: number) => boolean, check = false) {
+  let state = createGame({ seed });
+  let noise = seed + 1;
+  for (let step = 0; state.winner === null; step++) {
+    if (step > 5000) throw new Error("La partida no termina.");
+    const player = decider(state);
+    if (isSmart(player)) state = act(state, chooseAction(viewFor(state, player)));
+    else {
+      const options = legalActions(state);
+      noise = (Math.imul(noise, 1103515245) + 12345) >>> 0;
+      state = act(state, options[(noise >>> 8) % options.length]);
+    }
+    if (check) checkInvariants(state);
+  }
+  return state;
+}
+
+describe("IA", () => {
+  it("juega partidas completas sin romper los límites del estado", () => {
+    for (let seed = 1; seed <= 4; seed++)
+      expect(play(seed, () => true, true).winner).not.toBeNull();
+  }, 30_000);
+
+  it("el motor aguanta partidas al azar", () => {
+    for (let seed = 1; seed <= 6; seed++)
+      expect(play(seed, () => false, true).winner).not.toBeNull();
+  }, 30_000);
+
+  it("gana a tres rivales que juegan al azar desde cualquier asiento", () => {
+    let wins = 0;
+    for (let seed = 0; seed < 12; seed++)
+      if (play(seed, (p) => p === seed % 4).winner === seed % 4) wins++;
+    expect(wins).toBeGreaterThanOrEqual(11);
+  }, 30_000);
+});
+
+describe("motor", () => {
+  it("no usa azar ni hora del sistema", () => {
+    for (const file of readdirSync("src/engine"))
+      expect(readFileSync(`src/engine/${file}`, "utf8")).not.toMatch(/Math\.random|Date\.|crypto/);
+  });
+});

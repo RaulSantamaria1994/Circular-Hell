@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { createGame } from "../src/engine/index.ts";
+import { type Match, parseMatch } from "../src/ui/storage.ts";
+
+const saved = (): Match => ({
+  state: createGame({ seed: 3 }),
+  humans: [true, false, false, true],
+});
+
+describe("partida guardada", () => {
+  it("vuelve igual que se guardó", () => {
+    const match = saved();
+    expect(parseMatch(JSON.stringify(match))).toEqual(match);
+  });
+
+  it.each([
+    ["nada guardado", null],
+    ["texto vacío", ""],
+    ["texto cortado", JSON.stringify(saved()).slice(0, 200)],
+    ["otro contenido", '{"hola":1}'],
+    ["un valor suelto", "null"],
+  ])("se ignora: %s", (_, text) => {
+    expect(parseMatch(text)).toBeNull();
+  });
+
+  it("se ignora si es de otra versión o ya terminó", () => {
+    const old = saved();
+    (old.state as { version: number }).version = -1;
+    expect(parseMatch(JSON.stringify(old))).toBeNull();
+    const finished = saved();
+    finished.state.winner = 0;
+    expect(parseMatch(JSON.stringify(finished))).toBeNull();
+  });
+});
