@@ -51,7 +51,7 @@ Miran cómo estás cuando las cumples.
 | Saber prohibido | Investiga 5 tecnologías. | 3 |
 | Maestría | Completa una rama de tecnología. | 3 |
 | Tributo de almas | Paga 10 almas. | 2 |
-| Tributo de fuego | Paga 8 azufre. | 2 |
+| Tributo de fuego | Paga 6 azufre. | 2 |
 | Muralla | Ten 2 Bastiones. | 2 |
 | Asedio | Ten tropas junto a sectores de los tres rivales. | 2 |
 
@@ -90,7 +90,7 @@ Cada anillo gira por separado, en pasos de 45°. Tropas, edificios y dueños via
 
 | Terreno | En la cosecha da |
 | --- | --- |
-| Ciudadela | 3 almas y 2 azufre |
+| Ciudadela | 3 almas y 1 azufre |
 | Pozo de almas | Las almas que marca |
 | Filón de azufre | El azufre que marca |
 | Ruinas | 1 carta más |
@@ -104,9 +104,9 @@ El Trono y las cuatro ciudadelas se ven desde el principio. Los demás sectores 
 
 | Anillo | Producción | Guardián |
 | --- | --- | --- |
-| Interior | Un pozo de 4, un filón de 4, unas ruinas y un osario | 4 en pozo y filón, 3 en los demás |
-| Medio | Pozos de 2 y 3, filones de 2 y 3, unas ruinas, un osario y dos cráteres | 1 y 3 en pozos y filones, 2 en los demás |
-| Exterior | Pozos de 1 y 2, filones de 1 y 2 | Ninguno |
+| Interior | Un pozo de 4, un filón de 3, unas ruinas y un osario | 4 en pozo y filón, 3 en los demás |
+| Medio | Pozos de 2 y 3, filones de 1 y 2, unas ruinas, un osario y dos cráteres | 1 y 3 en pozos y filones, 2 en los demás |
+| Exterior | Pozos de 1 y 2, dos filones de 1 | Ninguno |
 
 ## Preparación
 
@@ -182,7 +182,7 @@ El saqueo de Baal también cuenta al vencer a un guardián.
 
 ## Tecnologías
 
-Hay tres ramas de tres niveles. Investigar un nivel gasta una acción, y los niveles I, II y III cuestan 3, 5, 8 azufre. Cada rama se investiga en orden.
+Hay tres ramas de tres niveles. Investigar un nivel gasta una acción, y los niveles I, II y III cuestan 3, 4, 6 azufre. Cada rama se investiga en orden.
 
 | Rama | Nivel I | Nivel II | Nivel III | Al completarla |
 | --- | --- | --- | --- | --- |

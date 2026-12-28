@@ -27,11 +27,11 @@ export const RULES = {
   /** Almas extra según el orden de turno, para compensar a quien juega después. */
   seatSouls: [0, 1, 1, 2],
   citadelSouls: 3,
-  citadelBrimstone: 2,
+  citadelBrimstone: 1,
   throneDominion: 2,
   publicMissions: 3,
   secretMissions: 2,
-  techCost: [3, 5, 8],
+  techCost: [3, 4, 6],
   /** Misiones que se cumplen por turno: sin Pandemónium y con cada nivel. */
   claimsPerTurn: [1, 1, 2],
   /** Misiones secretas de más por nivel de Altar. */
@@ -129,7 +129,7 @@ export const MISSIONS: Record<MissionId, MissionSpec> = {
   scholar: { dominion: 3, target: 5 },
   master: { dominion: 3, target: 3 },
   soulTribute: { dominion: 2, target: 10, pays: "souls" },
-  fireTribute: { dominion: 2, target: 8, pays: "brimstone" },
+  fireTribute: { dominion: 2, target: 6, pays: "brimstone" },
   rampart: { dominion: 2, target: 2 },
   siege: { dominion: 2, target: 3 },
   conqueror: { dominion: 3, target: 2, feat: true },
@@ -278,15 +278,15 @@ interface Tile {
 export const TILES: Record<1 | 2 | 3, Tile[]> = {
   1: [
     { terrain: "souls", yield: 4, guardian: 4 },
-    { terrain: "brimstone", yield: 4, guardian: 4 },
+    { terrain: "brimstone", yield: 3, guardian: 4 },
     { terrain: "ruins", yield: 1, guardian: 3 },
     { terrain: "bones", yield: 1, guardian: 3 },
   ],
   2: [
     { terrain: "souls", yield: 2, guardian: 1 },
     { terrain: "souls", yield: 3, guardian: 3 },
-    { terrain: "brimstone", yield: 2, guardian: 1 },
-    { terrain: "brimstone", yield: 3, guardian: 3 },
+    { terrain: "brimstone", yield: 1, guardian: 1 },
+    { terrain: "brimstone", yield: 2, guardian: 3 },
     { terrain: "ruins", yield: 1, guardian: 2 },
     { terrain: "bones", yield: 1, guardian: 2 },
     { terrain: "crater", yield: 1, guardian: 2 },
@@ -295,7 +295,7 @@ export const TILES: Record<1 | 2 | 3, Tile[]> = {
   3: [
     { terrain: "souls", yield: 2, guardian: 0 },
     { terrain: "souls", yield: 1, guardian: 0 },
-    { terrain: "brimstone", yield: 2, guardian: 0 },
+    { terrain: "brimstone", yield: 1, guardian: 0 },
     { terrain: "brimstone", yield: 1, guardian: 0 },
   ],
 };
