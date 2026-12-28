@@ -27,7 +27,7 @@ Abre la dirección que muestra la terminal. Para jugar desde un móvil de la mis
 | `npm test` | Ejecuta los tests. |
 | `npm run lint` | Comprueba el código, los tipos y las fronteras entre capas. |
 | `npm run format:check` | Comprueba el formato. |
-| `npm run simulate -- 960 3` | Juega 960 partidas entre IA con la semilla 3 y resume el equilibrio. |
+| `npm run simulate -- 720 3` | Juega 720 partidas entre IA con la semilla 3 y resume el equilibrio. |
 
 ## Documentación
 

@@ -7,7 +7,14 @@ import {
   subtractUnits,
   weakest,
 } from "./board.ts";
-import { baseStrength, cardStrength, isDefended } from "./combat.ts";
+import {
+  baseStrength,
+  cardStrength,
+  effectiveCard,
+  isDefended,
+  levelsOf,
+  type Side,
+} from "./combat.ts";
 import {
   BUILDINGS,
   CARD_IDS,
@@ -16,16 +23,17 @@ import {
   FACTION_IDS,
   FACTIONS,
   isBattleCard,
-  isUpgrade,
   RULES,
   TILES,
+  UNITS,
 } from "./data.ts";
-import { recruitCost, whyNot } from "./legal.ts";
-import { rollDie, shuffle } from "./rng.ts";
+import { recruitCost, richestHand, whyNot } from "./legal.ts";
+import { nextRandom, rollDie, shuffle } from "./rng.ts";
 import type {
   Action,
   BattleCardId,
   BattleSide,
+  BuildingId,
   CardId,
   CardTarget,
   FactionId,
@@ -41,7 +49,7 @@ import type {
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 const EVENT_MEMORY = 80;
 
 export interface GameConfig {
@@ -60,6 +68,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     active: 0,
     actionsLeft: 0,
     passiveUsed: false,
+    arenaUsed: false,
     players: factions.map((faction, seat) => ({
       id: seat as PlayerId,
       faction,
@@ -67,7 +76,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
       brimstone: RULES.startingBrimstone,
       dominion: 0,
       hand: [],
-      upgrades: [],
+      elite: [],
     })),
     sectors: createSectors(rng),
     rotation: [0, 0, 0, 0],
@@ -105,6 +114,7 @@ function createSectors(rng: { rng: number }): Sector[] {
       owner: null,
       units: noUnits(),
       building: null,
+      level: 0,
       ...data,
     });
 
@@ -148,7 +158,7 @@ function perform(state: GameState, action: Action): void {
     case "recruit": {
       const sector = state.sectors[action.sector];
       state.actionsLeft--;
-      player.souls -= recruitCost(state, player.id, action.units);
+      player.souls -= recruitCost(sector, action.units);
       sector.units = addUnits(sector.units, action.units);
       emit(state, {
         type: "recruit",
@@ -159,15 +169,18 @@ function perform(state: GameState, action: Action): void {
       return;
     }
     case "build":
+      raise(state, player, state.sectors[action.sector], action.building);
+      return;
+    case "improve": {
+      const sector = state.sectors[action.sector];
+      if (sector.building) raise(state, player, sector, sector.building);
+      return;
+    }
+    case "train":
       state.actionsLeft--;
-      player.brimstone -= BUILDINGS[action.building].cost;
-      state.sectors[action.sector].building = action.building;
-      emit(state, {
-        type: "build",
-        player: player.id,
-        sector: action.sector,
-        building: action.building,
-      });
+      player.brimstone -= UNITS[action.unit].training;
+      player.elite.push(action.unit);
+      emit(state, { type: "train", player: player.id, unit: action.unit });
       return;
     case "card":
       playCard(state, player, action.card, action.target ?? {});
@@ -196,6 +209,21 @@ function perform(state: GameState, action: Action): void {
     case "endTurn":
       endTurn(state);
   }
+}
+
+/** Levanta un edificio o le sube un nivel: cuesta lo mismo. */
+function raise(state: GameState, player: Player, sector: Sector, building: BuildingId): void {
+  state.actionsLeft--;
+  player.brimstone -= BUILDINGS[building].cost;
+  sector.building = building;
+  sector.level++;
+  emit(state, {
+    type: "build",
+    player: player.id,
+    sector: sector.id,
+    building,
+    level: sector.level,
+  });
 }
 
 function emit(state: GameState, event: NewEvent): void {
@@ -252,16 +280,11 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players">, id: Pla
     }
     if (sector.terrain === "throne") gain.dominion += RULES.throneDominion;
     if (sector.terrain === "ruins") gain.cards += sector.yield;
-    if (sector.terrain === "souls" || sector.terrain === "brimstone") {
-      gain[sector.terrain] += sector.yield;
-      if (sector.building === "mine")
-        gain[sector.terrain] +=
-          sector.yield + (player.upgrades.includes("veins") ? EFFECTS.veins : 0);
-    }
-    if (sector.building === "altar") {
-      gain.dominion += RULES.altarDominion;
-      if (player.upgrades.includes("blood")) gain.souls += EFFECTS.bloodSouls;
-    }
+    const mined = sector.yield * (sector.building === "mine" ? 1 + sector.level : 1);
+    if (sector.terrain === "souls" || sector.terrain === "bones") gain.souls += mined;
+    if (sector.terrain === "brimstone" || sector.terrain === "crater") gain.brimstone += mined;
+    if (sector.building === "altar" || sector.building === "pandemonium")
+      gain.dominion += sector.level;
   }
   if (player.faction === "mammon") {
     gain.souls += FACTIONS.mammon.souls;
@@ -275,6 +298,7 @@ function startTurn(state: GameState): void {
   const gain = harvestOf(state, player.id);
   state.actionsLeft = RULES.actionsPerTurn;
   state.passiveUsed = false;
+  state.arenaUsed = false;
   player.souls += gain.souls;
   player.brimstone += gain.brimstone;
   player.dominion += gain.dominion;
@@ -339,12 +363,6 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
   if (spec.kind !== "turn") state.actionsLeft--;
   emit(state, { type: "card", player: player.id, card });
 
-  if (isUpgrade(card)) {
-    removeFromHand(player, card);
-    player.upgrades.push(card);
-    player.dominion += RULES.upgradeDominion;
-    return;
-  }
   discardCard(state, player, card);
 
   const sector = state.sectors[target.sector ?? 0];
@@ -361,14 +379,84 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
         player.souls += taken;
       }
       return;
+    case "alchemy":
+      player.brimstone += EFFECTS.alchemyBrimstone;
+      return;
+    case "eye":
+      draw(state, player, EFFECTS.eyeCards);
+      return;
+    case "thief": {
+      const from = richestHand(state);
+      if (from === null) return;
+      const { hand } = state.players[from];
+      const [stolen] = hand.splice(Math.floor(nextRandom(state) * hand.length), 1);
+      player.hand.push(stolen);
+      emit(state, { type: "steal", player: player.id, from });
+      return;
+    }
+    case "bribe":
+      sector.revealed = true;
+      sector.guardian = 0;
+      emit(state, { type: "bribe", player: player.id, sector: sector.id });
+      return;
+    case "horde": {
+      const units = { ...noUnits(), imp: EFFECTS.hordeImps };
+      sector.units = addUnits(sector.units, units);
+      emit(state, { type: "recruit", player: player.id, sector: sector.id, units });
+      return;
+    }
+    case "plague": {
+      const victim = sector.owner;
+      if (victim === null) return;
+      const units = weakest(sector.units, 1);
+      sector.units = subtractUnits(sector.units, units);
+      mourn(state, victim, units);
+      emit(state, { type: "plague", player: player.id, sector: sector.id, victim, units });
+      return;
+    }
+    case "clock":
+      state.wheel = {
+        ring: target.ring as SpinRing,
+        spin: (target.steps as number) > 0 ? 1 : -1,
+      };
+      emit(state, { type: "wheel", player: player.id, ...state.wheel });
+      return;
+    case "maelstrom":
+      for (const ring of [1, 2, 3] as const)
+        rotate(state, ring, ring === 2 ? -1 : 1, player.id, "card");
+      return;
+    case "eruption":
+      sector.yield += EFFECTS.eruption;
+      emit(state, { type: "eruption", player: player.id, sector: sector.id });
+      return;
+    case "defile":
+      sector.terrain = "ruins";
+      sector.yield = 1;
+      emit(state, { type: "defile", player: player.id, sector: sector.id });
+      return;
+    case "awaken": {
+      const previous = sector.owner;
+      sector.owner = null;
+      sector.guardian = RULES.awakenedGuardian;
+      emit(state, { type: "awaken", player: player.id, sector: sector.id, previous });
+      return;
+    }
     case "gear":
     case "vortex":
       rotate(state, target.ring as SpinRing, target.steps as number, player.id, "card");
       return;
     case "quake": {
       const { building } = sector;
-      sector.building = null;
-      if (building) emit(state, { type: "quake", player: player.id, sector: sector.id, building });
+      if (!building) return;
+      sector.level--;
+      if (sector.level === 0) sector.building = null;
+      emit(state, {
+        type: "quake",
+        player: player.id,
+        sector: sector.id,
+        building,
+        level: sector.level,
+      });
       return;
     }
     case "fault":
@@ -455,47 +543,45 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
     discardCard(state, state.players[id], card);
   }
 
+  const attackEffect = effectiveCard(attackCard, defenseCard);
+  const defenseEffect = effectiveCard(defenseCard, attackCard);
   const side = (
+    stance: Side,
     player: PlayerId | null,
     army: Units,
-    base: number,
+    card: BattleCardId | null,
     own: BattleCardId | null,
     rival: BattleCardId | null,
   ): BattleSide => {
     const { dice, die } = rollFor(state, own, rival);
+    const base = baseStrength(state, stance, player, army, to);
     return {
       player,
       units: { ...army },
       base,
       dice,
       die,
-      card: own,
-      total: base + die + cardStrength(own),
+      card,
+      total: base + die + cardStrength(own, stance, army),
       losses: noUnits(),
     };
   };
-  const attack = side(
-    attacker,
-    units,
-    baseStrength(state, "attack", attacker, units, to),
-    attackCard,
-    defenseCard,
-  );
-  const defense = side(
-    defender,
-    to.units,
-    baseStrength(state, "defense", defender, to.units, to),
-    defenseCard,
-    attackCard,
-  );
+  const attack = side("attack", attacker, units, attackCard, attackEffect, defenseEffect);
+  const defense = side("defense", defender, to.units, defenseCard, defenseEffect, attackEffect);
 
   const attackerWins = attack.total > defense.total;
   const [winner, loser] = attackerWins ? [attack, defense] : [defense, attack];
+  const [winnerCard, loserCard] = attackerWins
+    ? [attackEffect, defenseEffect]
+    : [defenseEffect, attackEffect];
   const pyrrhic = Math.abs(attack.total - defense.total) <= RULES.pyrrhicMargin;
-  if (pyrrhic && winner.card !== "fodder" && countUnits(winner.units) > 1)
+  if (pyrrhic && winnerCard !== "fodder" && countUnits(winner.units) > 1)
     winner.losses = weakest(winner.units, 1);
-  if (loser.card !== "fodder")
-    loser.losses = weakest(loser.units, Math.ceil(countUnits(loser.units) / 2));
+  if (loserCard !== "fodder")
+    loser.losses =
+      winnerCard === "carnage"
+        ? { ...loser.units }
+        : weakest(loser.units, Math.ceil(countUnits(loser.units) / 2));
 
   let retreat: number | null = null;
   if (attackerWins) {
@@ -517,18 +603,31 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
     to.units = subtractUnits(to.units, defense.losses);
   }
 
-  emit(state, { type: "battle", sector: to.id, attack, defense, attackerWins, retreat });
+  let dominion = 0;
+  if (attackerWins && defender !== null) {
+    const glory = state.arenaUsed ? 0 : levelsOf(state, attacker, "arena");
+    dominion = RULES.battleDominion + glory;
+    if (glory > 0) state.arenaUsed = true;
+  }
+  emit(state, { type: "battle", sector: to.id, attack, defense, attackerWins, retreat, dominion });
 
   for (const { player, losses } of [attack, defense])
-    if (player !== null && state.players[player].faction === "belcebu")
-      state.players[player].souls += countUnits(losses) * FACTIONS.belcebu.soulsPerOwnDeath;
+    if (player !== null) mourn(state, player, losses);
+  if (winnerCard === "spoils" && winner.player !== null)
+    state.players[winner.player].souls += EFFECTS.spoilsSouls;
 
   if (attackerWins) {
     const victor = state.players[attacker];
-    if (defender !== null) victor.dominion += RULES.battleDominion;
+    victor.dominion += dominion;
     if (victor.faction === "baal") victor.souls += FACTIONS.baal.plunder;
     occupy(state, to, attacker, subtractUnits(units, attack.losses));
   }
+}
+
+/** Belcebú cobra por cada tropa suya que muere. */
+function mourn(state: GameState, player: PlayerId, losses: Units): void {
+  if (state.players[player].faction === "belcebu")
+    state.players[player].souls += countUnits(losses) * FACTIONS.belcebu.soulsPerOwnDeath;
 }
 
 /** Sector propio vecino con más hueco. */

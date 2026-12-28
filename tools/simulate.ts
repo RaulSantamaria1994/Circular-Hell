@@ -48,9 +48,10 @@ function playGame(seed: number, factions: FactionId[]): Summary {
   let steps = 0;
 
   const read = (event: GameEvent) => {
-    if (event.type === "harvest") bump(totals, "source:trono y altares", event.dominion);
+    if (event.type === "harvest")
+      bump(totals, "source:Trono, Pandemónium y Altares", event.dominion);
     if (event.type === "turn") seconds += SECONDS.turn;
-    if (["march", "recruit", "build", "offering", "card"].includes(event.type))
+    if (["march", "recruit", "build", "train", "offering", "card"].includes(event.type))
       seconds += SECONDS.action;
     if (event.type === "burn") seconds += SECONDS.quick;
     if (event.type === "card") bump(totals, `card:${event.card}`);
@@ -59,7 +60,10 @@ function playGame(seed: number, factions: FactionId[]): Summary {
       bump(totals, "battles");
       if (event.attackerWins) {
         bump(totals, "battlesWon");
-        if (event.defense.player !== null) bump(totals, "source:batallas");
+        if (event.defense.player !== null) {
+          bump(totals, "source:batallas");
+          bump(totals, "source:Coliseo", event.dominion - 1);
+        }
       }
       if (event.defense.player !== null) bump(totals, "battlesBetweenPlayers");
       for (const side of [event.attack, event.defense])
@@ -67,7 +71,7 @@ function playGame(seed: number, factions: FactionId[]): Summary {
     }
     if (event.type === "rotate" && event.cause === "passive") bump(totals, "count:giro pasivo");
     if ("player" in event && event.player !== null) {
-      const key = event.type === "build" ? `build ${event.building}` : event.type;
+      const key = event.type === "build" ? `build ${event.building} ${event.level}` : event.type;
       bump(perPlayer[event.player], key);
     }
   };
@@ -88,7 +92,6 @@ function playGame(seed: number, factions: FactionId[]): Summary {
   bump(totals, `seat:${winner}`);
   for (const player of state.players) {
     bump(totals, `dominion:${player.faction}`, player.dominion);
-    bump(totals, "source:mejoras", player.upgrades.length);
     for (const [key, value] of Object.entries(perPlayer[player.id])) {
       bump(totals, `count:${key}`, value);
       if (player.id === winner) bump(totals, `winner:${key}`, value);

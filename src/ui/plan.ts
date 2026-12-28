@@ -2,6 +2,7 @@ import {
   type Action,
   baseStrength,
   battleOdds,
+  CARDS,
   type CardId,
   type GameView,
   isDefended,
@@ -14,8 +15,9 @@ import {
 export type Intent =
   | { type: "none" }
   | { type: "attack"; action: Action & { type: "march" } }
-  | { type: "spin"; card: "gear" | "vortex" | null; ring: 1 | 2 | 3; steps: number }
-  | { type: "pick"; card: "quake" | "fault" | "rift"; first: number | null };
+  | { type: "spin"; card: CardId | null; ring: 1 | 2 | 3; steps: number }
+  | { type: "pick"; card: CardId; first: number | null }
+  | { type: "train" };
 
 export interface Clash {
   attack: number;
@@ -47,14 +49,14 @@ export function marchLabels(view: GameView, from: number, units: Units): Map<num
 /** Sectores válidos para el siguiente toque de una carta que se apunta en el tablero. */
 export function cardLabels(
   view: GameView,
-  card: "quake" | "fault" | "rift",
+  card: CardId,
   first: number | null,
 ): Map<number, string> {
   const labels = new Map<number, string>();
   const allowed = (target: { sector: number; sector2?: number }) =>
     whyNot(view, { type: "card", card, target }) === null;
   for (const { id } of view.sectors) {
-    if (card === "quake") {
+    if (CARDS[card].aim === "sector") {
       if (allowed({ sector: id })) labels.set(id, "");
     } else if (first === null) {
       if (view.sectors.some((other) => allowed({ sector: id, sector2: other.id })))
@@ -69,9 +71,9 @@ export function cardLabels(
 
 /** Si la carta se puede jugar ahora, sin contar todavía a qué apunta. */
 export function cardProblem(view: GameView, card: CardId): string | null {
-  if (card === "gear" || card === "vortex")
-    return whyNot(view, { type: "card", card, target: { ring: 1, steps: 1 } });
-  if (card === "quake" || card === "fault" || card === "rift") {
+  const { aim } = CARDS[card];
+  if (aim === "spin") return whyNot(view, { type: "card", card, target: { ring: 1, steps: 1 } });
+  if (aim === "sector" || aim === "pair") {
     const reason = whyNot(view, { type: "card", card });
     if (reason && !reason.startsWith("Elige")) return reason;
     return cardLabels(view, card, null).size > 0 ? null : "Ahora no hay a qué apuntarla.";

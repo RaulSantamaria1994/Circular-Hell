@@ -429,6 +429,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .choices button > span {
   flex: 1;
 }
+.choices button.special > .icon {
+  color: var(--sulphur);
+}
 .choices strong {
   font: 700 26px / 1 var(--title);
 }
@@ -598,6 +601,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   stroke: var(--deep);
   stroke-width: 4;
 }
+.sector .token.elite > circle {
+  stroke: var(--bone);
+  stroke-width: 6;
+}
 .sector .token .token-icon {
   fill: var(--deep);
 }
@@ -611,6 +618,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .building rect {
   fill: var(--bone);
+}
+.building.level-2 rect {
+  fill: var(--sulphur);
 }
 .sector .building path {
   fill: var(--deep);
@@ -789,7 +799,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     gap: 2px 14px;
     font-size: 16px;
   }
-  .rivals .upgrades {
+  .rivals .elite {
     flex-basis: 100%;
     font-size: 15px;
     line-height: 1.25;

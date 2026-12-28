@@ -8,7 +8,6 @@ import type {
   Terrain,
   TurnCardId,
   UnitType,
-  UpgradeId,
 } from "./types.ts";
 
 /** Todos los valores del juego. `docs/REGLAS.md` dice los mismos. */
@@ -26,12 +25,13 @@ export const RULES = {
   citadelSouls: 3,
   citadelBrimstone: 2,
   throneDominion: 2,
-  altarDominion: 1,
   battleDominion: 1,
-  upgradeDominion: 1,
   offeringCards: 2,
   burnGain: 1,
-  bastionDefense: 3,
+  bastionDefense: [0, 3, 5],
+  /** Almas que rebaja un Portal de nivel II en cada Cerbero y cada Coloso. */
+  portalDiscount: 1,
+  awakenedGuardian: 3,
   throneGuardian: 7,
   /** El ganador pierde una tropa si gana por esta diferencia o menos. */
   pyrrhicMargin: 2,
@@ -39,17 +39,27 @@ export const RULES = {
 
 export const UNIT_TYPES: UnitType[] = ["imp", "hound", "colossus"];
 /** `damage` es lo que suma cada tropa en batalla. Las bajas empiezan por la tropa más débil. */
-export const UNITS: Record<UnitType, { damage: number; cost: number }> = {
-  imp: { damage: 1, cost: 1 },
-  hound: { damage: 2, cost: 3 },
-  colossus: { damage: 4, cost: 6 },
+export const UNITS: Record<UnitType, { damage: number; cost: number; training: number }> = {
+  imp: { damage: 1, cost: 1, training: 3 },
+  hound: { damage: 2, cost: 3, training: 3 },
+  colossus: { damage: 4, cost: 6, training: 4 },
 };
 
-export const BUILDINGS: Record<BuildingId, { cost: number }> = {
-  mine: { cost: 3 },
-  bastion: { cost: 2 },
-  portal: { cost: 2 },
-  altar: { cost: 4 },
+/**
+ * `cost` es el azufre de construirlo y también el de mejorarlo. `terrains` son los terrenos que
+ * lo admiten; `null` es cualquiera. Los que dan algo por nivel dan 1 con cada uno.
+ */
+export const BUILDINGS: Record<
+  BuildingId,
+  { cost: number; terrains: Terrain[] | null; special: boolean }
+> = {
+  mine: { cost: 3, terrains: ["souls", "brimstone"], special: false },
+  bastion: { cost: 2, terrains: null, special: false },
+  portal: { cost: 2, terrains: null, special: false },
+  altar: { cost: 3, terrains: ["ruins"], special: true },
+  arena: { cost: 3, terrains: ["bones"], special: true },
+  forge: { cost: 3, terrains: ["crater"], special: true },
+  pandemonium: { cost: 4, terrains: ["throne"], special: true },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 
@@ -61,78 +71,92 @@ export const FACTIONS = {
   leviatan: { twistSouls: 1 },
 } as const;
 
-export type CardKind = "upgrade" | "battle" | "turn" | "cataclysm";
+export type CardKind = "battle" | "turn" | "cataclysm";
+/** A qué se apunta una carta: nada, un giro, un sector o dos sectores. */
+export type CardAim = "none" | "spin" | "sector" | "pair";
 interface CardSpec {
   kind: CardKind;
   cost: number;
   resource: Resource;
   copies: number;
+  aim: CardAim;
 }
-const upgrade = (cost: number): CardSpec => ({
-  kind: "upgrade",
-  cost,
-  resource: "brimstone",
-  copies: 2,
-});
 const battle = (cost: number, copies: number): CardSpec => ({
   kind: "battle",
   cost,
   resource: "souls",
   copies,
+  aim: "none",
 });
-const turn = (cost: number, copies: number): CardSpec => ({
+const turn = (cost: number, copies: number, aim: CardAim = "none"): CardSpec => ({
   kind: "turn",
   cost,
   resource: "souls",
   copies,
+  aim,
 });
-const cataclysm = (cost: number, copies: number): CardSpec => ({
+const cataclysm = (cost: number, copies: number, aim: CardAim): CardSpec => ({
   kind: "cataclysm",
   cost,
   resource: "brimstone",
   copies,
+  aim,
 });
 
 export const CARDS: Record<CardId, CardSpec> = {
-  claws: upgrade(3),
-  fangs: upgrade(3),
-  obsidian: upgrade(4),
-  wings: upgrade(3),
-  veins: upgrade(4),
-  walls: upgrade(2),
-  gates: upgrade(3),
-  blood: upgrade(3),
-  fury: battle(1, 5),
-  smash: battle(3, 3),
-  loaded: battle(1, 3),
+  fury: battle(1, 3),
+  smash: battle(3, 2),
+  loaded: battle(1, 2),
   fodder: battle(1, 2),
   curse: battle(2, 2),
-  frenzy: turn(2, 3),
+  ambush: battle(1, 2),
+  stampede: battle(1, 2),
+  swarm: battle(1, 2),
+  carnage: battle(1, 2),
+  spoils: battle(0, 2),
+  silence: battle(1, 2),
+  frenzy: turn(2, 2),
   tithe: turn(0, 2),
-  gear: cataclysm(1, 6),
-  vortex: cataclysm(2, 3),
-  quake: cataclysm(2, 2),
-  fault: cataclysm(2, 2),
-  rift: cataclysm(2, 3),
+  alchemy: turn(1, 2),
+  eye: turn(1, 2),
+  thief: turn(1, 2),
+  bribe: turn(1, 2, "sector"),
+  horde: turn(1, 2, "sector"),
+  plague: turn(2, 2, "sector"),
+  gear: cataclysm(1, 3, "spin"),
+  vortex: cataclysm(2, 2, "spin"),
+  quake: cataclysm(2, 2, "sector"),
+  fault: cataclysm(2, 2, "pair"),
+  rift: cataclysm(2, 2, "pair"),
+  clock: cataclysm(1, 2, "spin"),
+  maelstrom: cataclysm(2, 2, "none"),
+  eruption: cataclysm(2, 2, "sector"),
+  defile: cataclysm(2, 2, "sector"),
+  awaken: cataclysm(1, 2, "sector"),
 };
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 
 export const EFFECTS = {
+  /** Lo que suma en batalla una tropa de nivel II: por ejército, y por Coloso en su caso. */
+  elite: 1,
   fury: 2,
   smash: 4,
-  claws: 1,
-  fangs: 1,
-  obsidianPerColossus: 1,
-  walls: 2,
-  gatesDiscount: 1,
-  veins: 1,
-  bloodSouls: 2,
+  ambush: 3,
+  stampedePerHound: 2,
+  swarmPerImp: 1,
+  carnage: 1,
+  spoilsSouls: 3,
   tithePerRival: 1,
-  gearSteps: 1,
+  alchemyBrimstone: 3,
+  eyeCards: 2,
+  hordeImps: 2,
   vortexSteps: 3,
+  eruption: 1,
 } as const;
 
-export const isUpgrade = (id: CardId): id is UpgradeId => CARDS[id].kind === "upgrade";
+/** Pasos que puede girar una carta de giro. */
+export const spinLimit = (card: CardId | null) => (card === "vortex" ? EFFECTS.vortexSteps : 1);
+
 export const isBattleCard = (id: CardId | null): id is BattleCardId =>
   id !== null && CARDS[id].kind === "battle";
 export const isTurnCard = (id: CardId): id is TurnCardId => CARDS[id].kind === "turn";
@@ -149,17 +173,17 @@ export const TILES: Record<1 | 2 | 3, Tile[]> = {
     { terrain: "souls", yield: 4, guardian: 4 },
     { terrain: "brimstone", yield: 4, guardian: 4 },
     { terrain: "ruins", yield: 1, guardian: 3 },
-    { terrain: "ruins", yield: 1, guardian: 3 },
+    { terrain: "bones", yield: 1, guardian: 3 },
   ],
   2: [
     { terrain: "souls", yield: 2, guardian: 1 },
-    { terrain: "souls", yield: 2, guardian: 2 },
     { terrain: "souls", yield: 3, guardian: 3 },
     { terrain: "brimstone", yield: 2, guardian: 1 },
-    { terrain: "brimstone", yield: 2, guardian: 2 },
     { terrain: "brimstone", yield: 3, guardian: 3 },
     { terrain: "ruins", yield: 1, guardian: 2 },
-    { terrain: "ruins", yield: 1, guardian: 2 },
+    { terrain: "bones", yield: 1, guardian: 2 },
+    { terrain: "crater", yield: 1, guardian: 2 },
+    { terrain: "crater", yield: 1, guardian: 2 },
   ],
   3: [
     { terrain: "souls", yield: 2, guardian: 0 },

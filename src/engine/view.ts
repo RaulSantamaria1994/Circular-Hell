@@ -9,7 +9,7 @@ export function viewFor(state: GameState, viewer: PlayerId): GameView {
     deckSize: deck.length,
     players: state.players.map((player) => ({
       ...player,
-      upgrades: [...player.upgrades],
+      elite: [...player.elite],
       hand: player.id === viewer ? [...player.hand] : player.hand.map(() => null),
     })),
     sectors: state.sectors.map((sector) => ({

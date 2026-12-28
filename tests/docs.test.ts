@@ -25,9 +25,13 @@ it("docs/REGLAS.md repite las tablas de los datos del juego", () => {
       const { name, note } = UNIT_TEXT[id];
       return row(name, UNITS[id].damage, resourceText("souls", UNITS[id].cost), note);
     }),
+    ...UNIT_TYPES.map((id) => {
+      const { many, elite } = UNIT_TEXT[id];
+      return row(many, resourceText("brimstone", UNITS[id].training), elite);
+    }),
     ...BUILDING_IDS.map((id) => {
-      const { name, effect } = BUILDING_TEXT[id];
-      return row(name, resourceText("brimstone", BUILDINGS[id].cost), effect);
+      const { name, place, effects } = BUILDING_TEXT[id];
+      return row(name, place, resourceText("brimstone", BUILDINGS[id].cost), ...effects);
     }),
     ...CARD_IDS.map((id) => {
       const { resource, cost, copies } = CARDS[id];
@@ -45,7 +49,6 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `guardián de fuerza ${RULES.throneGuardian}`,
     `| Ciudadela | ${RULES.citadelSouls} almas y ${RULES.citadelBrimstone} azufre |`,
     `| Trono | ${RULES.throneDominion} de Dominio |`,
-    `| Jugar una mejora | ${RULES.upgradeDominion} |`,
     `| Ganar una batalla atacando a otro demonio | ${RULES.battleDominion} |`,
     `Haces hasta ${RULES.actionsPerTurn}`,
     `Robas ${RULES.offeringCards} cartas`,
@@ -53,7 +56,7 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `caben ${RULES.handLimit} cartas`,
     `${RULES.startingHand} cartas, ${RULES.startingSouls} almas y ${RULES.startingBrimstone} azufre`,
     `gana por ${RULES.pyrrhicMargin} o menos`,
-    `El mazo tiene ${deck} cartas`,
+    `El mazo tiene ${deck} cartas de ${CARD_IDS.length} clases`,
   ])
     expect(rules).toContain(phrase);
 });

@@ -2,13 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
   type Action,
   areAdjacent,
+  BUILDINGS,
+  type BuildingId,
   CARD_IDS,
   CARDS,
+  type CardId,
+  type CardTarget,
   countUnits,
   createGame,
+  type GameState,
   harvestOf,
   legalActions,
   RULES,
+  type Sector,
+  type Terrain,
+  UNITS,
   viewFor,
 } from "../src/engine/index.ts";
 import { act, army, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
@@ -54,19 +62,27 @@ describe("turno y ronda", () => {
       yield: 3,
       owner: 0,
       building: "mine",
+      level: 1,
     });
     Object.assign(sectorAt(state, 1, 0), {
       terrain: "ruins",
       yield: 1,
       owner: 0,
       building: "altar",
+      level: 1,
     });
     state.sectors[0].owner = 0;
     expect(harvestOf(state, 0)).toEqual({
       souls: base.souls + 6,
       brimstone: base.brimstone,
       cards: 2,
-      dominion: RULES.throneDominion + RULES.altarDominion,
+      dominion: RULES.throneDominion + 1,
+    });
+    for (const sector of state.sectors) if (sector.building) sector.level = 2;
+    Object.assign(state.sectors[0], { building: "pandemonium", level: 1 });
+    expect(harvestOf(state, 0)).toMatchObject({
+      souls: base.souls + 9,
+      dominion: RULES.throneDominion + 1 + 2,
     });
   });
 
@@ -158,18 +174,16 @@ describe("acciones", () => {
     middle.owner = 0;
     expect(march(fast)).toBeNull();
     expect(march({ ...fast, units: army({ hound: 1, imp: 1 }) })).toMatch(/lejos/);
-    state.players[0].upgrades = ["wings"];
-    expect(march({ ...fast, units: army({ hound: 1, imp: 1 }) })).toBeNull();
   });
 
   it("un sector sigue siendo tuyo al dejarlo vacío, y entrar sin defensa lo captura", () => {
     let state = openGame();
     const home = sectorAt(state, 3, 0);
     const middle = sectorAt(state, 2, 0);
-    Object.assign(middle, { owner: 1, building: "portal" });
+    Object.assign(middle, { owner: 1, building: "portal", level: 2 });
     state = act(state, { type: "march", from: home.id, to: middle.id, units: home.units });
     expect(state.sectors[home.id].owner).toBe(0);
-    expect(state.sectors[middle.id]).toMatchObject({ owner: 0, building: "portal" });
+    expect(state.sectors[middle.id]).toMatchObject({ owner: 0, building: "portal", level: 2 });
     expect(lastEvent(state, "battle")).toBeUndefined();
   });
 
@@ -196,24 +210,205 @@ describe("acciones", () => {
   });
 });
 
-describe("cartas", () => {
-  it("una mejora da Dominio, se queda y no se repite", () => {
-    let state = openGame();
-    state.players[0].hand = ["claws", "claws"];
-    state = act(state, { type: "card", card: "claws" });
-    expect(state.players[0]).toMatchObject({ dominion: 1, upgrades: ["claws"], hand: ["claws"] });
-    expect(reasonFor(state, { type: "card", card: "claws" })).toMatch(/Ya tienes/);
-    state = act(state, { type: "burn", card: "claws", gain: "souls" });
-    expect(state.players[0].hand).toEqual([]);
+describe("mejoras y edificios especiales", () => {
+  it("mejorar tropas gasta una acción y azufre, y no se repite", () => {
+    const state = openGame();
+    const next = act(state, { type: "train", unit: "hound" });
+    expect(next.players[0]).toMatchObject({ elite: ["hound"], dominion: 0 });
+    expect(next.players[0].brimstone).toBe(20 - UNITS.hound.training);
+    expect(next.actionsLeft).toBe(RULES.actionsPerTurn - 1);
+    expect(reasonFor(next, { type: "train", unit: "hound" })).toMatch(/nivel II/);
+    next.players[0].brimstone = 0;
+    expect(reasonFor(next, { type: "train", unit: "imp" })).toMatch(/azufre/);
   });
 
-  it("Seísmo destruye, Falla intercambia y Grieta traslada un ejército", () => {
+  it("mejorar un edificio cuesta lo mismo que construirlo y llega hasta el nivel II", () => {
+    let state = openGame();
+    const { id } = Object.assign(sectorAt(state, 2, 0), { owner: 0, terrain: "souls", yield: 2 });
+    const improve = { type: "improve", sector: id } as const;
+    expect(reasonFor(state, improve)).toMatch(/no hay edificio/);
+    state = act(state, { type: "build", sector: id, building: "mine" });
+    state = act(state, improve);
+    expect(state.sectors[id].level).toBe(2);
+    expect(state.players[0].brimstone).toBe(20 - 2 * BUILDINGS.mine.cost);
+    expect(reasonFor(state, improve)).toMatch(/nivel II/);
+    state.sectors[id].owner = 1;
+    expect(reasonFor(state, improve)).toMatch(/no es tuyo/);
+  });
+
+  it("cada edificio especial solo va en su terreno", () => {
+    const special = { altar: "ruins", arena: "bones", forge: "crater" } as const;
+    const terrains = ["souls", "brimstone", "ruins", "bones", "crater"] as const;
+    const state = openGame();
+    const sector = Object.assign(sectorAt(state, 2, 0), { owner: 0 });
+    state.sectors[0].owner = 0;
+    for (const [building, home] of Object.entries(special) as [BuildingId, Terrain][]) {
+      for (const terrain of terrains) {
+        sector.terrain = terrain;
+        const reason = reasonFor(state, { type: "build", sector: sector.id, building });
+        if (terrain === home) expect(reason, `${building} en ${terrain}`).toBeNull();
+        else expect(reason, `${building} en ${terrain}`).toMatch(/terreno/);
+      }
+      expect(reasonFor(state, { type: "build", sector: 0, building })).toMatch(/terreno/);
+    }
+    expect(reasonFor(state, { type: "build", sector: sector.id, building: "pandemonium" })).toMatch(
+      /terreno/,
+    );
+    expect(reasonFor(state, { type: "build", sector: 0, building: "pandemonium" })).toBeNull();
+  });
+
+  it("un Portal de nivel II abarata Cerberos y Colosos, no Diablillos", () => {
+    const state = openGame();
+    const { id } = Object.assign(sectorAt(state, 2, 0), {
+      owner: 0,
+      building: "portal",
+      level: 2,
+    });
+    const units = army({ imp: 1, hound: 1, colossus: 1 });
+    const next = act(state, { type: "recruit", sector: id, units });
+    expect(next.players[0].souls).toBe(20 - 8);
+  });
+});
+
+describe("cartas", () => {
+  /** Juega una carta con el tablero abierto y devuelve el estado de antes y el de después. */
+  const playCard = (
+    card: CardId,
+    target?: CardTarget,
+    prepare: (state: GameState) => void = () => {},
+  ) => {
+    const before = openGame();
+    before.players[0].hand = [card];
+    prepare(before);
+    return { before, after: act(before, { type: "card", card, target }) };
+  };
+  const middle = (state: GameState) => sectorAt(state, 2, 0);
+  const middleId = middle(openGame()).id;
+  const own = (change: Partial<Sector>) => (state: GameState) =>
+    void Object.assign(middle(state), { owner: 0, ...change });
+
+  it("ninguna carta que no sea de combate da Dominio al jugarla", () => {
+    for (const card of CARD_IDS.filter((id) => CARDS[id].kind !== "battle")) {
+      const state = openGame();
+      state.players[0].hand = [card];
+      state.players[1].hand = ["gear"];
+      Object.assign(middle(state), { owner: 0, terrain: "souls", yield: 2 });
+      Object.assign(sectorAt(state, 2, 3), { owner: 1, building: "mine", level: 1 });
+      sectorAt(state, 2, 1).guardian = 2;
+      const options = legalActions(state).filter((a) => a.type === "card");
+      expect(options.length, card).toBeGreaterThan(0);
+      for (const action of options)
+        expect(act(state, action).players.map((p) => p.dominion)).toEqual([0, 0, 0, 0]);
+    }
+  });
+
+  it("Alquimia da azufre y Ojo del abismo roba", () => {
+    const alchemy = playCard("alchemy").after.players[0];
+    expect([alchemy.souls, alchemy.brimstone]).toEqual([19, 23]);
+    expect(playCard("eye").after.players[0].hand).toHaveLength(2);
+  });
+
+  it("Ladrón roba al que más cartas tiene sin decir cuál", () => {
+    const { after } = playCard("thief", undefined, (state) => {
+      state.players[1].hand = ["gear"];
+      state.players[2].hand = ["fury", "fury"];
+    });
+    expect(after.players[0].hand).toEqual(["fury"]);
+    expect(after.players[2].hand).toHaveLength(1);
+    expect(lastEvent(after, "steal")).toEqual({
+      type: "steal",
+      id: expect.any(Number),
+      player: 0,
+      from: 2,
+    });
+    expect(viewFor(after, 1).players[0].hand).toEqual([null]);
+    const alone = openGame();
+    alone.players[0].hand = ["thief"];
+    expect(reasonFor(alone, { type: "card", card: "thief" })).toMatch(/Ningún rival/);
+  });
+
+  it("Soborno descubre un sector vecino y echa a su guardián, salvo en el Trono", () => {
+    const hide = (state: GameState) =>
+      void Object.assign(middle(state), { revealed: false, guardian: 3 });
+    const { after } = playCard("bribe", { sector: middleId }, hide);
+    expect(after.sectors[middleId]).toMatchObject({ revealed: true, guardian: 0, owner: null });
+    const throne = openGame();
+    throne.players[0].hand = ["bribe"];
+    throne.sectors[0].guardian = 7;
+    sectorAt(throne, 1, 0).owner = 0;
+    expect(reasonFor(throne, { type: "card", card: "bribe", target: { sector: 0 } })).toBeTruthy();
+  });
+
+  it("Horda añade dos Diablillos si caben", () => {
+    const { after } = playCard("horde", { sector: middleId }, own({ units: army({ hound: 3 }) }));
+    expect(after.sectors[middleId].units).toEqual(army({ imp: 2, hound: 3 }));
+    expect(after.actionsLeft).toBe(RULES.actionsPerTurn);
+    expect(
+      reasonFor(
+        { ...after, players: after.players.map((p) => ({ ...p, hand: ["horde"] })) },
+        { type: "card", card: "horde", target: { sector: middleId } },
+      ),
+    ).toMatch(/sitio/);
+  });
+
+  it("Peste mata la tropa más débil, y Belcebú cobra por ella", () => {
+    const { after } = playCard("plague", { sector: middleId }, (state) =>
+      place(middle(state), 2, { imp: 1, colossus: 1 }),
+    );
+    expect(after.sectors[middleId].units).toEqual(army({ colossus: 1 }));
+    expect(after.players[2].souls).toBe(21);
+  });
+
+  it("Rueda trucada cambia el giro anunciado sin girar todavía", () => {
+    const { after } = playCard("clock", { ring: 3, steps: -1 });
+    expect(after.wheel).toEqual({ ring: 3, spin: -1 });
+    expect(after.rotation).toEqual([0, 0, 0, 0]);
+    expect(endRound(after).rotation).toEqual([0, 0, 0, -1]);
+  });
+
+  it("Torbellino gira los tres anillos", () => {
+    expect(playCard("maelstrom").after.rotation).toEqual([0, 1, -1, 1]);
+  });
+
+  it("Erupción aumenta lo que da un pozo o un filón propio", () => {
+    const { after } = playCard(
+      "eruption",
+      { sector: middleId },
+      own({ terrain: "souls", yield: 2 }),
+    );
+    expect(after.sectors[middleId].yield).toBe(3);
+  });
+
+  it("Profanación crea ruinas donde ya cabe un Altar", () => {
+    let { after } = playCard("defile", { sector: middleId }, own({ terrain: "souls", yield: 3 }));
+    expect(after.sectors[middleId]).toMatchObject({ terrain: "ruins", yield: 1 });
+    after = act(after, { type: "build", sector: middleId, building: "altar" });
+    expect(after.sectors[middleId].building).toBe("altar");
+  });
+
+  it("Despertar quita el dueño y pone un guardián, pero no sobre tropas ni edificios", () => {
+    const target = { sector: middleId };
+    const { after } = playCard("awaken", target, own({ owner: 1 }));
+    expect(after.sectors[middleId]).toMatchObject({ owner: null, guardian: 3 });
+    const guarded = openGame();
+    guarded.players[0].hand = ["awaken"];
+    place(middle(guarded), 1, { imp: 1 });
+    expect(reasonFor(guarded, { type: "card", card: "awaken", target })).toBeTruthy();
+    place(middle(guarded), 1, {}).building = "mine";
+    expect(reasonFor(guarded, { type: "card", card: "awaken", target })).toBeTruthy();
+  });
+
+  it("Seísmo quita niveles, Falla intercambia y Grieta traslada un ejército", () => {
     let state = openGame();
     state.players[0].hand = ["quake", "fault", "rift"];
     const [a, b] = [sectorAt(state, 2, 1), sectorAt(state, 2, 5)];
-    a.building = "bastion";
+    Object.assign(a, { building: "bastion", level: 2 });
+    state.players[0].hand.push("quake");
+    state.actionsLeft = 4;
     state = act(state, { type: "card", card: "quake", target: { sector: a.id } });
-    expect(state.sectors[a.id].building).toBeNull();
+    expect(state.sectors[a.id]).toMatchObject({ building: "bastion", level: 1 });
+    state = act(state, { type: "card", card: "quake", target: { sector: a.id } });
+    expect(state.sectors[a.id]).toMatchObject({ building: null, level: 0 });
     state = act(state, { type: "card", card: "fault", target: { sector: a.id, sector2: b.id } });
     expect([state.sectors[a.id].index, state.sectors[b.id].index]).toEqual([5, 1]);
     const home = sectorAt(state, 3, 0);

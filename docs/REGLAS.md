@@ -6,16 +6,17 @@ Cuatro grandes demonios se disputan un infierno de anillos que giran. Cada uno e
 
 La partida acaba al cerrar la ronda en la que algún demonio llega a 16 de Dominio, o al cerrar la ronda 10. Gana quien tenga más Dominio. Los empates se deshacen por sectores, después por almas más azufre y, si sigue el empate, a favor de quien juega más tarde.
 
-El Dominio sale de cuatro sitios:
+El Dominio se gana en el tablero:
 
 | De dónde | Cuánto |
 | --- | --- |
 | Ganar una batalla atacando a otro demonio | 1 |
-| Jugar una mejora | 1 |
 | Tener el Trono en tu cosecha | 2 |
-| Tener un Altar en tu cosecha | 1 por Altar |
+| Pandemónium, en tu cosecha | 1 por nivel |
+| Altar, en tu cosecha | 1 por nivel |
+| Coliseo, en tu primera victoria de cada turno al atacar a otro demonio | 1 por nivel |
 
-Vencer a un guardián no da Dominio.
+Las cartas no dan Dominio. Vencer a un guardián no da Dominio.
 
 ## El tablero
 
@@ -33,14 +34,18 @@ Cada anillo gira por separado, en pasos de 45°. Tropas, edificios y dueños via
 | Pozo de almas | Las almas que marca |
 | Filón de azufre | El azufre que marca |
 | Ruinas | 1 carta más |
+| Osario | 1 alma |
+| Cráter | 1 azufre |
 | Trono | 2 de Dominio |
+
+Las ruinas, el osario, el cráter y el Trono admiten además un [edificio especial](#edificios-especiales).
 
 El Trono y las cuatro ciudadelas se ven desde el principio. Los demás sectores están ocultos hasta que alguien entra. Lo que puede haber en cada anillo es siempre lo mismo y cambia de sitio en cada partida:
 
 | Anillo | Producción | Guardián |
 | --- | --- | --- |
-| Interior | Un pozo de 4, un filón de 4 y dos ruinas | 4 en pozo y filón, 3 en ruinas |
-| Medio | Pozos de 2, 2 y 3; filones de 2, 2 y 3; dos ruinas | 1, 2 y 3 en pozos y filones; 2 en ruinas |
+| Interior | Un pozo de 4, un filón de 4, unas ruinas y un osario | 4 en pozo y filón, 3 en los demás |
+| Medio | Pozos de 2 y 3, filones de 2 y 3, unas ruinas, un osario y dos cráteres | 1 y 3 en pozos y filones, 2 en los demás |
 | Exterior | Pozos de 1 y 2, filones de 1 y 2 | Ninguno |
 
 ## Preparación
@@ -57,7 +62,8 @@ Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 3 carta
 | Marchar | Mueves las tropas que elijas de un sector tuyo a un vecino. |
 | Invocar | Pagas almas y pones las tropas que quieras en tu ciudadela o en un Portal tuyo. |
 | Construir | Pagas azufre y levantas un edificio en un sector tuyo. |
-| Jugar una carta | Pagas una mejora o un cataclismo y aplicas su efecto. |
+| Mejorar | Pagas azufre y subes a nivel II un edificio tuyo o un tipo de tropa. |
+| Jugar un cataclismo | Pagas azufre y cambias el tablero con una carta. |
 | Ofrenda | Robas 2 cartas. |
 
 Las cartas rápidas no gastan acción. Tampoco quemar cartas: en tu turno puedes descartar cualquier carta para ganar 1 alma o 1 azufre.
@@ -70,7 +76,7 @@ Tres límites valen siempre:
 
 ## Marchar y conquistar
 
-Un sector es tuyo desde que entras hasta que entra otro, aunque lo dejes vacío. Si entras en un sector sin defensa, lo conquistas sin batalla. Los edificios se quedan en el sector y pasan a ser de quien lo conquista.
+Un sector es tuyo desde que entras hasta que entra otro, aunque lo dejes vacío. Si entras en un sector sin defensa, lo conquistas sin batalla. Los edificios se quedan en el sector con su nivel y pasan a ser de quien lo conquista.
 
 Al entrar en un sector oculto se descubre lo que hay. Si tiene guardián, peleas.
 
@@ -82,7 +88,7 @@ Hay batalla cuando entras en un sector con guardián, con tropas rivales o con u
 
 1. Quien ataca elige una carta de combate, o ninguna, sin enseñarla.
 2. Quien defiende elige la suya, o ninguna. Los guardianes no juegan cartas.
-3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras y su carta. Un guardián suma su fuerza.
+3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Un guardián suma su fuerza.
 
 Gana la suma mayor. El empate es de quien defiende.
 
@@ -120,35 +126,46 @@ El saqueo de Baal también cuenta al vencer a un guardián.
 | Cerbero | 2 | 3 almas | Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente. |
 | Coloso | 4 | 6 almas | Mucho daño en poco sitio. |
 
+### Tropas de nivel II
+
+Mejorar un tipo de tropa gasta una acción. Vale para todas las que tienes y las que invoques después, y dura toda la partida.
+
+| Tropa | Coste | Efecto |
+| --- | --- | --- |
+| Diablillos | 3 azufre | Tus ejércitos con algún Diablillo suman +1. |
+| Cerberos | 3 azufre | Tus ejércitos con algún Cerbero suman +1. |
+| Colosos | 4 azufre | Cada Coloso tuyo suma +1. |
+
 ## Edificios
 
-| Edificio | Coste | Efecto |
-| --- | --- | --- |
-| Mina | 3 azufre | Duplica las almas o el azufre del sector. |
-| Bastión | 2 azufre | Suma +3 al defender y defiende aunque no haya tropas. |
-| Portal | 2 azufre | Permite invocar tropas en el sector. |
-| Altar | 4 azufre | Da 1 Dominio en cada cosecha. Solo en ruinas. |
+Un edificio empieza en nivel I. Mejorarlo a nivel II gasta una acción y cuesta lo mismo que construirlo.
 
-La Mina va en pozos y filones. El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela, también en el Trono.
+### Edificios comunes
+
+| Edificio | Terreno | Coste | Nivel I | Nivel II |
+| --- | --- | --- | --- | --- |
+| Mina | Pozo de almas o filón de azufre | 3 azufre | El sector da el doble. | El sector da el triple. |
+| Bastión | Cualquiera | 2 azufre | Suma +3 al defender y defiende aunque no haya tropas. | Suma +5 al defender. |
+| Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Los Cerberos y Colosos que invocas en él cuestan 1 alma menos. |
+
+El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.
+
+### Edificios especiales
+
+Cada uno se levanta solo en su terreno. Quien conquista el sector se queda con él.
+
+| Edificio | Terreno | Coste | Nivel I | Nivel II |
+| --- | --- | --- | --- | --- |
+| Altar | Ruinas | 3 azufre | Da 1 Dominio en cada cosecha. | Da 2 Dominio en cada cosecha. |
+| Coliseo | Osario | 3 azufre | Tu primera victoria de cada turno al atacar a otro demonio da 1 Dominio más. | Esa victoria da 2 Dominio más. |
+| Forja | Cráter | 3 azufre | Todos tus ejércitos suman +1. | Todos tus ejércitos suman +2. |
+| Pandemónium | Trono | 4 azufre | El Trono da 1 Dominio más en cada cosecha. | El Trono da 2 Dominio más. |
+
+Si tienes varios Coliseos o varias Forjas, sus niveles se suman.
 
 ## Cartas
 
-El mazo tiene 52 cartas. Cuando se agota, se barajan los descartes.
-
-### Mejoras
-
-Se quedan delante de ti toda la partida. No puedes tener dos iguales.
-
-| Carta | Coste | Copias | Efecto |
-| --- | --- | --- | --- |
-| Garras de hierro | 3 azufre | 2 | Tus ejércitos con algún Diablillo suman +1. |
-| Colmillos de brasa | 3 azufre | 2 | Tus ejércitos con algún Cerbero suman +1. |
-| Piel de obsidiana | 4 azufre | 2 | Cada Coloso tuyo suma +1. |
-| Alas de ceniza | 3 azufre | 2 | Tus Diablillos marchan tan lejos como los Cerberos. |
-| Vetas profundas | 4 azufre | 2 | Cada Mina tuya da 1 más. |
-| Murallas de hueso | 2 azufre | 2 | Tus Bastiones suman +2 más. |
-| Portales voraces | 3 azufre | 2 | Cada Cerbero y cada Coloso te cuesta 1 alma menos. |
-| Altares sangrientos | 3 azufre | 2 | Cada Altar tuyo da además 2 almas. |
+El mazo tiene 60 cartas de 29 clases, todas de un solo uso. Cuando se agota, se barajan los descartes.
 
 ### Combate
 
@@ -156,27 +173,48 @@ Se juegan solo durante una batalla, una por bando.
 
 | Carta | Coste | Copias | Efecto |
 | --- | --- | --- | --- |
-| Furia | 1 alma | 5 | +2 en esta batalla. |
-| Golpe brutal | 3 almas | 3 | +4 en esta batalla. |
-| Dados cargados | 1 alma | 3 | Tiras dos dados y te quedas el mejor. |
+| Furia | 1 alma | 3 | +2 en esta batalla. |
+| Golpe brutal | 3 almas | 2 | +4 en esta batalla. |
+| Dados cargados | 1 alma | 2 | Tiras dos dados y te quedas el mejor. |
 | Carne de cañón | 1 alma | 2 | Tu bando no sufre bajas, ganes o pierdas. |
 | Maldición | 2 almas | 2 | El dado rival vale 1. |
+| Emboscada | 1 alma | 2 | +3 si defiendes. |
+| Estampida | 1 alma | 2 | +2 por cada Cerbero tuyo en la batalla. |
+| Enjambre | 1 alma | 2 | +1 por cada Diablillo tuyo en la batalla. |
+| Sin cuartel | 1 alma | 2 | +1 en esta batalla. Si ganas, mueren todas las tropas rivales. |
+| Botín | 0 almas | 2 | Si ganas, te llevas 3 almas. |
+| Silencio | 1 alma | 2 | Anula la carta de combate rival. |
+
+Una carta anulada se paga y se descarta igual. Carne de cañón protege también de Sin cuartel.
 
 ### Rápidas
 
+Se juegan en tu turno y no gastan acción.
+
 | Carta | Coste | Copias | Efecto |
 | --- | --- | --- | --- |
-| Frenesí | 2 almas | 3 | Tienes una acción más este turno. |
+| Frenesí | 2 almas | 2 | Tienes una acción más este turno. |
 | Diezmo | 0 almas | 2 | Cada rival te da 1 alma, si la tiene. |
+| Alquimia | 1 alma | 2 | Ganas 3 azufre. |
+| Ojo del abismo | 1 alma | 2 | Robas 2 cartas. |
+| Ladrón | 1 alma | 2 | Quitas una carta al azar al rival que más tiene. |
+| Soborno | 1 alma | 2 | Descubres un sector vecino al tuyo y su guardián se marcha. No vale en el Trono. |
+| Horda | 1 alma | 2 | Aparecen 2 Diablillos en un sector tuyo con sitio. |
+| Peste | 2 almas | 2 | Muere la tropa más débil de un ejército rival. |
 
 ### Cataclismos
 
-Cambian el tablero.
+Cambian el tablero y gastan una acción.
 
 | Carta | Coste | Copias | Efecto |
 | --- | --- | --- | --- |
-| Engranaje | 1 azufre | 6 | Gira un anillo un paso. |
-| Vórtice | 2 azufre | 3 | Gira un anillo de uno a 3 pasos. |
-| Seísmo | 2 azufre | 2 | Destruye un edificio. |
+| Engranaje | 1 azufre | 3 | Gira un anillo un paso. |
+| Vórtice | 2 azufre | 2 | Gira un anillo de uno a 3 pasos. |
+| Seísmo | 2 azufre | 2 | Un edificio pierde un nivel. Si era de nivel I, cae. |
 | Falla | 2 azufre | 2 | Intercambia dos sectores del mismo anillo, salvo ciudadelas. |
-| Grieta | 2 azufre | 3 | Lleva un ejército tuyo entero a cualquier sector de su anillo. Si hay enemigos, ataca. |
+| Grieta | 2 azufre | 2 | Lleva un ejército tuyo entero a cualquier sector de su anillo. Si hay enemigos, ataca. |
+| Rueda trucada | 1 azufre | 2 | Eliges qué giro anuncia ahora la rueda. |
+| Torbellino | 2 azufre | 2 | Giran los tres anillos un paso: el interior y el exterior a derechas, y el medio a izquierdas. |
+| Erupción | 2 azufre | 2 | Un pozo o un filón tuyo produce 1 más toda la partida. |
+| Profanación | 2 azufre | 2 | Un sector tuyo sin edificio se convierte en ruinas. No vale en el Trono. |
+| Despertar | 1 azufre | 2 | Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza 3. |

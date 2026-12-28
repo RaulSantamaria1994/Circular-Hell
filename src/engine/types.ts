@@ -8,16 +8,37 @@ export type Spin = 1 | -1;
 export type FactionId = "baal" | "mammon" | "belcebu" | "leviatan";
 export type UnitType = "imp" | "hound" | "colossus";
 export type Units = Record<UnitType, number>;
-export type BuildingId = "mine" | "bastion" | "portal" | "altar";
-export type Terrain = "throne" | "citadel" | "souls" | "brimstone" | "ruins";
+export type BuildingId =
+  "mine" | "bastion" | "portal" | "altar" | "arena" | "forge" | "pandemonium";
+export type Terrain = "throne" | "citadel" | "souls" | "brimstone" | "ruins" | "bones" | "crater";
 export type Resource = "souls" | "brimstone";
 
-export type UpgradeId =
-  "claws" | "fangs" | "obsidian" | "wings" | "veins" | "walls" | "gates" | "blood";
-export type BattleCardId = "fury" | "smash" | "loaded" | "fodder" | "curse";
-export type TurnCardId = "frenzy" | "tithe";
-export type CataclysmId = "gear" | "vortex" | "quake" | "fault" | "rift";
-export type CardId = UpgradeId | BattleCardId | TurnCardId | CataclysmId;
+export type BattleCardId =
+  | "fury"
+  | "smash"
+  | "loaded"
+  | "fodder"
+  | "curse"
+  | "ambush"
+  | "stampede"
+  | "swarm"
+  | "carnage"
+  | "spoils"
+  | "silence";
+export type TurnCardId =
+  "frenzy" | "tithe" | "alchemy" | "eye" | "thief" | "bribe" | "horde" | "plague";
+export type CataclysmId =
+  | "gear"
+  | "vortex"
+  | "quake"
+  | "fault"
+  | "rift"
+  | "clock"
+  | "maelstrom"
+  | "eruption"
+  | "defile"
+  | "awaken";
+export type CardId = BattleCardId | TurnCardId | CataclysmId;
 
 export interface Sector {
   id: number;
@@ -33,6 +54,8 @@ export interface Sector {
   owner: PlayerId | null;
   units: Units;
   building: BuildingId | null;
+  /** Nivel del edificio, 1 o 2; 0 si no hay. */
+  level: number;
 }
 
 export interface Player {
@@ -43,7 +66,8 @@ export interface Player {
   dominion: number;
   /** En la vista de otro jugador, cada carta oculta es `null`. */
   hand: (CardId | null)[];
-  upgrades: UpgradeId[];
+  /** Tropas mejoradas a nivel II. */
+  elite: UnitType[];
 }
 
 export interface WheelFace {
@@ -93,9 +117,19 @@ export type GameEvent = { id: number } & (
       defense: BattleSide;
       attackerWins: boolean;
       retreat: number | null;
+      /** Dominio que gana quien ataca. */
+      dominion: number;
     }
   | { type: "recruit"; player: PlayerId; sector: number; units: Units }
-  | { type: "build"; player: PlayerId; sector: number; building: BuildingId }
+  | { type: "build"; player: PlayerId; sector: number; building: BuildingId; level: number }
+  | { type: "train"; player: PlayerId; unit: UnitType }
+  | { type: "steal"; player: PlayerId; from: PlayerId }
+  | { type: "bribe"; player: PlayerId; sector: number }
+  | { type: "plague"; player: PlayerId; sector: number; victim: PlayerId; units: Units }
+  | { type: "wheel"; player: PlayerId; ring: SpinRing; spin: Spin }
+  | { type: "eruption"; player: PlayerId; sector: number }
+  | { type: "defile"; player: PlayerId; sector: number }
+  | { type: "awaken"; player: PlayerId; sector: number; previous: PlayerId | null }
   | { type: "card"; player: PlayerId; card: CardId }
   | { type: "burn"; player: PlayerId; card: CardId; gain: Resource }
   | { type: "offering"; player: PlayerId; cards: number }
@@ -106,7 +140,7 @@ export type GameEvent = { id: number } & (
       player: PlayerId | null;
       cause: "wheel" | "card" | "passive";
     }
-  | { type: "quake"; player: PlayerId; sector: number; building: BuildingId }
+  | { type: "quake"; player: PlayerId; sector: number; building: BuildingId; level: number }
   | { type: "fault"; player: PlayerId; sectors: [number, number] }
   | { type: "over"; winner: PlayerId }
 );
@@ -125,6 +159,8 @@ export interface PublicState {
   active: PlayerId;
   actionsLeft: number;
   passiveUsed: boolean;
+  /** Si el Coliseo ya ha dado Dominio este turno. */
+  arenaUsed: boolean;
   players: Player[];
   sectors: Sector[];
   /** Pasos de 45° acumulados de cada anillo; el del trono es siempre 0. */
@@ -160,6 +196,10 @@ export type Action =
   | { type: "march"; from: number; to: number; units: Units }
   | { type: "recruit"; sector: number; units: Units }
   | { type: "build"; sector: number; building: BuildingId }
+  /** Mejora a nivel II un tipo de tropa. */
+  | { type: "train"; unit: UnitType }
+  /** Mejora a nivel II un edificio. */
+  | { type: "improve"; sector: number }
   | { type: "card"; card: CardId; target?: CardTarget }
   | { type: "offering" }
   | { type: "burn"; card: CardId; gain: Resource }

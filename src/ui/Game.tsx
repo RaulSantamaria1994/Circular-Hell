@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
 import {
   type Action,
+  CARDS,
   type CardId,
   countUnits,
-  EFFECTS,
   harvestOf,
   noUnits,
   type PlayerId,
   RULES,
   ranking,
   type SpinRing,
+  spinLimit,
+  UNIT_TYPES,
+  UNITS,
   type Units,
   whyNot,
 } from "../engine/index.ts";
@@ -22,6 +25,7 @@ import { cardLabels, clashOf, type Intent, marchLabels, percent } from "./plan.t
 import { SectorPanel } from "./SectorPanel.tsx";
 import type { Match } from "./storage.ts";
 import {
+  AIM_TEXT,
   CARD_TEXT,
   eventText,
   FACTION_TEXT,
@@ -30,6 +34,7 @@ import {
   sectorName,
   spinText,
   toPlayer,
+  UNIT_TEXT,
 } from "./text.ts";
 import { type Pace, useMatch } from "./useMatch.ts";
 
@@ -81,7 +86,7 @@ export function Game({
     if (intent.type === "pick") {
       if (!targets.has(id)) return;
       const { card, first } = intent;
-      if (card === "quake") send({ type: "card", card, target: { sector: id } });
+      if (CARDS[card].aim === "sector") send({ type: "card", card, target: { sector: id } });
       else if (first === null) setIntent({ ...intent, first: id });
       else send({ type: "card", card, target: { sector: first, sector2: id } });
       return;
@@ -98,9 +103,9 @@ export function Game({
 
   const play = (card: CardId) => {
     setSelected(null);
-    if (card === "gear" || card === "vortex") setIntent({ type: "spin", card, ring: 2, steps: 1 });
-    else if (card === "quake" || card === "fault" || card === "rift")
-      setIntent({ type: "pick", card, first: null });
+    const { aim } = CARDS[card];
+    if (aim === "spin") setIntent({ type: "spin", card, ring: 2, steps: 1 });
+    else if (aim === "sector" || aim === "pair") setIntent({ type: "pick", card, first: null });
     else send({ type: "card", card });
   };
 
@@ -186,6 +191,15 @@ export function Game({
                 >
                   <Icon name="cards" /> Ofrenda: roba {RULES.offeringCards}
                 </button>
+                {me.elite.length < UNIT_TYPES.length && (
+                  <button
+                    type="button"
+                    disabled={view.actionsLeft === 0}
+                    onClick={() => setIntent({ type: "train" })}
+                  >
+                    <Icon name="forge" /> Mejorar tropas
+                  </button>
+                )}
                 {me.faction === "leviatan" && (
                   <button
                     type="button"
@@ -195,7 +209,7 @@ export function Game({
                     <Icon name="spin" /> Girar un anillo gratis
                   </button>
                 )}
-                <p>Toca un sector tuyo para marchar, invocar o construir.</p>
+                <p>Toca un sector tuyo para marchar, invocar, construir o mejorar un edificio.</p>
               </div>
             )}
             <Hand
@@ -305,9 +319,9 @@ function Rivals({ game }: { game: ReturnType<typeof useMatch> }) {
               <span title="Cartas en mano">
                 <Icon name="cards" size={14} /> {player.hand.length}
               </span>
-              {player.upgrades.length > 0 && (
-                <span className="upgrades">
-                  {player.upgrades.map((id) => CARD_TEXT[id].name).join(", ")}
+              {player.elite.length > 0 && (
+                <span className="elite">
+                  Nivel II: {player.elite.map((id) => UNIT_TEXT[id].many).join(", ")}
                 </span>
               )}
             </span>
@@ -346,16 +360,46 @@ function IntentPanel({
   if (intent.type === "none") return null;
   if (intent.type === "pick") {
     const { card, first } = intent;
-    const hint = {
-      quake: "Toca el edificio que quieres destruir.",
-      fault:
-        first === null ? "Toca el primer sector." : "Toca el sector con el que cambia de sitio.",
-      rift: first === null ? "Toca el ejército que viaja." : "Toca su destino en el mismo anillo.",
-    }[card];
+    const hint = AIM_TEXT[card]?.[first === null ? 0 : 1];
     return (
       <section className="panel">
         <h2>{CARD_TEXT[card].name}</h2>
         <p>{hint}</p>
+        <button type="button" onClick={onCancel}>
+          Cancelar
+        </button>
+      </section>
+    );
+  }
+  if (intent.type === "train") {
+    const { elite } = view.players[view.viewer];
+    return (
+      <section className="panel">
+        <h2>Mejorar tropas</h2>
+        <p>Gastas una acción. El nivel II dura toda la partida.</p>
+        <div className="choices">
+          {UNIT_TYPES.filter((unit) => !elite.includes(unit)).map((unit) => {
+            const problem = whyNot(view, { type: "train", unit });
+            return (
+              <button
+                key={unit}
+                type="button"
+                disabled={problem !== null}
+                title={problem ?? undefined}
+                onClick={() => onConfirm({ type: "train", unit })}
+              >
+                <Icon name={unit} size={26} />
+                <span>
+                  <b>{UNIT_TEXT[unit].name}, nivel II</b>
+                  <small>{UNIT_TEXT[unit].elite}</small>
+                </span>
+                <strong className="cost">
+                  {UNITS[unit].training} <Icon name="brimstone" size={16} />
+                </strong>
+              </button>
+            );
+          })}
+        </div>
         <button type="button" onClick={onCancel}>
           Cancelar
         </button>
@@ -397,7 +441,7 @@ function IntentPanel({
   }
 
   const { card, ring, steps } = intent;
-  const limit = card === "vortex" ? EFFECTS.vortexSteps : 1;
+  const limit = spinLimit(card);
   const options = Array.from({ length: limit * 2 + 1 }, (_, i) => i - limit).filter(Boolean);
   const action: Action = card
     ? { type: "card", card, target: { ring, steps } }
@@ -405,7 +449,11 @@ function IntentPanel({
   return (
     <section className="panel">
       <h2>{card ? CARD_TEXT[card].name : "Girar un anillo"}</h2>
-      <p>El tablero enseña cómo quedaría.</p>
+      <p>
+        {card === "clock"
+          ? "Al acabar la ronda girará lo que elijas. El tablero enseña cómo quedaría."
+          : "El tablero enseña cómo quedaría."}
+      </p>
       <div className="segments">
         {([1, 2, 3] as SpinRing[]).map((id) => (
           <button
@@ -433,7 +481,7 @@ function IntentPanel({
       </div>
       <div className="row">
         <button type="button" className="primary" onClick={() => onConfirm(action)}>
-          Girar
+          {card === "clock" ? "Trucar la rueda" : "Girar"}
         </button>
         <button type="button" onClick={onCancel}>
           Cancelar

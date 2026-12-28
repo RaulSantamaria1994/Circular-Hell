@@ -29,10 +29,11 @@ export function BattleChoice({
   const attacking = battle.attacker === viewer;
   const attack = baseStrength(view, "attack", battle.attacker, battle.units, target);
   const defense = baseStrength(view, "defense", battle.defender, target.units, target);
+  const armies = { attack: battle.units, defense: target.units };
   const chance = (card: BattleCardId | null) =>
     attacking
-      ? battleOdds(attack, defense, card, null).win
-      : 1 - battleOdds(attack, defense, null, card).win;
+      ? battleOdds(attack, defense, card, null, armies).win
+      : 1 - battleOdds(attack, defense, null, card, armies).win;
   const cards = [...new Set(view.players[viewer].hand.filter(isBattleCard))];
 
   return (
@@ -77,7 +78,17 @@ export function BattleChoice({
   );
 }
 
-function Side({ view, side, stance }: { view: GameView; side: BattleSide; stance: string }) {
+function Side({
+  view,
+  side,
+  stance,
+  silenced,
+}: {
+  view: GameView;
+  side: BattleSide;
+  stance: string;
+  silenced: boolean;
+}) {
   const faction = side.player === null ? null : view.players[side.player].faction;
   const bonus = side.total - side.base - side.die;
   return (
@@ -97,7 +108,12 @@ function Side({ view, side, stance }: { view: GameView; side: BattleSide; stance
         {side.base} de fuerza y {side.die} del dado
         {bonus > 0 && ` y ${bonus} de la carta`}
       </p>
-      {side.card && <p className="played">{CARD_TEXT[side.card].name}</p>}
+      {side.card && (
+        <p className="played">
+          {CARD_TEXT[side.card].name}
+          {silenced && ", anulada"}
+        </p>
+      )}
       <p>{countUnits(side.losses) > 0 ? `Muere: ${unitsText(side.losses)}` : "Sin bajas"}</p>
     </section>
   );
@@ -121,14 +137,14 @@ export function BattleReport({
       className="battle report"
     >
       <div className="sides">
-        <Side view={view} side={attack} stance="Ataca" />
-        <Side view={view} side={defense} stance="Defiende" />
+        <Side view={view} side={attack} stance="Ataca" silenced={defense.card === "silence"} />
+        <Side view={view} side={defense} stance="Defiende" silenced={attack.card === "silence"} />
       </div>
       <p>
         {attack.total === defense.total
           ? "Empate: gana quien defiende. "
           : attackerWins && defense.player !== null
-            ? `${playerName(view, attack.player)} gana 1 Dominio. `
+            ? `${playerName(view, attack.player)} gana ${battle.dominion} Dominio. `
             : ""}
         {retreat !== null && `${playerName(view, defense.player)} se retira a un sector vecino.`}
       </p>

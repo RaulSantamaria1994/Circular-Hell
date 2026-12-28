@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { chooseAction } from "../src/ai/ai.ts";
 import {
+  buildingFits,
   CARD_IDS,
   CARDS,
   countUnits,
@@ -21,7 +22,7 @@ function checkInvariants(state: GameState) {
   const cards =
     state.deck.length +
     state.discard.length +
-    state.players.reduce((sum, p) => sum + p.hand.length + p.upgrades.length, 0);
+    state.players.reduce((sum, p) => sum + p.hand.length, 0);
   expect(cards).toBe(deckSize);
   for (const player of state.players) {
     expect(player.souls).toBeGreaterThanOrEqual(0);
@@ -32,6 +33,9 @@ function checkInvariants(state: GameState) {
   for (const sector of state.sectors) {
     expect(countUnits(sector.units)).toBeLessThanOrEqual(RULES.stackLimit);
     expect(UNIT_TYPES.every((type) => sector.units[type] >= 0)).toBe(true);
+    expect(sector.level > 0).toBe(sector.building !== null);
+    expect(sector.level).toBeLessThanOrEqual(2);
+    if (sector.building) expect(buildingFits(sector, sector.building)).toBe(true);
     if (sector.owner === null) expect(countUnits(sector.units)).toBe(0);
     if (sector.owner !== null) expect([sector.revealed, sector.guardian]).toEqual([true, 0]);
   }
