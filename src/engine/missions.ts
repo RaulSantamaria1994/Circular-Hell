@@ -1,4 +1,4 @@
-import { countUnits, SLOTS, slotsOf } from "./board.ts";
+import { countUnits, neighbors, SLOTS, slotsOf } from "./board.ts";
 import { levelsOf } from "./combat.ts";
 import { BUILDINGS, MISSIONS, RULES, TECH_BRANCHES, type UNITS } from "./data.ts";
 import type { MissionId, Player, PlayerId, PublicState, Requirement, Terrain } from "./types.ts";
@@ -76,6 +76,14 @@ export function missionProgress(state: Board, id: PlayerId, mission: MissionId):
       return player.souls;
     case "fireTribute":
       return player.brimstone;
+    case "rampart":
+      return land.filter((s) => s.building === "bastion").length;
+    case "siege": {
+      const rivals = land
+        .filter((s) => countUnits(s.units) > 0)
+        .flatMap((s) => neighbors(state, s).map((other) => other.owner));
+      return new Set(rivals.filter((owner) => owner !== null && owner !== id)).size;
+    }
     case "conqueror":
       return feat(state.feats.wins);
     case "heart":
@@ -92,6 +100,10 @@ export function missionProgress(state: Board, id: PlayerId, mission: MissionId):
       return feat(state.feats.guardians);
     case "chaos":
       return feat(state.feats.cataclysms);
+    case "whirl":
+      return feat(state.feats.spins);
+    case "holdout":
+      return player.stands;
   }
 }
 

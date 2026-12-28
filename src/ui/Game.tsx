@@ -21,7 +21,7 @@ import { Dialog } from "./Dialog.tsx";
 import { Hand } from "./Hand.tsx";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
-import { cardLabels, clashOf, type Intent, marchLabels, percent } from "./plan.ts";
+import { cardLabels, clashOf, type Intent, marchLabels, percent, previewOf } from "./plan.ts";
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
 import type { Match } from "./storage.ts";
@@ -114,7 +114,7 @@ export function Game({
   const play = (card: CardId) => {
     setSelected(null);
     const { aim } = CARDS[card];
-    if (aim === "spin") setIntent({ type: "spin", card, ring: 2, steps: 1 });
+    if (aim === "spin" || aim === "sense") setIntent({ type: "spin", card, ring: 2, steps: 1 });
     else if (aim === "sector" || aim === "pair") setIntent({ type: "pick", card, first: null });
     else send({ type: "card", card });
   };
@@ -136,7 +136,7 @@ export function Game({
           view={view}
           selected={intent.type === "pick" ? intent.first : selected}
           targets={targets}
-          preview={intent.type === "spin" ? intent : null}
+          preview={previewOf(intent)}
           onPick={pick}
         />
         <p className="status" aria-live="polite">
@@ -428,6 +428,7 @@ function IntentPanel({
 
   const { card, ring, steps } = intent;
   const limit = spinLimit(card);
+  const everyRing = card !== null && CARDS[card].aim === "sense";
   const options = Array.from({ length: limit * 2 + 1 }, (_, i) => i - limit).filter(Boolean);
   const action: Action = card
     ? { type: "card", card, target: { ring, steps } }
@@ -438,20 +439,24 @@ function IntentPanel({
       <p>
         {card === "clock"
           ? "Al acabar la ronda girará lo que elijas. El tablero enseña cómo quedaría."
-          : "El tablero enseña cómo quedaría."}
+          : everyRing
+            ? "Elige hacia dónde giran el interior y el exterior. El medio va al contrario."
+            : "El tablero enseña cómo quedaría."}
       </p>
-      <div className="segments">
-        {([1, 2, 3] as SpinRing[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={id === ring}
-            onClick={() => onChange({ ...intent, ring: id })}
-          >
-            {RING_TEXT[id].replace("anillo ", "")}
-          </button>
-        ))}
-      </div>
+      {!everyRing && (
+        <div className="segments">
+          {([1, 2, 3] as SpinRing[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === ring}
+              onClick={() => onChange({ ...intent, ring: id })}
+            >
+              {RING_TEXT[id].replace("anillo ", "")}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="segments">
         {options.map((value) => (
           <button

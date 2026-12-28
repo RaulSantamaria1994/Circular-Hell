@@ -8,6 +8,7 @@ import {
   weakest,
 } from "./board.ts";
 import {
+  alliesOf,
   baseStrength,
   cardStrength,
   effectiveCard,
@@ -29,6 +30,7 @@ import {
   MISSIONS,
   REAVER_KILLS,
   RULES,
+  spinsOf,
   TILES,
   UNITS,
 } from "./data.ts";
@@ -57,7 +59,7 @@ import type {
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 const EVENT_MEMORY = 80;
 
 const noFeats = (): Feats => ({
@@ -69,6 +71,7 @@ const noFeats = (): Feats => ({
   captures: 0,
   guardians: 0,
   cataclysms: 0,
+  spins: 0,
 });
 
 export interface GameConfig {
@@ -101,6 +104,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
       hand: [],
       elite: [],
       tech: { war: 0, industry: 0, abyss: 0 },
+      stands: 0,
       missions: [],
     })),
     sectors: createSectors(rng),
@@ -407,6 +411,7 @@ function breed(state: GameState, player: Player): void {
 }
 
 function endTurn(state: GameState): void {
+  state.players[state.active].stands = 0;
   if (state.active < 3) {
     state.active = (state.active + 1) as PlayerId;
     startTurn(state);
@@ -453,6 +458,7 @@ function rotate(
   cause: "wheel" | "card" | "passive",
 ): void {
   state.rotation[ring] += steps;
+  if (player !== null) state.feats.spins += Math.abs(steps);
   emit(state, { type: "rotate", ring, steps, player, cause });
 }
 
@@ -522,10 +528,7 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
         spin: (target.steps as number) > 0 ? 1 : -1,
       };
       emit(state, { type: "wheel", player: player.id, ...state.wheel });
-      return;
-    case "maelstrom":
-      for (const ring of [1, 2, 3] as const)
-        rotate(state, ring, ring === 2 ? -1 : 1, player.id, "card");
+      draw(state, player, EFFECTS.clockCards);
       return;
     case "eruption":
       sector.yield += EFFECTS.eruption;
@@ -545,7 +548,11 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
     }
     case "gear":
     case "vortex":
-      rotate(state, target.ring as SpinRing, target.steps as number, player.id, "card");
+    case "surge":
+    case "maelstrom":
+      for (const [ring, steps] of spinsOf(card, target.ring as SpinRing, target.steps as number))
+        rotate(state, ring, steps, player.id, "card");
+      if (card === "surge") state.actionsLeft += EFFECTS.surgeActions;
       return;
     case "quake": {
       const { building } = sector;
@@ -649,6 +656,7 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
 
   const attackEffect = effectiveCard(attackCard, defenseCard);
   const defenseEffect = effectiveCard(defenseCard, attackCard);
+  const allies = alliesOf(state, to);
   const side = (
     stance: Side,
     player: PlayerId | null,
@@ -666,7 +674,7 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
       dice,
       die,
       card,
-      total: base + die + cardStrength(own, stance, army),
+      total: base + die + cardStrength(own, stance, army, allies),
       losses: noUnits(),
     };
   };
@@ -681,6 +689,10 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
   const pyrrhic = Math.abs(attack.total - defense.total) <= RULES.pyrrhicMargin;
   if (pyrrhic && winnerCard !== "fodder" && countUnits(winner.units) > 1)
     winner.losses = weakest(winner.units, 1);
+  if (attackerWins && defenseEffect === "revenge" && winnerCard !== "fodder") {
+    const size = countUnits(winner.units);
+    winner.losses = weakest(winner.units, Math.min(size - 1, Math.ceil(size / 2)));
+  }
   if (loserCard !== "fodder")
     loser.losses =
       winnerCard === "carnage"
@@ -720,6 +732,7 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
       if (state.players[defender].dominion > state.players[attacker].dominion) feats.upsets++;
     }
   }
+  if (!attackerWins && defender !== null) state.players[defender].stands++;
   if (defender !== null) state.feats.kills += countUnits(defense.losses);
 
   let spoils = winnerCard === "spoils" ? EFFECTS.spoilsSouls : 0;

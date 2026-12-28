@@ -7,6 +7,7 @@ import type {
   MissionId,
   Requirement,
   Resource,
+  SpinRing,
   TechBranch,
   Terrain,
   TurnCardId,
@@ -43,7 +44,9 @@ export const RULES = {
   strongGuardian: 3,
   offeringCards: 2,
   burnGain: 1,
-  bastionDefense: [0, 3, 5],
+  bastionDefense: [0, 4, 6],
+  /** Lo que suma cada Bastión, por nivel, al defender los sectores vecinos de su dueño. */
+  bastionReach: [0, 2, 3],
   /** Almas que rebaja un Portal de nivel II en cada Cerbero y cada Coloso. */
   portalDiscount: 1,
   awakenedGuardian: 3,
@@ -127,6 +130,8 @@ export const MISSIONS: Record<MissionId, MissionSpec> = {
   master: { dominion: 3, target: 3 },
   soulTribute: { dominion: 2, target: 10, pays: "souls" },
   fireTribute: { dominion: 2, target: 8, pays: "brimstone" },
+  rampart: { dominion: 2, target: 2 },
+  siege: { dominion: 2, target: 3 },
   conqueror: { dominion: 3, target: 2, feat: true },
   heart: { dominion: 2, target: 1, feat: true },
   rebel: { dominion: 2, target: 1, feat: true },
@@ -135,6 +140,8 @@ export const MISSIONS: Record<MissionId, MissionSpec> = {
   spree: { dominion: 2, target: 3, feat: true },
   hunter: { dominion: 2, target: 1, feat: true },
   chaos: { dominion: 2, target: 2, feat: true },
+  whirl: { dominion: 2, target: 3, feat: true },
+  holdout: { dominion: 3, target: 1, feat: true },
 };
 export const MISSION_IDS = Object.keys(MISSIONS) as MissionId[];
 
@@ -156,8 +163,8 @@ export const burnGain = (faction: FactionId) =>
   RULES.burnGain + (faction === "mammon" ? FACTIONS.mammon.burn : 0);
 
 export type CardKind = "battle" | "turn" | "cataclysm";
-/** A qué se apunta una carta: nada, un giro, un sector o dos sectores. */
-export type CardAim = "none" | "spin" | "sector" | "pair";
+/** A qué se apunta una carta: nada, un anillo y su giro, solo el sentido, un sector o dos. */
+export type CardAim = "none" | "spin" | "sense" | "sector" | "pair";
 interface CardSpec {
   kind: CardKind;
   cost: number;
@@ -194,6 +201,8 @@ export const CARDS: Record<CardId, CardSpec> = {
   fodder: battle(1, 2),
   curse: battle(2, 2),
   ambush: battle(1, 2),
+  rescue: battle(1, 2),
+  revenge: battle(1, 2),
   stampede: battle(1, 2),
   swarm: battle(1, 2),
   carnage: battle(1, 2),
@@ -209,11 +218,12 @@ export const CARDS: Record<CardId, CardSpec> = {
   plague: turn(2, 2, "sector"),
   gear: cataclysm(1, 3, "spin"),
   vortex: cataclysm(2, 2, "spin"),
+  surge: cataclysm(2, 2, "spin"),
   quake: cataclysm(2, 2, "sector"),
   fault: cataclysm(2, 2, "pair"),
   rift: cataclysm(2, 2, "pair"),
   clock: cataclysm(1, 2, "spin"),
-  maelstrom: cataclysm(2, 2, "none"),
+  maelstrom: cataclysm(1, 2, "sense"),
   eruption: cataclysm(2, 2, "sector"),
   defile: cataclysm(2, 2, "sector"),
   awaken: cataclysm(1, 2, "sector"),
@@ -225,7 +235,8 @@ export const EFFECTS = {
   elite: 1,
   fury: 2,
   smash: 4,
-  ambush: 3,
+  ambush: 4,
+  rescuePerArmy: 3,
   stampedePerHound: 2,
   swarmPerImp: 1,
   carnage: 1,
@@ -235,11 +246,23 @@ export const EFFECTS = {
   eyeCards: 2,
   hordeImps: 2,
   vortexSteps: 3,
+  surgeActions: 1,
+  clockCards: 2,
   eruption: 1,
 } as const;
 
 /** Pasos que puede girar una carta de giro. */
 export const spinLimit = (card: CardId | null) => (card === "vortex" ? EFFECTS.vortexSteps : 1);
+
+/** Lo que gira cada anillo con una carta de giro. */
+export function spinsOf(card: CardId, ring: SpinRing, steps: number): [SpinRing, number][] {
+  if (CARDS[card].aim !== "sense") return [[ring, steps]];
+  return [
+    [1, steps],
+    [2, -steps],
+    [3, steps],
+  ];
+}
 
 export const isBattleCard = (id: CardId | null): id is BattleCardId =>
   id !== null && CARDS[id].kind === "battle";

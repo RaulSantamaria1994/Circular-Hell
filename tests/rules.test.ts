@@ -10,6 +10,7 @@ import {
   type CardTarget,
   countUnits,
   createGame,
+  EFFECTS,
   type GameState,
   harvestOf,
   legalActions,
@@ -368,8 +369,24 @@ describe("cartas", () => {
     expect(endRound(after).rotation).toEqual([0, 0, 0, -1]);
   });
 
-  it("Torbellino gira los tres anillos", () => {
-    expect(playCard("maelstrom").after.rotation).toEqual([0, 1, -1, 1]);
+  it("Rueda trucada roba cartas además de cambiar la rueda", () => {
+    const { after } = playCard("clock", { ring: 3, steps: -1 });
+    expect(after.players[0].hand).toHaveLength(EFFECTS.clockCards);
+  });
+
+  it("Torbellino gira los tres anillos hacia donde se elige", () => {
+    expect(playCard("maelstrom", { steps: 1 }).after.rotation).toEqual([0, 1, -1, 1]);
+    expect(playCard("maelstrom", { steps: -1 }).after.rotation).toEqual([0, -1, 1, -1]);
+    const state = openGame();
+    state.players[0].hand = ["maelstrom"];
+    for (const target of [undefined, { steps: 2 }])
+      expect(reasonFor(state, { type: "card", card: "maelstrom", target })).toMatch(/hacia dónde/);
+  });
+
+  it("Inercia gira un anillo y devuelve la acción", () => {
+    const { after } = playCard("surge", { ring: 2, steps: -1 });
+    expect(after.rotation).toEqual([0, 0, -1, 0]);
+    expect(after.actionsLeft).toBe(RULES.actionsPerTurn - 1 + EFFECTS.surgeActions);
   });
 
   it("Erupción aumenta lo que da un pozo o un filón propio", () => {

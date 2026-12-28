@@ -86,6 +86,10 @@ export function Rules({ onClose }: { onClose: () => void }) {
           Quien pierde entierra la mitad de sus tropas, redondeando hacia arriba, y se retira. Caen
           primero las más débiles.
         </li>
+        <li>
+          Quien defiende suma el Bastión del sector y los de sus sectores vecinos. Si un giro los
+          separa, pierde esa protección.
+        </li>
         <li>Quien gana por {RULES.pyrrhicMargin} o menos pierde una tropa, nunca la última.</li>
       </ul>
       <h3>De dónde sale el Dominio</h3>

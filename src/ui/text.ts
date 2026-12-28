@@ -166,6 +166,8 @@ export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
   master: { name: "Maestría", goal: "Completa una rama de tecnología." },
   soulTribute: { name: "Tributo de almas", goal: `Paga ${target("soulTribute")} almas.` },
   fireTribute: { name: "Tributo de fuego", goal: `Paga ${target("fireTribute")} azufre.` },
+  rampart: { name: "Muralla", goal: `Ten ${target("rampart")} Bastiones.` },
+  siege: { name: "Asedio", goal: "Ten tropas junto a sectores de los tres rivales." },
   conqueror: {
     name: "Conquistador",
     goal: `Gana ${target("conqueror")} ataques a otros demonios en un turno.`,
@@ -183,6 +185,11 @@ export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
     goal: `Vence a un guardián de fuerza ${RULES.strongGuardian} o más.`,
   },
   chaos: { name: "Caos", goal: `Juega ${target("chaos")} cataclismos en un turno.` },
+  whirl: { name: "Vértigo", goal: `Gira anillos ${target("whirl")} pasos en un turno.` },
+  holdout: {
+    name: "Resistencia",
+    goal: "Rechaza un ataque de otro demonio desde tu turno anterior.",
+  },
 };
 
 /** Nombre, dónde se levanta y lo que hace en cada nivel. */
@@ -199,8 +206,8 @@ export const BUILDING_TEXT: Record<
     name: "Bastión",
     place: "Cualquiera",
     effects: [
-      `Suma +${RULES.bastionDefense[1]} al defender y defiende aunque no haya tropas.`,
-      `Suma +${RULES.bastionDefense[2]} al defender.`,
+      `Suma +${RULES.bastionDefense[1]} al defender y defiende aunque no haya tropas. Tus sectores vecinos defienden con +${RULES.bastionReach[1]}.`,
+      `Suma +${RULES.bastionDefense[2]} al defender, y tus sectores vecinos, +${RULES.bastionReach[2]}.`,
     ],
   },
   portal: {
@@ -266,6 +273,14 @@ export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
   fodder: { name: "Carne de cañón", effect: "Tu bando no sufre bajas, ganes o pierdas." },
   curse: { name: "Maldición", effect: "El dado rival vale 1." },
   ambush: { name: "Emboscada", effect: `+${EFFECTS.ambush} si defiendes.` },
+  rescue: {
+    name: "Refuerzos",
+    effect: `Si defiendes, +${EFFECTS.rescuePerArmy} por cada sector vecino tuyo con tropas.`,
+  },
+  revenge: {
+    name: "Represalia",
+    effect: "Si pierdes al defender, muere la mitad de los atacantes, nunca el último.",
+  },
   stampede: {
     name: "Estampida",
     effect: `+${EFFECTS.stampedePerHound} por cada Cerbero tuyo en la batalla.`,
@@ -296,6 +311,10 @@ export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
   plague: { name: "Peste", effect: "Muere la tropa más débil de un ejército rival." },
   gear: { name: "Engranaje", effect: "Gira un anillo un paso." },
   vortex: { name: "Vórtice", effect: `Gira un anillo de uno a ${EFFECTS.vortexSteps} pasos.` },
+  surge: {
+    name: "Inercia",
+    effect: `Gira un anillo un paso y ganas ${plural(EFFECTS.surgeActions, "acción", "acciones")}.`,
+  },
   quake: { name: "Seísmo", effect: "Un edificio pierde un nivel. Si era de nivel I, cae." },
   fault: { name: "Falla", effect: "Intercambia dos sectores del mismo anillo, salvo ciudadelas." },
   rift: {
@@ -305,12 +324,12 @@ export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
   },
   clock: {
     name: "Rueda trucada",
-    effect: "Eliges qué giro anuncia ahora la rueda. Puede ser uno que ya haya salido.",
+    effect: `Eliges qué giro anuncia ahora la rueda y robas ${plural(EFFECTS.clockCards, "carta", "cartas")}. Puede ser un giro que ya haya salido.`,
   },
   maelstrom: {
     name: "Torbellino",
     effect:
-      "Giran los tres anillos un paso: el interior y el exterior a derechas, y el medio a izquierdas.",
+      "Giran los tres anillos un paso. Eliges hacia dónde van el interior y el exterior; el medio va al contrario.",
   },
   eruption: {
     name: "Erupción",

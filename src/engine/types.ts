@@ -42,10 +42,21 @@ export type StandingMissionId =
   | "scholar"
   | "master"
   | "soulTribute"
-  | "fireTribute";
+  | "fireTribute"
+  | "rampart"
+  | "siege";
 /** Misiones que se cumplen con lo hecho en el turno. */
 export type FeatMissionId =
-  "conqueror" | "heart" | "rebel" | "slaughter" | "raid" | "spree" | "hunter" | "chaos";
+  | "conqueror"
+  | "heart"
+  | "rebel"
+  | "slaughter"
+  | "raid"
+  | "spree"
+  | "hunter"
+  | "chaos"
+  | "whirl"
+  | "holdout";
 export type MissionId = StandingMissionId | FeatMissionId;
 
 /** Lo que el jugador activo ha hecho en su turno. */
@@ -64,6 +75,8 @@ export interface Feats {
   /** Guardianes fuertes vencidos. */
   guardians: number;
   cataclysms: number;
+  /** Pasos girados con cartas o con la habilidad de Leviatán. */
+  spins: number;
 }
 
 export type BattleCardId =
@@ -73,6 +86,8 @@ export type BattleCardId =
   | "fodder"
   | "curse"
   | "ambush"
+  | "rescue"
+  | "revenge"
   | "stampede"
   | "swarm"
   | "carnage"
@@ -83,6 +98,7 @@ export type TurnCardId =
 export type CataclysmId =
   | "gear"
   | "vortex"
+  | "surge"
   | "quake"
   | "fault"
   | "rift"
@@ -123,6 +139,8 @@ export interface Player {
   elite: UnitType[];
   /** Nivel alcanzado en cada rama. */
   tech: Record<TechBranch, number>;
+  /** Ataques de otros demonios rechazados desde el final de su turno anterior. */
+  stands: number;
   /** Misiones secretas. En la vista de otro jugador, cada una es `null`. */
   missions: (MissionId | null)[];
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   actionCost,
+  type CardTarget,
   type GameState,
   harvestOf,
   legalActions,
@@ -80,6 +81,22 @@ describe("misiones", () => {
     expect(quiet.missions.slice(0, 2)).toEqual(["middle", "fireTribute"]);
     const busy = pass(act(state, claim("fireTribute")), 4);
     expect(busy.missions.slice(0, 2)).toEqual(["lands", "middle"]);
+  });
+
+  it("Muralla cuenta Bastiones, y Asedio, los rivales que tienes al lado", () => {
+    const state = openGame();
+    const progress = (id: MissionId) => missionProgress(state, 0, id);
+    for (const index of [0, 1])
+      Object.assign(place(sectorAt(state, 1, index), 0, {}), { building: "bastion", level: 1 });
+    expect([progress("rampart"), progress("siege")]).toEqual([2, 0]);
+    place(sectorAt(state, 2, 2), 0, { imp: 1 });
+    place(sectorAt(state, 2, 5), 0, { imp: 1 });
+    expect(progress("siege")).toBe(1);
+    state.rotation[2] = -1;
+    expect(progress("siege")).toBe(1);
+    place(sectorAt(state, 2, 1), 1, {});
+    place(sectorAt(state, 2, 4), 3, {});
+    expect(progress("siege")).toBe(3);
   });
 
   it("al acabarse el mazo se barajan las usadas", () => {
@@ -173,6 +190,34 @@ describe("lo que cuenta en el turno", () => {
     expect(act(act(state, vortex), claim("chaos")).players[0].dominion).toBe(
       MISSIONS.chaos.dominion,
     );
+  });
+
+  it("Vértigo suma los pasos de las cartas y de Leviatán, no los de la rueda", () => {
+    const state = openGame();
+    state.players[0].hand = ["maelstrom", "vortex"];
+    const whirl = (from: GameState, card: "maelstrom" | "vortex", target: CardTarget) =>
+      missionProgress(act(from, { type: "card", card, target }), 0, "whirl");
+    expect(whirl(state, "maelstrom", { steps: -1 })).toBe(3);
+    expect(whirl(state, "vortex", { ring: 1, steps: -2 })).toBe(2);
+    const leviatan = pass(state, 3);
+    const twisted = act(leviatan, { type: "twist", ring: 1, spin: -1 });
+    expect(missionProgress(twisted, 3, "whirl")).toBe(1);
+    expect(missionProgress(pass(state, 4), 0, "whirl")).toBe(0);
+  });
+
+  it("Resistencia cuenta los ataques rechazados hasta el final del turno propio", () => {
+    let state = openGame();
+    const from = place(sectorAt(state, 3, 0), 0, { imp: 1 });
+    const to = place(sectorAt(state, 2, 0), 1, { colossus: 5 });
+    const units = army({ imp: 1 });
+    state = act(state, { type: "march", from: from.id, to: to.id, units });
+    expect(missionProgress(state, 1, "holdout")).toBe(1);
+    expect(missionProgress(state, 0, "holdout")).toBe(0);
+    state.players[1].missions = ["holdout"];
+    state = pass(state);
+    const { dominion } = act(state, claim("holdout")).players[1];
+    expect(dominion).toBe(MISSIONS.holdout.dominion);
+    expect(missionProgress(pass(state), 1, "holdout")).toBe(0);
   });
 
   it("la tropa que mata Peste cuenta para Matanza", () => {
