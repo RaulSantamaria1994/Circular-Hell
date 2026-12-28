@@ -32,6 +32,7 @@ import {
   type PlayerId,
   RULES,
   recruitCost,
+  revengeKills,
   type Sector,
   type SpinRing,
   spinsOf,
@@ -527,7 +528,8 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
       // Cambiar la rueda vale la diferencia entre el giro elegido y el anunciado.
       const chosen = spinValue(view, [[target.ring ?? 1, target.steps ?? 1]], before);
       const announced = spinValue(view, [[view.wheel.ring, view.wheel.spin]], before);
-      const drawn = EFFECTS.clockCards * CARD * 0.7;
+      const room = RULES.handLimit - player.hand.length + 1;
+      const drawn = Math.min(EFFECTS.clockCards, room) * CARD * 0.7;
       return (chosen - announced) * 0.5 + drawn - cost - CARD * 0.5;
     }
     case "quake": {
@@ -595,12 +597,14 @@ function chooseBattleCard(view: GameView): Action {
   const attack = baseStrength(view, "attack", battle.attacker, battle.units, target);
   const defense = defenseOf(view, target);
   const mine = attacking ? battle.units : target.units;
+  // Las misiones cumplidas este turno son de quien ataca: no gastan el límite de quien defiende.
+  const calm = { ...view, claims: 0 };
+  const { stands } = view.players[viewer];
+  const mission = attacking
+    ? Math.max(0, missionValue(view, { ...battle, type: "march" }, missionHope(view)))
+    : missionHope(withMe(calm, { stands: stands + 1 })) - missionHope(calm);
   const stake =
-    sectorValue(view, target) +
-    armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2))) +
-    (attacking
-      ? Math.max(0, missionValue(view, { ...battle, type: "march" }, missionHope(view)))
-      : 0);
+    sectorValue(view, target) + armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2))) + mission;
   const armies = {
     attack: battle.units,
     defense: target.units,
@@ -624,7 +628,7 @@ function chooseBattleCard(view: GameView): Action {
     if (card === "fodder")
       extra = (1 - chance) * armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2)));
     if (card === "revenge" && !attacking)
-      extra = (1 - chance) * armyValue(weakest(rival, Math.ceil(countUnits(rival) / 2))) * 0.8;
+      extra = (1 - chance) * armyValue(weakest(rival, revengeKills(countUnits(rival)))) * 0.8;
     if (card === "carnage")
       extra = chance * armyValue(weakest(rival, Math.floor(countUnits(rival) / 2))) * 0.8;
     if (card === "spoils") extra = chance * EFFECTS.spoilsSouls * RESOURCE;

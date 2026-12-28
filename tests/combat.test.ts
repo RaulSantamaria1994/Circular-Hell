@@ -79,6 +79,16 @@ describe("defender", () => {
     return next.sectors[target.id].units;
   };
 
+  it("Represalia sustituye a la baja por ganar por poco", () => {
+    const { state, target, march } = siege({ imp: 4 }, { imp: 1 });
+    state.players[1].hand = ["revenge"];
+    const choice = { type: "battleCard", card: "revenge" } as const;
+    const next = withDice(act(state, march), choice, ({ attack, defense, attackerWins }) => {
+      return attackerWins && attack.total - defense.total <= RULES.pyrrhicMargin;
+    });
+    expect(countUnits(next.sectors[target.id].units)).toBe(2);
+  });
+
   it("Represalia mata a la mitad de los atacantes si gana quien ataca, nunca al último", () => {
     expect(revenge({ colossus: 5 }, null)).toEqual(army({ colossus: 2 }));
     expect(revenge({ champion: 1 }, "smash")).toEqual(army({ champion: 1 }));

@@ -14,6 +14,7 @@ import {
   effectiveCard,
   isDefended,
   levelsOf,
+  revengeKills,
   type Side,
 } from "./combat.ts";
 import {
@@ -689,10 +690,9 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
   const pyrrhic = Math.abs(attack.total - defense.total) <= RULES.pyrrhicMargin;
   if (pyrrhic && winnerCard !== "fodder" && countUnits(winner.units) > 1)
     winner.losses = weakest(winner.units, 1);
-  if (attackerWins && defenseEffect === "revenge" && winnerCard !== "fodder") {
-    const size = countUnits(winner.units);
-    winner.losses = weakest(winner.units, Math.min(size - 1, Math.ceil(size / 2)));
-  }
+  // Sustituye a la baja por ganar por poco: no se suman.
+  if (attackerWins && defenseEffect === "revenge" && winnerCard !== "fodder")
+    winner.losses = weakest(winner.units, revengeKills(countUnits(winner.units)));
   if (loserCard !== "fodder")
     loser.losses =
       winnerCard === "carnage"

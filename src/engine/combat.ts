@@ -74,6 +74,9 @@ export function cardStrength(
   return 0;
 }
 
+/** Cuántas tropas de un ejército atacante mata Represalia: la mitad, nunca la última. */
+export const revengeKills = (size: number) => Math.min(size - 1, Math.ceil(size / 2));
+
 /** La carta que surte efecto: ninguna si el rival juega Silencio. */
 export const effectiveCard = (own: BattleCardId | null, rival: BattleCardId | null) =>
   rival === "silence" ? null : own;
