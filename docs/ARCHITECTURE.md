@@ -31,7 +31,7 @@ El linter rechaza que `engine` importe de `ai`, de `ui` o de React, y que `ai` i
 
 El estado es JSON: se guarda, se envía y se recupera sin pérdida. La semilla del azar vive dentro, así que la misma lista de acciones produce siempre la misma partida.
 
-`viewFor` quita las manos rivales, el mazo, la semilla, los giros futuros de la bolsa, el contenido de los sectores ocultos y la carta que ha elegido quien ataca.
+`viewFor` quita las manos y las misiones secretas de los rivales, los mazos, la semilla, los giros futuros de la bolsa, el contenido de los sectores ocultos y la carta que ha elegido quien ataca.
 
 Los números del juego están en `src/engine/data.ts`. Un test comprueba que [REGLAS.md](REGLAS.md) dice lo mismo.
 
