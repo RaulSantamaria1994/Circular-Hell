@@ -166,8 +166,10 @@ export function Rules({ onClose }: { onClose: () => void }) {
       </ul>
       <h3>Edificios</h3>
       <p>
-        Mejorar un edificio cuesta lo mismo que construirlo. Los especiales solo se levantan en su
-        terreno. En el tablero, el nivel II se ve en amarillo.
+        Un edificio hace efecto en cuanto lo construyes. Además, salvo el Bastión, suma +
+        {RULES.buildingDefense} por nivel al ejército que defiende su sector. Mejorarlo cuesta lo
+        mismo que construirlo. Los especiales solo se levantan en su terreno. En el tablero, el
+        nivel II se ve en amarillo.
       </p>
       <ul className="plain">
         {(Object.keys(BUILDING_TEXT) as (keyof typeof BUILDING_TEXT)[]).map((id) => (

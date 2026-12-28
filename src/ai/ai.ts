@@ -41,6 +41,7 @@ import {
   UNITS,
   type Units,
   weakest,
+  yieldOf,
 } from "../engine/index.ts";
 
 /** La IA mide todo en puntos: un Dominio vale 10. */
@@ -248,9 +249,9 @@ const SPECIAL_WORTH: Record<BuildingId, number> = {
   mine: 0,
   bastion: 0,
   portal: 0,
-  altar: 6,
+  altar: 6.8,
   pandemonium: 9,
-  arena: 6,
+  arena: 6.8,
   forge: 7,
 };
 
@@ -265,8 +266,7 @@ function sectorValue(view: GameView, sector: Sector): number {
     perRound += sector.yield * RESOURCE + 2;
   if (sector.terrain === null) perRound += 2.5 + (3 - sector.ring);
   if (sector.terrain === "souls" || sector.terrain === "brimstone") {
-    const mined = sector.building === "mine" ? 1 + sector.level : 1;
-    perRound += sector.yield * mined * RESOURCE;
+    perRound += yieldOf(sector) * RESOURCE;
   }
   if (sector.building) perRound += SPECIAL_WORTH[sector.building] * sector.level;
   return 1 + perRound * rounds * 0.6 + (sector.building ? 1.5 : 0);
@@ -324,7 +324,7 @@ function assault(view: GameView, units: Units, target: Sector, me: PlayerId): nu
   const kills = armyValue(weakest(target.units, Math.ceil(countUnits(target.units) / 2))) * 0.7;
   const leader = Math.max(...view.players.filter((p) => p.id !== me).map((p) => p.dominion));
   const spite = target.owner !== null && view.players[target.owner].dominion === leader ? 2 : 0;
-  const spoils = levelsOf(view, me, "arena") * RULES.arenaSouls * RESOURCE;
+  const spoils = levelsOf(view, me, "arena") * RULES.arenaCards * CARD * 0.8;
   const won =
     (prize + denial) * (1 - risk(view, target, me, units)) +
     (target.owner === null ? 0 : spoils) +
@@ -380,15 +380,16 @@ function actionValue(view: GameView, action: Action, before: number): number {
       const rounds = Math.min(roundsLeft(view), 4);
       if (BUILDINGS[action.building].special)
         return SPECIAL_WORTH[action.building] * rounds * 0.7 * safety - cost;
-      if (action.building === "mine") return sector.yield * RESOURCE * rounds * 0.9 * safety - cost;
+      if (action.building === "mine")
+        return RULES.mineYield * RESOURCE * rounds * 0.83 * safety - cost;
       if (action.building === "portal") {
         const portals = view.sectors.filter((s) => s.owner === me && s.building === "portal");
-        const reach = sector.ring === 1 ? 12 : sector.ring === 2 ? 9 : 1;
+        const reach = sector.ring === 1 ? 14 : sector.ring === 2 ? 11 : 1;
         return portals.length > 0 ? -1 : reach * safety * Math.min(1, rounds / 3) - cost * 0.6;
       }
       const after = withSector(view, sector.id, { building: "bastion", level: 1 });
       const saved = position(after, me) - before;
-      const reserved = sector.terrain === "throne" ? 5 : -2;
+      const reserved = sector.terrain === "throne" ? 5 : -1;
       return saved * 1.5 + reserved - cost * 0.5;
     }
     case "improve": {
@@ -400,7 +401,7 @@ function actionValue(view: GameView, action: Action, before: number): number {
       const safety = 1 - risk(view, sector, me, sector.units);
       if (BUILDINGS[building].special)
         return SPECIAL_WORTH[building] * rounds * 0.7 * safety - cost;
-      if (building === "mine") return sector.yield * RESOURCE * rounds * 0.9 * safety - cost;
+      if (building === "mine") return RULES.mineYield * RESOURCE * rounds * 0.83 * safety - cost;
       if (building === "portal") return 2 * rounds * safety - cost;
       const after = withSector(view, sector.id, { level: 2 });
       return (position(after, me) - before) * 1.5 - cost * 0.5;
@@ -536,10 +537,8 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
       if (sector.owner === me || sector.owner === null || !sector.building) return -5;
       return (4 + SPECIAL_WORTH[sector.building]) * late - cost;
     }
-    case "eruption": {
-      const mined = sector.building === "mine" ? 1 + sector.level : 1;
-      return mined * RESOURCE * Math.min(roundsLeft(view), 5) * 0.9 - cost;
-    }
+    case "eruption":
+      return RESOURCE * Math.min(roundsLeft(view), 5) * 0.9 - cost;
     case "defile": {
       // Vale por el Altar que se podrá levantar después.
       const ruins = { ...sector, terrain: "ruins" as const, yield: 1 };
@@ -603,8 +602,13 @@ function chooseBattleCard(view: GameView): Action {
   const mission = attacking
     ? Math.max(0, missionValue(view, { ...battle, type: "march" }, missionHope(view)))
     : missionHope(withMe(calm, { stands: stands + 1 })) - missionHope(calm);
+  const spoils =
+    battle.defender === null ? 0 : levelsOf(view, viewer, "arena") * RULES.arenaCards * CARD * 0.8;
   const stake =
-    sectorValue(view, target) + armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2))) + mission;
+    spoils +
+    sectorValue(view, target) +
+    armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2))) +
+    mission;
   const armies = {
     attack: battle.units,
     defense: target.units,

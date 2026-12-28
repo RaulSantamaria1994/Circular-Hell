@@ -74,7 +74,7 @@ describe("turno y ronda", () => {
     });
     state.sectors[0].owner = 0;
     expect(harvestOf(state, 0)).toEqual({
-      souls: base.souls + 6,
+      souls: base.souls + 3 + RULES.mineYield,
       brimstone: base.brimstone,
       cards: 2,
       dominion: RULES.throneDominion,
@@ -82,7 +82,7 @@ describe("turno y ronda", () => {
     for (const sector of state.sectors) if (sector.building) sector.level = 2;
     Object.assign(state.sectors[0], { building: "pandemonium", level: 1 });
     expect(harvestOf(state, 0)).toMatchObject({
-      souls: base.souls + 9,
+      souls: base.souls + 3 + 2 * RULES.mineYield,
       dominion: RULES.throneDominion,
     });
   });
@@ -222,6 +222,26 @@ describe("mejoras y edificios especiales", () => {
     next.players[0].brimstone = 0;
     expect(reasonFor(next, { type: "train", unit: "imp" })).toMatch(/azufre/);
     expect(reasonFor(next, { type: "train", unit: "wraith" })).toMatch(/no se mejora/);
+  });
+
+  it("un edificio hace efecto al construirlo", () => {
+    let state = openGame();
+    state.players[0].tech = { war: 0, industry: 2, abyss: 1 };
+    const [vein, ruins] = [sectorAt(state, 2, 0), sectorAt(state, 1, 0)];
+    Object.assign(vein, { owner: 0, terrain: "brimstone", yield: 1 });
+    Object.assign(ruins, { owner: 0, terrain: "ruins", yield: 1 });
+    state.sectors[0].owner = 0;
+    const { missions } = state.players[0];
+
+    state = act(state, { type: "build", sector: 0, building: "pandemonium" });
+    expect(state.actionsLeft).toBe(RULES.actionsPerTurn);
+    const before = state.players[0].brimstone;
+    state = act(state, { type: "build", sector: vein.id, building: "mine" });
+    expect(state.players[0].brimstone).toBe(before - BUILDINGS.mine.cost + RULES.mineYield);
+    // Una misión cumplida deja su hueco para la cosecha: el Altar solo da la suya.
+    state.players[0].missions = missions.slice(1);
+    state = act(state, { type: "build", sector: ruins.id, building: "altar" });
+    expect(state.players[0].missions).toHaveLength(missions.length - 1 + RULES.altarMissions);
   });
 
   it("mejorar un edificio cuesta lo mismo que construirlo y llega hasta el nivel II", () => {
