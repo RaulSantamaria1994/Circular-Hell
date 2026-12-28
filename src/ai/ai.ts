@@ -141,25 +141,32 @@ function missionValue(view: GameView, action: Action, hope: number): number {
       rotation[action.ring] += action.spin;
       return gain({ ...view, rotation });
     }
-    case "card":
-      return gain(afterCard(view, action.card, action.target ?? {}));
+    case "card": {
+      const { card, target = {} } = action;
+      const value = gain(afterCard(view, card, target));
+      const from = view.sectors[target.sector ?? 0];
+      const to = view.sectors[target.sector2 ?? 0];
+      if (card !== "rift" || to.owner === me) return value;
+      const win = winChance(view, from.units, to, me);
+      return win * value + (1 - win) * gain(payCard(view, card));
+    }
     default:
       return 0;
   }
 }
 
+/** El tablero tras pagar una carta, sin su efecto. */
+function payCard(view: GameView, card: CardId): GameView {
+  const { resource, cost, kind } = CARDS[card];
+  const paid = withMe(view, { [resource]: view.players[view.viewer][resource] - cost });
+  if (kind !== "cataclysm") return paid;
+  return { ...paid, feats: { ...view.feats, cataclysms: view.feats.cataclysms + 1 } };
+}
+
 /** El tablero después de una carta, en lo que cambia para las misiones propias. */
 function afterCard(view: GameView, card: CardId, target: CardTarget): GameView {
   const me = view.viewer;
-  const spec = CARDS[card];
-  const paid = withMe(view, {
-    [spec.resource]: view.players[me][spec.resource] - spec.cost,
-  });
-  const { cataclysms } = view.feats;
-  const next =
-    spec.kind === "cataclysm"
-      ? { ...paid, feats: { ...view.feats, cataclysms: cataclysms + 1 } }
-      : paid;
+  const next = payCard(view, card);
   const sector = view.sectors[target.sector ?? 0];
   const other = view.sectors[target.sector2 ?? 0];
   switch (card) {
@@ -179,7 +186,9 @@ function afterCard(view: GameView, card: CardId, target: CardTarget): GameView {
       });
     case "rift": {
       const left = withSector(next, sector.id, { units: noUnits() });
-      return other.owner === me ? left : conquer(left, other, sector.units);
+      return other.owner === me
+        ? withSector(left, other.id, { units: addUnits(other.units, sector.units) })
+        : conquer(left, other, sector.units);
     }
     case "horde":
       return withSector(next, sector.id, {

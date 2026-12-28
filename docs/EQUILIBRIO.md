@@ -19,15 +19,15 @@ El primer número son las partidas y el segundo, la semilla. Las partidas recorr
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 27,4 % | 23,2 % |
-| Gana Mammón | 25,8 % | 27,6 % |
-| Gana Belcebú | 23,1 % | 24,2 % |
-| Gana Leviatán | 23,8 % | 25,0 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 25,0 / 26,4 / 27,2 / 21,4 % | 27,9 / 26,3 / 22,5 / 23,3 % |
+| Gana Baal | 24,9 % | 22,8 % |
+| Gana Mammón | 26,9 % | 26,3 % |
+| Gana Belcebú | 23,3 % | 24,3 % |
+| Gana Leviatán | 24,9 % | 26,7 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 25,7 / 24,9 / 26,5 / 22,9 % | 27,9 / 26,8 / 22,6 / 22,6 % |
 | Rondas, media | 10,7 | 10,8 |
 | Minutos estimados, media | 103 | 104 |
-| Minutos estimados, 80 % central | 84 a 123 | 84 a 123 |
-| Ventaja media del ganador | 6,3 | 6,2 |
+| Minutos estimados, 80 % central | 84 a 123 | 84 a 122 |
+| Ventaja media del ganador | 6,2 | 6,1 |
 
 De cada 100 de Dominio, 52 salen de misiones públicas, 36 de secretas y 12 del Trono. Cada demonio cumple entre 6 y 7 misiones por partida, y quien gana, algo más de 8. Hay unas 46 batallas por partida, siete de cada diez entre demonios, y quien ataca gana el 87 %: la IA ataca cuando tiene ventaja.
 
@@ -54,6 +54,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Dominio solo por misiones y Trono; tecnologías y tropas especiales | 26 % | 34 % | 19 % | 21 % |
 | Mammón cosecha 1 azufre más, sin el alma | 27 % | 20 % | 27 % | 26 % |
 | Mammón gana además el doble al quemar cartas | 25 % | 27 % | 24 % | 24 % |
+| La IA calcula bien Grieta al perseguir misiones | 24 % | 27 % | 24 % | 26 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
