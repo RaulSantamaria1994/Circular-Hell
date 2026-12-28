@@ -19,6 +19,11 @@ import {
 /** Segundos que tarda una persona en cada cosa. Estimación, no medida. */
 const SECONDS = { turn: 25, action: 22, battle: 25, quick: 8 };
 
+/** Ronda en la que empieza la segunda parte de la partida. */
+const LATE_ROUND = 9;
+/** Azufre sin gastar a partir del que se da por sobrante. */
+const RICH = 8;
+
 const permutations = (items: FactionId[]): FactionId[][] =>
   items.length < 2
     ? [items]
@@ -92,6 +97,14 @@ function playGame(seed: number, factions: FactionId[]): Summary {
 
   while (state.winner === null) {
     const action = chooseAction(viewFor(state, decider(state)));
+    if (action.type === "endTurn") {
+      const { souls, brimstone } = state.players[state.active];
+      const stage = state.round < LATE_ROUND ? "early" : "late";
+      bump(totals, `turns:${stage}`);
+      bump(totals, `souls:${stage}`, souls);
+      bump(totals, `brimstone:${stage}`, brimstone);
+      if (brimstone >= RICH) bump(totals, `rich:${stage}`);
+    }
     const result = applyAction(state, action);
     if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(action)}`);
     state = result.state;
@@ -145,6 +158,15 @@ function report(results: Summary[], seed: number): void {
     console.log(
       `  ${f}: ${percent(get(`win:${f}`), games)} (${(get(`dominion:${f}`) / games).toFixed(1)})`,
     );
+  for (const [stage, label] of [
+    ["early", `antes de la ronda ${LATE_ROUND}`],
+    ["late", `desde la ronda ${LATE_ROUND}`],
+  ]) {
+    const left = (key: string) => (get(`${key}:${stage}`) / get(`turns:${stage}`)).toFixed(1);
+    console.log(
+      `Sin gastar al acabar el turno, ${label}: ${left("souls")} almas y ${left("brimstone")} azufre; ${RICH} azufres o más, en el ${percent(get(`rich:${stage}`), get(`turns:${stage}`))} de los turnos.`,
+    );
+  }
   console.log(
     `Victorias por orden de turno: ${[0, 1, 2, 3].map((s) => percent(get(`seat:${s}`), games)).join(", ")}`,
   );
