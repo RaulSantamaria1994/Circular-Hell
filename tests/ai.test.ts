@@ -10,6 +10,7 @@ import {
   decider,
   type GameState,
   legalActions,
+  MISSION_IDS,
   RULES,
   UNIT_TYPES,
   viewFor,
@@ -24,7 +25,17 @@ function checkInvariants(state: GameState) {
     state.discard.length +
     state.players.reduce((sum, p) => sum + p.hand.length, 0);
   expect(cards).toBe(deckSize);
+  const missions = [
+    ...state.missions,
+    ...state.missionDeck,
+    ...state.missionDiscard,
+    ...state.players.flatMap((p) => p.missions),
+  ];
+  expect([...missions].sort()).toEqual([...MISSION_IDS].sort());
+  expect(state.missions).toHaveLength(RULES.publicMissions);
   for (const player of state.players) {
+    const champions = state.sectors.filter((s) => s.owner === player.id && s.units.champion > 0);
+    expect(champions.length).toBeLessThanOrEqual(1);
     expect(player.souls).toBeGreaterThanOrEqual(0);
     expect(player.brimstone).toBeGreaterThanOrEqual(0);
     expect(player.hand.length).toBeLessThanOrEqual(RULES.handLimit);

@@ -1,5 +1,5 @@
 import { UNIT_TYPES, UNITS } from "./data.ts";
-import type { PublicState, Sector, Units } from "./types.ts";
+import type { PublicState, Sector, Units, UnitType } from "./types.ts";
 
 /** Casillas de 45° en las que se divide cada anillo. */
 export const SLOTS = 8;
@@ -37,22 +37,34 @@ export function areAdjacent(board: Board, a: Sector, b: Sector): boolean {
 export const neighbors = (board: Board, sector: Sector): Sector[] =>
   board.sectors.filter((other) => areAdjacent(board, sector, other));
 
-export const noUnits = (): Units => ({ imp: 0, hound: 0, colossus: 0 });
-export const countUnits = (units: Units) => units.imp + units.hound + units.colossus;
-export const damageOf = (units: Units) =>
-  UNIT_TYPES.reduce((sum, type) => sum + units[type] * UNITS[type].damage, 0);
-export const costOf = (units: Units) =>
-  UNIT_TYPES.reduce((sum, type) => sum + units[type] * UNITS[type].cost, 0);
-export const addUnits = (a: Units, b: Units): Units => ({
-  imp: a.imp + b.imp,
-  hound: a.hound + b.hound,
-  colossus: a.colossus + b.colossus,
+export const noUnits = (): Units => ({
+  imp: 0,
+  hound: 0,
+  wraith: 0,
+  reaver: 0,
+  colossus: 0,
+  champion: 0,
 });
-export const subtractUnits = (a: Units, b: Units): Units => ({
-  imp: a.imp - b.imp,
-  hound: a.hound - b.hound,
-  colossus: a.colossus - b.colossus,
-});
+// Con bucles: la IA llama a esto cientos de miles de veces por partida.
+function mapUnits(value: (type: UnitType) => number): Units {
+  const units = noUnits();
+  for (const type of UNIT_TYPES) units[type] = value(type);
+  return units;
+}
+function sumUnits(value: (type: UnitType) => number): number {
+  let sum = 0;
+  for (const type of UNIT_TYPES) sum += value(type);
+  return sum;
+}
+export const countUnits = (u: Units) =>
+  u.imp + u.hound + u.wraith + u.reaver + u.colossus + u.champion;
+export const damageOf = (units: Units) => sumUnits((type) => units[type] * UNITS[type].damage);
+export const costOf = (units: Units) => sumUnits((type) => units[type] * UNITS[type].cost);
+export const addUnits = (a: Units, b: Units) => mapUnits((type) => a[type] + b[type]);
+export const subtractUnits = (a: Units, b: Units) => mapUnits((type) => a[type] - b[type]);
+/** Si un ejército solo tiene tropas de estos tipos. */
+export const onlyHas = (units: Units, ...types: UnitType[]) =>
+  UNIT_TYPES.every((type) => units[type] === 0 || types.includes(type));
 
 /** Las primeras `count` tropas, de la más débil a la más fuerte. */
 export function weakest(units: Units, count: number): Units {
@@ -65,14 +77,15 @@ export function weakest(units: Units, count: number): Units {
   return picked;
 }
 
-/** Todos los subconjuntos no vacíos de un ejército. */
+/** Todos los subconjuntos no vacíos de un ejército, con un tope de tropas. */
 export function subsetsOf(units: Units, limit = Number.POSITIVE_INFINITY): Units[] {
-  const result: Units[] = [];
-  for (let imp = 0; imp <= units.imp; imp++)
-    for (let hound = 0; hound <= units.hound; hound++)
-      for (let colossus = 0; colossus <= units.colossus; colossus++) {
-        const total = imp + hound + colossus;
-        if (total > 0 && total <= limit) result.push({ imp, hound, colossus });
-      }
-  return result;
+  let result = [noUnits()];
+  for (const type of UNIT_TYPES) {
+    if (units[type] === 0) continue;
+    result = result.flatMap((base) => {
+      const room = Math.min(units[type], limit - countUnits(base));
+      return Array.from({ length: room + 1 }, (_, count) => ({ ...base, [type]: count }));
+    });
+  }
+  return result.filter((army) => countUnits(army) > 0);
 }

@@ -4,7 +4,10 @@ import type {
   CardId,
   CataclysmId,
   FactionId,
+  MissionId,
+  Requirement,
   Resource,
+  TechBranch,
   Terrain,
   TurnCardId,
   UnitType,
@@ -12,8 +15,8 @@ import type {
 
 /** Todos los valores del juego. `docs/REGLAS.md` dice los mismos. */
 export const RULES = {
-  dominionGoal: 16,
-  maxRounds: 10,
+  dominionGoal: 26,
+  maxRounds: 15,
   actionsPerTurn: 3,
   stackLimit: 5,
   handLimit: 6,
@@ -25,7 +28,13 @@ export const RULES = {
   citadelSouls: 3,
   citadelBrimstone: 2,
   throneDominion: 2,
-  battleDominion: 1,
+  publicMissions: 3,
+  secretMissions: 2,
+  techCost: [3, 5, 8],
+  /** Almas por nivel de Coliseo en cada victoria al atacar a otro demonio. */
+  arenaSouls: 3,
+  /** Fuerza mínima del guardián que cuenta para una misión. */
+  strongGuardian: 3,
   offeringCards: 2,
   burnGain: 1,
   bastionDefense: [0, 3, 5],
@@ -37,39 +46,108 @@ export const RULES = {
   pyrrhicMargin: 2,
 } as const;
 
-export const UNIT_TYPES: UnitType[] = ["imp", "hound", "colossus"];
-/** `damage` es lo que suma cada tropa en batalla. Las bajas empiezan por la tropa más débil. */
-export const UNITS: Record<UnitType, { damage: number; cost: number; training: number }> = {
-  imp: { damage: 1, cost: 1, training: 3 },
-  hound: { damage: 2, cost: 3, training: 3 },
-  colossus: { damage: 4, cost: 6, training: 4 },
+export const TECH_BRANCHES: TechBranch[] = ["war", "industry", "abyss"];
+
+/** De la más débil a la más fuerte, que es el orden de las bajas. */
+export const UNIT_TYPES: UnitType[] = ["imp", "hound", "wraith", "reaver", "colossus", "champion"];
+interface UnitSpec {
+  /** Lo que suma cada tropa en batalla. */
+  damage: number;
+  cost: number;
+  /** Azufre para mejorarla a nivel II, o `null` si no se mejora. */
+  training: number | null;
+  tech: Requirement | null;
+}
+export const UNITS: Record<UnitType, UnitSpec> = {
+  imp: { damage: 1, cost: 1, training: 3, tech: null },
+  hound: { damage: 2, cost: 3, training: 3, tech: null },
+  wraith: { damage: 3, cost: 3, training: null, tech: { branch: "abyss", level: 2 } },
+  reaver: { damage: 3, cost: 4, training: null, tech: { branch: "war", level: 2 } },
+  colossus: { damage: 4, cost: 6, training: 4, tech: null },
+  champion: { damage: 5, cost: 7, training: null, tech: { branch: null, level: 3 } },
 };
 
 /**
  * `cost` es el azufre de construirlo y también el de mejorarlo. `terrains` son los terrenos que
- * lo admiten; `null` es cualquiera. Los que dan algo por nivel dan 1 con cada uno.
+ * lo admiten; `null` es cualquiera. La tecnología solo hace falta para construirlo.
  */
 export const BUILDINGS: Record<
   BuildingId,
-  { cost: number; terrains: Terrain[] | null; special: boolean }
+  { cost: number; terrains: Terrain[] | null; special: boolean; tech: Requirement | null }
 > = {
-  mine: { cost: 3, terrains: ["souls", "brimstone"], special: false },
-  bastion: { cost: 2, terrains: null, special: false },
-  portal: { cost: 2, terrains: null, special: false },
-  altar: { cost: 3, terrains: ["ruins"], special: true },
-  arena: { cost: 3, terrains: ["bones"], special: true },
-  forge: { cost: 3, terrains: ["crater"], special: true },
-  pandemonium: { cost: 4, terrains: ["throne"], special: true },
+  mine: { cost: 3, terrains: ["souls", "brimstone"], special: false, tech: null },
+  bastion: { cost: 2, terrains: null, special: false, tech: null },
+  portal: { cost: 2, terrains: null, special: false, tech: null },
+  altar: { cost: 3, terrains: ["ruins"], special: true, tech: { branch: "abyss", level: 1 } },
+  arena: { cost: 3, terrains: ["bones"], special: true, tech: { branch: "war", level: 1 } },
+  forge: { cost: 3, terrains: ["crater"], special: true, tech: { branch: "industry", level: 1 } },
+  pandemonium: {
+    cost: 4,
+    terrains: ["throne"],
+    special: true,
+    tech: { branch: "industry", level: 2 },
+  },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
+
+interface MissionSpec {
+  /** Dominio que da. */
+  dominion: number;
+  /** Cuánto hace falta de lo que mide. */
+  target: number;
+  /** Recurso que se paga al cumplirla; la cantidad es `target`. */
+  pays?: Resource;
+  /** Se cumple con lo hecho en el turno, y el progreso se pierde al acabarlo. */
+  feat?: true;
+}
+export const MISSIONS: Record<MissionId, MissionSpec> = {
+  lands: { dominion: 3, target: 8 },
+  middle: { dominion: 3, target: 4 },
+  inner: { dominion: 3, target: 2 },
+  column: { dominion: 3, target: 3 },
+  court: { dominion: 3, target: 3 },
+  wells: { dominion: 2, target: 3 },
+  veins: { dominion: 2, target: 3 },
+  relics: { dominion: 3, target: 3 },
+  builder: { dominion: 2, target: 3 },
+  temples: { dominion: 3, target: 2 },
+  masters: { dominion: 3, target: 2 },
+  host: { dominion: 2, target: 5 },
+  legion: { dominion: 2, target: 12 },
+  giants: { dominion: 3, target: 3 },
+  elites: { dominion: 3, target: 2 },
+  veterans: { dominion: 2, target: 2 },
+  scholar: { dominion: 3, target: 5 },
+  master: { dominion: 3, target: 3 },
+  soulTribute: { dominion: 2, target: 10, pays: "souls" },
+  fireTribute: { dominion: 2, target: 8, pays: "brimstone" },
+  conqueror: { dominion: 3, target: 2, feat: true },
+  heart: { dominion: 2, target: 1, feat: true },
+  rebel: { dominion: 2, target: 1, feat: true },
+  slaughter: { dominion: 3, target: 4, feat: true },
+  raid: { dominion: 3, target: 1, feat: true },
+  spree: { dominion: 2, target: 3, feat: true },
+  hunter: { dominion: 2, target: 1, feat: true },
+  chaos: { dominion: 2, target: 2, feat: true },
+};
+export const MISSION_IDS = Object.keys(MISSIONS) as MissionId[];
 
 export const FACTION_IDS: FactionId[] = ["baal", "mammon", "belcebu", "leviatan"];
 export const FACTIONS = {
   baal: { attack: 1, plunder: 1 },
-  mammon: { souls: 1, brimstone: 1 },
+  mammon: { brimstone: 1, burn: 1 },
   belcebu: { soulsPerOwnDeath: 1 },
   leviatan: { twistSouls: 1 },
 } as const;
+
+/** Lo que hace la unidad propia de cada demonio. */
+export const CHAMPIONS = { baalAttack: 2, mammonSouls: 3, belcebuImps: 1 } as const;
+/** Tropas de más que mata un ejército vencedor con Verdugos. */
+export const REAVER_KILLS = 1;
+
+/** Lo que da quemar una carta. */
+export const burnGain = (faction: FactionId) =>
+  RULES.burnGain + (faction === "mammon" ? FACTIONS.mammon.burn : 0);
 
 export type CardKind = "battle" | "turn" | "cataclysm";
 /** A qué se apunta una carta: nada, un giro, un sector o dos sectores. */

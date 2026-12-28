@@ -5,8 +5,10 @@ import {
   baseStrength,
   battleOdds,
   countUnits,
+  FACTIONS,
   type GameState,
   type PlayerId,
+  RULES,
   type Units,
 } from "../src/engine/index.ts";
 import { act, army, lastEvent, openGame, place, sectorAt, withDice } from "./helpers.ts";
@@ -47,19 +49,30 @@ describe("batalla", () => {
     expect(baseStrength(state, "defense", 1, army({}), target)).toBe(3);
   });
 
-  it("el Coliseo da Dominio en la primera victoria de cada turno", () => {
+  it("el Coliseo da almas en cada ataque ganado a otro demonio, y ninguna batalla da Dominio", () => {
     const { state, home, march } = siege({ colossus: 3 }, { imp: 1 });
     Object.assign(sectorAt(state, 2, 4), { owner: 0, building: "arena", level: 2 });
+    const spoils = 2 * RULES.arenaSouls + FACTIONS.baal.plunder;
     let next = withDice(state, march, (b) => b.attackerWins);
-    expect(next.players[0].dominion).toBe(3);
-    expect(lastEvent(next, "battle").dominion).toBe(3);
+    expect(lastEvent(next, "battle").spoils).toBe(spoils);
     place(next.sectors[home.id], 0, { colossus: 3 });
     const side = place(sectorAt(next, 3, 1), 1, { imp: 1 });
     next = withDice(next, { ...march, to: side.id }, (b) => b.attackerWins);
-    expect(next.players[0].dominion).toBe(4);
+    expect(next.players[0]).toMatchObject({ souls: 20 + 2 * spoils, dominion: 0 });
   });
 
-  it("quien suma más se queda el sector y gana Dominio si ataca a otro demonio", () => {
+  it("un Verdugo vencedor mata una tropa más y Moloch suma +2 solo al atacar", () => {
+    const { state, target, march } = siege({ reaver: 2, colossus: 2 }, { imp: 3 });
+    place(sectorAt(state, 1, 0), 1, {});
+    const next = withDice(state, march, (b) => b.attackerWins);
+    expect(lastEvent(next, "battle").defense.losses).toEqual(army({ imp: 3 }));
+    const moloch = army({ champion: 1 });
+    expect(baseStrength(state, "attack", 0, moloch, target)).toBe(8);
+    expect(baseStrength(state, "defense", 0, moloch, target)).toBe(5);
+    expect(baseStrength(state, "attack", 1, moloch, target)).toBe(5);
+  });
+
+  it("quien suma más se queda el sector", () => {
     const { state, home, target, march } = siege({ imp: 3, hound: 2 }, { imp: 2 });
     const next = withDice(
       state,
@@ -68,7 +81,6 @@ describe("batalla", () => {
     );
     expect(next.sectors[target.id]).toMatchObject({ owner: 0, units: { imp: 3, hound: 2 } });
     expect(countUnits(next.sectors[home.id].units)).toBe(0);
-    expect(next.players[0].dominion).toBe(1);
   });
 
   it("una victoria por 2 o menos cuesta la tropa más débil, y nunca la última", () => {

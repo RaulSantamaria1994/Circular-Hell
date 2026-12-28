@@ -48,7 +48,7 @@ describe("turno y ronda", () => {
     expect(state.rotation).toEqual([0, 0, 0, 0]);
   });
 
-  it("la cosecha suma ciudadela, sectores, minas, trono y altares", () => {
+  it("la cosecha suma ciudadela, sectores, minas y trono", () => {
     const state = openGame();
     const base = harvestOf(state, 0);
     expect(base).toEqual({
@@ -76,13 +76,13 @@ describe("turno y ronda", () => {
       souls: base.souls + 6,
       brimstone: base.brimstone,
       cards: 2,
-      dominion: RULES.throneDominion + 1,
+      dominion: RULES.throneDominion,
     });
     for (const sector of state.sectors) if (sector.building) sector.level = 2;
     Object.assign(state.sectors[0], { building: "pandemonium", level: 1 });
     expect(harvestOf(state, 0)).toMatchObject({
       souls: base.souls + 9,
-      dominion: RULES.throneDominion + 1 + 2,
+      dominion: RULES.throneDominion,
     });
   });
 
@@ -215,11 +215,12 @@ describe("mejoras y edificios especiales", () => {
     const state = openGame();
     const next = act(state, { type: "train", unit: "hound" });
     expect(next.players[0]).toMatchObject({ elite: ["hound"], dominion: 0 });
-    expect(next.players[0].brimstone).toBe(20 - UNITS.hound.training);
+    expect(next.players[0].brimstone).toBe(20 - (UNITS.hound.training ?? 0));
     expect(next.actionsLeft).toBe(RULES.actionsPerTurn - 1);
     expect(reasonFor(next, { type: "train", unit: "hound" })).toMatch(/nivel II/);
     next.players[0].brimstone = 0;
     expect(reasonFor(next, { type: "train", unit: "imp" })).toMatch(/azufre/);
+    expect(reasonFor(next, { type: "train", unit: "wraith" })).toMatch(/no se mejora/);
   });
 
   it("mejorar un edificio cuesta lo mismo que construirlo y llega hasta el nivel II", () => {
@@ -240,6 +241,7 @@ describe("mejoras y edificios especiales", () => {
     const special = { altar: "ruins", arena: "bones", forge: "crater" } as const;
     const terrains = ["souls", "brimstone", "ruins", "bones", "crater"] as const;
     const state = openGame();
+    state.players[0].tech = { war: 1, industry: 2, abyss: 1 };
     const sector = Object.assign(sectorAt(state, 2, 0), { owner: 0 });
     state.sectors[0].owner = 0;
     for (const [building, home] of Object.entries(special) as [BuildingId, Terrain][]) {
@@ -380,7 +382,10 @@ describe("cartas", () => {
   });
 
   it("Profanación crea ruinas donde ya cabe un Altar", () => {
-    let { after } = playCard("defile", { sector: middleId }, own({ terrain: "souls", yield: 3 }));
+    let { after } = playCard("defile", { sector: middleId }, (state) => {
+      own({ terrain: "souls", yield: 3 })(state);
+      state.players[0].tech.abyss = 1;
+    });
     expect(after.sectors[middleId]).toMatchObject({ terrain: "ruins", yield: 1 });
     after = act(after, { type: "build", sector: middleId, building: "altar" });
     expect(after.sectors[middleId].building).toBe("altar");
@@ -439,13 +444,17 @@ describe("cartas", () => {
 });
 
 describe("vista y determinismo", () => {
-  it("la vista esconde manos, mazo, semilla y sectores ocultos", () => {
+  it("la vista esconde manos, misiones secretas, mazos, semilla y sectores ocultos", () => {
     const state = createGame({ seed: 3 });
     const view = viewFor(state, 1);
     expect(view.players[1].hand).toEqual(state.players[1].hand);
     for (const id of [0, 2, 3])
       expect(view.players[id].hand).toEqual(state.players[id].hand.map(() => null));
-    for (const key of ["rng", "deck", "wheelBag"]) expect(view).not.toHaveProperty(key);
+    expect(view.players[1].missions).toEqual(state.players[1].missions);
+    for (const id of [0, 2, 3]) expect(view.players[id].missions).toEqual([null, null]);
+    expect(view.missions).toEqual(state.missions);
+    for (const key of ["rng", "deck", "wheelBag", "missionDeck", "missionDiscard"])
+      expect(view).not.toHaveProperty(key);
     for (const sector of view.sectors.filter((s) => !s.revealed))
       expect(sector).toMatchObject({ terrain: null, yield: 0, guardian: 0 });
     expect(view.sectors.some((s) => !s.revealed)).toBe(true);

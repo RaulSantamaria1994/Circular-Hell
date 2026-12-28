@@ -6,11 +6,25 @@ import {
   CARD_IDS,
   CARDS,
   FACTION_IDS,
+  MISSION_IDS,
+  MISSIONS,
   RULES,
+  TECH_BRANCHES,
   UNIT_TYPES,
   UNITS,
 } from "../src/engine/index.ts";
-import { BUILDING_TEXT, CARD_TEXT, FACTION_TEXT, resourceText, UNIT_TEXT } from "../src/ui/text.ts";
+import {
+  BUILDING_TEXT,
+  CARD_TEXT,
+  CHAMPION_TEXT,
+  FACTION_TEXT,
+  MISSION_TEXT,
+  needText,
+  resourceText,
+  TECH_TEXT,
+  techUnlock,
+  UNIT_TEXT,
+} from "../src/ui/text.ts";
 
 const rules = readFileSync(new URL("../docs/REGLAS.md", import.meta.url), "utf8");
 
@@ -23,15 +37,35 @@ it("docs/REGLAS.md repite las tablas de los datos del juego", () => {
     }),
     ...UNIT_TYPES.map((id) => {
       const { name, note } = UNIT_TEXT[id];
-      return row(name, UNITS[id].damage, resourceText("souls", UNITS[id].cost), note);
+      const { damage, cost, tech } = UNITS[id];
+      return row(
+        name,
+        damage,
+        resourceText("souls", cost),
+        tech ? needText(tech) : "Ninguna",
+        note,
+      );
     }),
-    ...UNIT_TYPES.map((id) => {
+    ...UNIT_TYPES.flatMap((id) => {
       const { many, elite } = UNIT_TEXT[id];
-      return row(many, resourceText("brimstone", UNITS[id].training), elite);
+      const { training } = UNITS[id];
+      return training && elite ? [row(many, resourceText("brimstone", training), elite)] : [];
     }),
+    ...FACTION_IDS.map((id) =>
+      row(FACTION_TEXT[id].name, CHAMPION_TEXT[id].name, CHAMPION_TEXT[id].note),
+    ),
+    ...TECH_BRANCHES.map((id) => {
+      const names = ([1, 2, 3] as const).map((level) => techUnlock(id, level, null).name);
+      return row(TECH_TEXT[id].name, ...names, TECH_TEXT[id].free);
+    }),
+    ...MISSION_IDS.map((id) =>
+      row(MISSION_TEXT[id].name, MISSION_TEXT[id].goal, MISSIONS[id].dominion),
+    ),
     ...BUILDING_IDS.map((id) => {
       const { name, place, effects } = BUILDING_TEXT[id];
-      return row(name, place, resourceText("brimstone", BUILDINGS[id].cost), ...effects);
+      const { cost, tech } = BUILDINGS[id];
+      const need = tech ? [needText(tech)] : [];
+      return row(name, place, ...need, resourceText("brimstone", cost), ...effects);
     }),
     ...CARD_IDS.map((id) => {
       const { resource, cost, copies } = CARDS[id];
@@ -49,7 +83,10 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `guardián de fuerza ${RULES.throneGuardian}`,
     `| Ciudadela | ${RULES.citadelSouls} almas y ${RULES.citadelBrimstone} azufre |`,
     `| Trono | ${RULES.throneDominion} de Dominio |`,
-    `| Ganar una batalla atacando a otro demonio | ${RULES.battleDominion} |`,
+    `${RULES.publicMissions} misiones públicas`,
+    `${RULES.secretMissions} misiones secretas`,
+    `cuestan ${RULES.techCost.join(", ")} azufre`,
+    `| Tener el Trono en tu cosecha | ${RULES.throneDominion} |`,
     `Haces hasta ${RULES.actionsPerTurn}`,
     `Robas ${RULES.offeringCards} cartas`,
     `caben ${RULES.stackLimit} tropas`,

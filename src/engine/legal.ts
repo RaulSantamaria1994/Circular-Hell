@@ -1,25 +1,38 @@
-import { addUnits, areAdjacent, costOf, countUnits, neighbors, subsetsOf } from "./board.ts";
+import {
+  addUnits,
+  areAdjacent,
+  costOf,
+  countUnits,
+  neighbors,
+  noUnits,
+  onlyHas,
+  subsetsOf,
+} from "./board.ts";
 import {
   BUILDING_IDS,
   BUILDINGS,
   CARDS,
   EFFECTS,
   isBattleCard,
-  isTurnCard,
+  isCataclysm,
   RULES,
   spinLimit,
+  TECH_BRANCHES,
   UNIT_TYPES,
   UNITS,
 } from "./data.ts";
+import { claimLimit, hasTech, missionDone } from "./missions.ts";
 import type {
   Action,
   BuildingId,
   CardId,
   CardTarget,
+  Player,
   PlayerId,
   PublicState,
   Sector,
   Units,
+  UnitType,
 } from "./types.ts";
 
 /** Quién tiene que decidir ahora: el defensor durante su parte de una batalla o el jugador activo. */
@@ -36,7 +49,14 @@ const covers = (have: Units, want: Units) => UNIT_TYPES.every((type) => have[typ
 
 export function recruitCost(sector: Sector, units: Units): number {
   const discount = sector.building === "portal" && sector.level > 1 ? RULES.portalDiscount : 0;
-  return costOf(units) - discount * (units.hound + units.colossus);
+  return costOf(units) - discount * (countUnits(units) - units.imp);
+}
+
+/** Cuántas tropas de un tipo puede invocar todavía, sin mirar almas ni sitio. */
+export function recruitLimit(state: PublicState, player: Player, type: UnitType): number {
+  if (!hasTech(player, UNITS[type].tech)) return 0;
+  if (type !== "champion") return RULES.stackLimit;
+  return state.sectors.some((s) => s.owner === player.id && s.units.champion > 0) ? 0 : 1;
 }
 
 const canRecruitAt = (sector: Sector, player: PlayerId) =>
@@ -61,13 +81,13 @@ function entryProblem(state: PublicState, target: Sector, units: Units): string 
 /** Si estas tropas llegan de un sector a otro en una sola marcha. */
 export function canReach(state: PublicState, from: Sector, to: Sector, units: Units): boolean {
   if (areAdjacent(state, from, to)) return true;
-  return (
-    units.imp === 0 &&
-    units.colossus === 0 &&
-    from.id !== to.id &&
-    neighbors(state, from).some(
-      (middle) => middle.owner === state.active && areAdjacent(state, middle, to),
-    )
+  if (from.id === to.id) return false;
+  if (state.players[state.active].faction === "leviatan" && onlyHas(units, "champion"))
+    return from.ring === to.ring;
+  if (!onlyHas(units, "hound", "wraith")) return false;
+  const anywhere = onlyHas(units, "wraith");
+  return neighbors(state, from).some(
+    (middle) => (anywhere || middle.owner === state.active) && areAdjacent(state, middle, to),
   );
 }
 
@@ -151,6 +171,28 @@ function targetProblem(state: PublicState, card: CardId, target: CardTarget = {}
   return null;
 }
 
+/** Las acciones que gasta algo: 1, o 0 si no gasta. Completar una rama deja gratis lo suyo. */
+export function actionCost(state: PublicState, action: Action): 0 | 1 {
+  const { tech } = state.players[state.active];
+  switch (action.type) {
+    case "march":
+      return tech.war > 2 && !state.marched ? 0 : 1;
+    case "build":
+    case "improve":
+      return tech.industry > 2 ? 0 : 1;
+    case "card":
+      return isCataclysm(action.card) && tech.abyss < 3 ? 1 : 0;
+    case "recruit":
+    case "train":
+    case "research":
+    case "swap":
+    case "offering":
+      return 1;
+    default:
+      return 0;
+  }
+}
+
 /** Por qué no se puede hacer la acción, o `null` si es legal. */
 export function whyNot(state: PublicState, action: Action): string | null {
   if (state.winner !== null) return "La partida ha terminado.";
@@ -164,7 +206,8 @@ export function whyNot(state: PublicState, action: Action): string | null {
     return player.souls >= CARDS[action.card].cost ? null : "Te faltan almas.";
   }
 
-  const needsAction = () => (state.actionsLeft > 0 ? null : "No te quedan acciones.");
+  const needsAction = () =>
+    state.actionsLeft >= actionCost(state, action) ? null : "No te quedan acciones.";
 
   switch (action.type) {
     case "march": {
@@ -182,6 +225,11 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (!sector || !canRecruitAt(sector, player.id))
         return "Solo invocas en tu ciudadela o en un Portal tuyo.";
       if (!isArmy(action.units)) return "Elige qué tropas invocas.";
+      for (const type of UNIT_TYPES)
+        if (action.units[type] > recruitLimit(state, player, type))
+          return hasTech(player, UNITS[type].tech)
+            ? "Solo puedes tener una unidad propia en el tablero."
+            : "Te falta la tecnología de esa tropa.";
       if (countUnits(addUnits(sector.units, action.units)) > RULES.stackLimit)
         return `En un sector caben ${RULES.stackLimit} tropas.`;
       if (recruitCost(sector, action.units) > player.souls) return "Te faltan almas.";
@@ -194,13 +242,35 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (sector.terrain === "citadel") return "En la ciudadela no se construye.";
       if (sector.building) return "Ya hay un edificio.";
       if (!buildingFits(sector, action.building)) return "Ese edificio no va en este terreno.";
+      if (!hasTech(player, BUILDINGS[action.building].tech))
+        return "Te falta la tecnología de ese edificio.";
       if (BUILDINGS[action.building].cost > player.brimstone) return "Te falta azufre.";
       return needsAction();
     }
-    case "train":
+    case "train": {
       if (!Object.hasOwn(UNITS, action.unit)) return "Esa tropa no existe.";
+      const { training } = UNITS[action.unit];
+      if (training === null) return "Esa tropa no se mejora.";
       if (player.elite.includes(action.unit)) return "Esa tropa ya es de nivel II.";
-      if (UNITS[action.unit].training > player.brimstone) return "Te falta azufre.";
+      if (training > player.brimstone) return "Te falta azufre.";
+      return needsAction();
+    }
+    case "research": {
+      if (!TECH_BRANCHES.includes(action.branch)) return "Esa rama no existe.";
+      const cost = RULES.techCost[player.tech[action.branch]];
+      if (cost === undefined) return "Ya has completado esa rama.";
+      if (cost > player.brimstone) return "Te falta azufre.";
+      return needsAction();
+    }
+    case "claim":
+      if (!state.missions.includes(action.mission) && !player.missions.includes(action.mission))
+        return "No tienes esa misión.";
+      if (!missionDone(state, player.id, action.mission)) return "Todavía no la has cumplido.";
+      return state.claims < claimLimit(state, player.id)
+        ? null
+        : "Ya no puedes cumplir más misiones este turno.";
+    case "swap":
+      if (!player.missions.includes(action.mission)) return "No tienes esa misión secreta.";
       return needsAction();
     case "improve": {
       const sector = state.sectors[action.sector];
@@ -217,11 +287,7 @@ export function whyNot(state: PublicState, action: Action): string | null {
       const spec = CARDS[card];
       if (player[spec.resource] < spec.cost)
         return spec.resource === "souls" ? "Te faltan almas." : "Te falta azufre.";
-      if (!isTurnCard(card)) {
-        const problem = needsAction();
-        if (problem) return problem;
-      }
-      return targetProblem(state, card, action.target);
+      return needsAction() ?? targetProblem(state, card, action.target);
     }
     case "offering":
       return needsAction();
@@ -297,17 +363,28 @@ export function legalActions(state: PublicState): Action[] {
   for (const ring of SPIN_RINGS)
     for (const spin of SPINS) options.push({ type: "twist", ring, spin });
 
-  if (state.actionsLeft > 0) {
+  for (const mission of [...state.missions, ...player.missions])
+    if (mission) options.push({ type: "claim", mission });
+
+  if (state.actionsLeft > 0 || TECH_BRANCHES.some((branch) => player.tech[branch] > 2)) {
     options.push({ type: "offering" });
+    for (const mission of player.missions) if (mission) options.push({ type: "swap", mission });
+    for (const branch of TECH_BRANCHES) options.push({ type: "research", branch });
     for (const unit of UNIT_TYPES) options.push({ type: "train", unit });
     for (const sector of state.sectors) {
       if (sector.owner !== player.id) continue;
       options.push({ type: "improve", sector: sector.id });
       for (const building of BUILDING_IDS)
         options.push({ type: "build", sector: sector.id, building });
-      if (canRecruitAt(sector, player.id)) {
+      if (canRecruitAt(sector, player.id) && state.actionsLeft > 0) {
         const room = RULES.stackLimit - countUnits(sector.units);
-        for (const units of subsetsOf({ imp: room, hound: room, colossus: room }, room))
+        const most = noUnits();
+        for (const type of UNIT_TYPES) {
+          const price = recruitCost(sector, { ...noUnits(), [type]: 1 });
+          const affordable = Math.floor(player.souls / price);
+          most[type] = Math.min(room, affordable, recruitLimit(state, player, type));
+        }
+        for (const units of subsetsOf(most, room))
           options.push({ type: "recruit", sector: sector.id, units });
       }
       if (countUnits(sector.units) > 0) {

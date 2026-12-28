@@ -16,8 +16,7 @@ export type Intent =
   | { type: "none" }
   | { type: "attack"; action: Action & { type: "march" } }
   | { type: "spin"; card: CardId | null; ring: 1 | 2 | 3; steps: number }
-  | { type: "pick"; card: CardId; first: number | null }
-  | { type: "train" };
+  | { type: "pick"; card: CardId; first: number | null };
 
 export interface Clash {
   attack: number;

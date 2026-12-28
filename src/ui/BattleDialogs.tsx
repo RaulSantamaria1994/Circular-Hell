@@ -114,7 +114,9 @@ function Side({
           {silenced && ", anulada"}
         </p>
       )}
-      <p>{countUnits(side.losses) > 0 ? `Muere: ${unitsText(side.losses)}` : "Sin bajas"}</p>
+      <p>
+        {countUnits(side.losses) > 0 ? `Muere: ${unitsText(side.losses, faction)}` : "Sin bajas"}
+      </p>
     </section>
   );
 }
@@ -128,7 +130,7 @@ export function BattleReport({
   battle: Extract<GameEvent, { type: "battle" }>;
   onClose: () => void;
 }) {
-  const { attack, defense, attackerWins, retreat } = battle;
+  const { attack, defense, attackerWins, retreat, spoils } = battle;
   const winner = attackerWins ? attack : defense;
   return (
     <Dialog
@@ -141,11 +143,9 @@ export function BattleReport({
         <Side view={view} side={defense} stance="Defiende" silenced={attack.card === "silence"} />
       </div>
       <p>
-        {attack.total === defense.total
-          ? "Empate: gana quien defiende. "
-          : attackerWins && defense.player !== null
-            ? `${playerName(view, attack.player)} gana ${battle.dominion} Dominio. `
-            : ""}
+        {attack.total === defense.total && "Empate: gana quien defiende. "}
+        {spoils > 0 &&
+          `${playerName(view, winner.player)} se lleva ${resourceText("souls", spoils)}. `}
         {retreat !== null && `${playerName(view, defense.player)} se retira a un sector vecino.`}
       </p>
       {/* biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo. */}

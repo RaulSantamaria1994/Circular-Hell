@@ -12,6 +12,7 @@ import {
   type GameEvent,
   type PlayerId,
   ranking,
+  UNIT_TYPES,
   viewFor,
 } from "../src/engine/index.ts";
 
@@ -48,10 +49,18 @@ function playGame(seed: number, factions: FactionId[]): Summary {
   let steps = 0;
 
   const read = (event: GameEvent) => {
-    if (event.type === "harvest")
-      bump(totals, "source:Trono, Pandemónium y Altares", event.dominion);
+    if (event.type === "harvest") bump(totals, "source:Trono", event.dominion);
+    if (event.type === "claim") {
+      seconds += SECONDS.quick;
+      bump(totals, `source:misiones ${event.secret ? "secretas" : "públicas"}`, event.dominion);
+      bump(totals, `mission:${event.mission}`);
+    }
     if (event.type === "turn") seconds += SECONDS.turn;
-    if (["march", "recruit", "build", "train", "offering", "card"].includes(event.type))
+    if (
+      ["march", "recruit", "build", "train", "research", "swap", "offering", "card"].includes(
+        event.type,
+      )
+    )
       seconds += SECONDS.action;
     if (event.type === "burn") seconds += SECONDS.quick;
     if (event.type === "card") bump(totals, `card:${event.card}`);
@@ -60,10 +69,6 @@ function playGame(seed: number, factions: FactionId[]): Summary {
       bump(totals, "battles");
       if (event.attackerWins) {
         bump(totals, "battlesWon");
-        if (event.defense.player !== null) {
-          bump(totals, "source:batallas");
-          bump(totals, "source:Coliseo", event.dominion - 1);
-        }
       }
       if (event.defense.player !== null) bump(totals, "battlesBetweenPlayers");
       for (const side of [event.attack, event.defense])
@@ -71,8 +76,14 @@ function playGame(seed: number, factions: FactionId[]): Summary {
     }
     if (event.type === "rotate" && event.cause === "passive") bump(totals, "count:giro pasivo");
     if ("player" in event && event.player !== null) {
-      const key = event.type === "build" ? `build ${event.building} ${event.level}` : event.type;
-      bump(perPlayer[event.player], key);
+      const { player } = event;
+      if (event.type === "build") bump(perPlayer[player], `build ${event.building} ${event.level}`);
+      else if (event.type === "research")
+        bump(perPlayer[player], `research ${event.branch} ${event.level}`);
+      else bump(perPlayer[player], event.type);
+      if (event.type === "recruit")
+        for (const type of UNIT_TYPES)
+          if (event.units[type] > 0) bump(perPlayer[player], `unit ${type}`, event.units[type]);
     }
   };
 
@@ -151,6 +162,11 @@ function report(results: Summary[], seed: number): void {
     console.log(
       `  ${key}: ${(get(`count:${key}`) / games / 4).toFixed(2)} / ${(get(`winner:${key}`) / games).toFixed(2)}`,
     );
+  const missions = group("mission:").sort((a, b) => get(`mission:${b}`) - get(`mission:${a}`));
+  console.log("\nMisiones cumplidas por partida:");
+  console.log(
+    `  ${missions.map((id) => `${id} ${(get(`mission:${id}`) / games).toFixed(2)}`).join(", ")}`,
+  );
   const cards = group("card:").sort((a, b) => get(`card:${b}`) - get(`card:${a}`));
   console.log("\nCartas jugadas por partida:");
   console.log(

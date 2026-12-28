@@ -1,8 +1,11 @@
 import { countUnits, damageOf, noUnits } from "./board.ts";
-import { EFFECTS, FACTIONS, RULES } from "./data.ts";
+import { CHAMPIONS, EFFECTS, FACTIONS, RULES } from "./data.ts";
 import type { BattleCardId, BuildingId, PlayerId, PublicState, Sector, Units } from "./types.ts";
 
 export type Side = "attack" | "defense";
+
+export const buildingsOf = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
+  state.sectors.filter((s) => s.owner === player && s.building !== null);
 
 /** Suma de niveles de los edificios de un tipo que posee un jugador. */
 export const levelsOf = (
@@ -10,10 +13,7 @@ export const levelsOf = (
   player: PlayerId,
   building: BuildingId,
 ) =>
-  state.sectors.reduce(
-    (sum, s) => sum + (s.owner === player && s.building === building ? s.level : 0),
-    0,
-  );
+  buildingsOf(state, player).reduce((sum, s) => sum + (s.building === building ? s.level : 0), 0);
 
 /** Daño fijo de un bando: tropas, mejoras, facción, edificios y guardián. Sin dado ni carta. */
 export function baseStrength(
@@ -30,7 +30,8 @@ export function baseStrength(
   if (elite.includes("hound") && units.hound > 0) total += EFFECTS.elite;
   if (elite.includes("colossus")) total += units.colossus * EFFECTS.elite;
   if (countUnits(units) > 0) total += levelsOf(state, player, "forge");
-  if (side === "attack" && faction === "baal") total += FACTIONS.baal.attack;
+  if (side === "attack" && faction === "baal")
+    total += FACTIONS.baal.attack + units.champion * CHAMPIONS.baalAttack;
   if (side === "defense" && sector.building === "bastion")
     total += RULES.bastionDefense[sector.level];
   return total;

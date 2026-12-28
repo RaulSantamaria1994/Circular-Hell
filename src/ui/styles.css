@@ -439,12 +439,108 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   white-space: nowrap;
 }
 
-/* Mano */
-.hand h2 {
-  margin-bottom: 8px;
+/* Misiones y tecnología */
+.ready {
+  display: grid;
+  gap: 6px;
 }
-.hand h2 small {
-  font: 400 15px var(--text);
+.ready button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--sulphur);
+  color: var(--deep);
+  text-align: start;
+}
+.ready button:hover {
+  background: #ffe680;
+}
+.ready strong {
+  font: 700 24px / 1 var(--title);
+  white-space: nowrap;
+}
+.missions ul {
+  display: grid;
+  gap: 6px;
+}
+.missions li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: var(--raised);
+}
+.missions li strong {
+  color: var(--sulphur);
+  font: 700 26px / 1 var(--title);
+  white-space: nowrap;
+}
+.missions li output {
+  font: 700 22px / 1 var(--title);
+}
+.missions li.done output {
+  color: var(--sulphur);
+}
+.missions li button {
+  grid-column: 2 / -1;
+  justify-self: end;
+  background: var(--deep);
+}
+:is(.missions, .branch) small {
+  display: block;
+  color: var(--bone-dim);
+}
+.branch {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 4px;
+  background: var(--raised);
+}
+.branch ol {
+  display: grid;
+  gap: 8px;
+}
+.branch li {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 10px;
+}
+.branch li i {
+  align-self: start;
+  border: 2px solid var(--bone-dim);
+  border-radius: 4px;
+  color: var(--bone-dim);
+  font: 700 18px / 26px var(--title);
+  text-align: center;
+}
+.branch li.done i {
+  border-color: var(--sulphur);
+  background: var(--sulphur);
+  color: var(--deep);
+}
+.branch li.next i {
+  border-color: var(--bone);
+  color: var(--bone);
+}
+.branch button {
+  background: var(--deep);
+}
+.choices em {
+  color: var(--sulphur);
+  font-style: normal;
+}
+
+/* Mano */
+.hand,
+.missions,
+.research {
+  display: grid;
+  gap: 8px;
+}
+:is(.hand, .missions, .research) > p {
   color: var(--bone-dim);
 }
 .hand ul {
@@ -799,7 +895,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     gap: 2px 14px;
     font-size: 16px;
   }
-  .rivals .elite {
+  .rivals .known {
     flex-basis: 100%;
     font-size: 15px;
     line-height: 1.25;
@@ -819,7 +915,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     height: 100dvh;
     padding: 0 16px 16px;
     overflow-y: auto;
-    grid-template-rows: auto auto auto 1fr;
+    align-content: start;
   }
   .purse {
     margin-inline: -16px;

@@ -1,7 +1,14 @@
-import { CARDS, type CardId, type GameView, isBattleCard, RULES } from "../engine/index.ts";
+import {
+  burnGain,
+  CARDS,
+  type CardId,
+  type GameView,
+  isBattleCard,
+  RULES,
+} from "../engine/index.ts";
 import { Icon } from "./icons.tsx";
 import { cardProblem } from "./plan.ts";
-import { CARD_TEXT, KIND_TEXT } from "./text.ts";
+import { CARD_TEXT, KIND_TEXT, resourceText } from "./text.ts";
 
 export function Hand({
   view,
@@ -15,12 +22,13 @@ export function Hand({
   onBurn: (card: CardId, gain: "souls" | "brimstone") => void;
 }) {
   const hand = view.players[view.viewer].hand.filter((card): card is CardId => card !== null);
+  const gain = burnGain(view.players[view.viewer].faction);
   return (
     <section className="hand" aria-label="Tu mano">
-      <h2>
-        Tu mano <small>{`${hand.length} de ${RULES.handLimit} cartas`}</small>
-      </h2>
-      {hand.length === 0 && <p>No tienes cartas. Robas una en cada cosecha.</p>}
+      <p>
+        Tienes {hand.length} de {RULES.handLimit} cartas.
+      </p>
+      {hand.length === 0 && <p>Robas una en cada cosecha.</p>}
       <ul>
         {hand.map((card, i) => {
           const { kind, cost, resource } = CARDS[card];
@@ -48,19 +56,19 @@ export function Hand({
                   </button>
                   <button
                     type="button"
-                    aria-label={`Quemar ${CARD_TEXT[card].name} por ${RULES.burnGain} alma`}
-                    title="Quemar por 1 alma"
+                    aria-label={`Quemar ${CARD_TEXT[card].name} por ${resourceText("souls", gain)}`}
+                    title={`Quemar por ${resourceText("souls", gain)}`}
                     onClick={() => onBurn(card, "souls")}
                   >
-                    +{RULES.burnGain} <Icon name="souls" size={16} />
+                    +{gain} <Icon name="souls" size={16} />
                   </button>
                   <button
                     type="button"
-                    aria-label={`Quemar ${CARD_TEXT[card].name} por ${RULES.burnGain} azufre`}
-                    title="Quemar por 1 azufre"
+                    aria-label={`Quemar ${CARD_TEXT[card].name} por ${resourceText("brimstone", gain)}`}
+                    title={`Quemar por ${resourceText("brimstone", gain)}`}
                     onClick={() => onBurn(card, "brimstone")}
                   >
-                    +{RULES.burnGain} <Icon name="brimstone" size={16} />
+                    +{gain} <Icon name="brimstone" size={16} />
                   </button>
                 </footer>
               )}
