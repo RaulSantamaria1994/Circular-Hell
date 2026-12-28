@@ -70,7 +70,10 @@ function playGame(seed: number, factions: FactionId[]): Summary {
       if (event.attackerWins) {
         bump(totals, "battlesWon");
       }
-      if (event.defense.player !== null) bump(totals, "battlesBetweenPlayers");
+      if (event.defense.player !== null) {
+        bump(totals, "battlesBetweenPlayers");
+        if (!event.attackerWins) bump(totals, "stands");
+      }
       for (const side of [event.attack, event.defense])
         if (side.card) bump(totals, `card:${side.card}`);
     }
@@ -155,7 +158,7 @@ function report(results: Summary[], seed: number): void {
   for (const key of group("source:"))
     console.log(`  ${key}: ${percent(get(`source:${key}`), dominion)}`);
   console.log(
-    `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}.`,
+    `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}; el demonio atacado resiste: ${percent(get("stands"), get("battlesBetweenPlayers"))}.`,
   );
   console.log("\nPor jugador y partida (media / ganador):");
   for (const key of group("count:").sort())
