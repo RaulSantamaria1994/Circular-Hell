@@ -1,8 +1,16 @@
 import type { GameState, GameView, PlayerId } from "./types.ts";
 
-/** Lo que ve un jugador: sin manos rivales, mazo, semilla ni contenido de sectores ocultos. */
+/** Lo que ve un jugador: sin manos ni misiones rivales, mazos, semilla ni contenido de sectores ocultos. */
 export function viewFor(state: GameState, viewer: PlayerId): GameView {
-  const { rng: _rng, deck, wheelBag: _bag, nextEvent: _next, ...visible } = state;
+  const {
+    rng: _rng,
+    deck,
+    wheelBag: _bag,
+    missionDeck: _missions,
+    missionDiscard: _used,
+    nextEvent: _next,
+    ...visible
+  } = state;
   return {
     ...structuredClone(visible),
     viewer,
@@ -10,6 +18,8 @@ export function viewFor(state: GameState, viewer: PlayerId): GameView {
     players: state.players.map((player) => ({
       ...player,
       elite: [...player.elite],
+      tech: { ...player.tech },
+      missions: player.id === viewer ? [...player.missions] : player.missions.map(() => null),
       hand: player.id === viewer ? [...player.hand] : player.hand.map(() => null),
     })),
     sectors: state.sectors.map((sector) => ({

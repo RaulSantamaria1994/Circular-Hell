@@ -16,6 +16,10 @@ const PATHS = {
     "M3.500 2.500 8 6.200h4.200L15 3.500l.8 4 6.200 4.700-.8 3.600-6 .8-1.800-1-.7 2.300 2.600 1.200-2.300 2.900H4.500L2.500 14zM13 9.300l-1 2.200 3-.4z",
   colossus:
     "M6.500 1.500C4 1.500 2.600 3 2.800 5c1.300-.8 2.700-.3 3.700 1.300L3 9l-1.500 8.500H5l1-3.500v8.500h4.700v-6h2.600v6H18V14l1 3.500h3.500L21 9l-3.500-2.700c1-1.600 2.400-2.100 3.700-1.300.2-2-1.200-3.500-3.700-3.500L15.500 4h-7zM9 6.500l2.500 1.600-2.100.7zM15 6.500l-2.500 1.600 2.100.7z",
+  wraith:
+    "M12 1.500C7 1.500 4 5.500 4 11v11l2.700-2.500L9.300 22l2.700-2.500 2.700 2.500 2.600-2.500L20 22V11c0-5.500-3-9.500-8-9.500zM9 8.500a1.600 2.200 0 1 0 0 4.400 1.600 2.200 0 1 0 0-4.400zM15 8.500a1.600 2.200 0 1 0 0 4.400 1.600 2.200 0 1 0 0-4.400z",
+  reaver:
+    "M10.500 1.500h3V22.500h-3zM15 3c3.800.3 6.500 2.300 7.500 5.700-1 3.400-3.700 5.600-7.500 6zM9 3C5.200 3.300 2.500 5.300 1.500 8.700c1 3.400 3.700 5.600 7.500 6z",
   mine: "M2.500 10C7 2.800 17 2.800 21.500 10 18.700 8.300 16 7.500 13.500 7.300V22h-3V7.300C8 7.500 5.300 8.300 2.500 10z",
   bastion: "M4 2.500h3.500V5H10V2.500h4V5h2.500V2.500H20V9l-2 2v11h-4v-5a2 2 0 0 0-4 0v5H6V11L4 9z",
   portal:
@@ -47,7 +51,11 @@ const PATHS = {
 } as const;
 
 export type IconName = keyof typeof PATHS;
-type Drawable = IconName | BuildingId | FactionId | UnitType | Terrain;
+type Drawable = IconName | BuildingId | FactionId | Terrain;
+
+/** La unidad propia lleva el emblema de su demonio. */
+export const unitIcon = (type: UnitType, faction: FactionId): IconName =>
+  type === "champion" ? faction : type;
 
 export const iconPath = (name: Drawable) => PATHS[name];
 

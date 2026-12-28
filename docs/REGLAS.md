@@ -4,19 +4,71 @@ Cuatro grandes demonios se disputan un infierno de anillos que giran. Cada uno e
 
 ## Cómo se gana
 
-La partida acaba al cerrar la ronda en la que algún demonio llega a 16 de Dominio, o al cerrar la ronda 10. Gana quien tenga más Dominio. Los empates se deshacen por sectores, después por almas más azufre y, si sigue el empate, a favor de quien juega más tarde.
+La partida acaba al cerrar la ronda en la que algún demonio llega a 26 de Dominio, o al cerrar la ronda 15. Gana quien tenga más Dominio. Los empates se deshacen por sectores, después por almas más azufre y, si sigue el empate, a favor de quien juega más tarde.
 
-El Dominio se gana en el tablero:
+El Dominio sale de dos sitios:
 
 | De dónde | Cuánto |
 | --- | --- |
-| Ganar una batalla atacando a otro demonio | 1 |
+| Cumplir una misión | Lo que dice la misión, 2 o 3 |
 | Tener el Trono en tu cosecha | 2 |
-| Pandemónium, en tu cosecha | 1 por nivel |
-| Altar, en tu cosecha | 1 por nivel |
-| Coliseo, en tu primera victoria de cada turno al atacar a otro demonio | 1 por nivel |
 
-Las cartas no dan Dominio. Vencer a un guardián no da Dominio.
+Las batallas, los edificios y las cartas no dan Dominio por sí mismos.
+
+## Misiones
+
+Hay siempre 3 misiones públicas a la vista. Son de quien las cumpla antes, y otra ocupa su sitio en el momento.
+
+Cada demonio empieza además con 2 misiones secretas que solo ve él. En tu cosecha robas hasta volver a tenerlas.
+
+- Cumplir una misión no gasta acción. Lo haces en tu turno, y puedes cumplir 1 por turno.
+- Si nadie cumple una pública en toda la ronda, la más antigua se va y llega otra.
+- Puedes gastar una acción en cambiar una misión secreta por otra.
+- Cuando se acaban las misiones, se barajan las ya usadas.
+
+### Misiones de estado
+
+Miran cómo estás cuando las cumples.
+
+| Misión | Qué pide | Dominio |
+| --- | --- | --- |
+| Imperio | Domina 8 sectores. | 3 |
+| Cinturón | Domina 4 sectores del anillo medio. | 3 |
+| Cerco | Domina 2 sectores del anillo interior. | 3 |
+| Columna infernal | Domina tres sectores en línea, uno de cada anillo. | 3 |
+| Corte | Ten 3 tropas en el Trono. | 3 |
+| Sed de almas | Domina 3 pozos de almas. | 2 |
+| Fiebre amarilla | Domina 3 filones de azufre. | 2 |
+| Reliquias | Domina unas ruinas, un osario y un cráter. | 3 |
+| Arquitecto | Ten 3 edificios. | 2 |
+| Maravillas | Ten 2 edificios especiales distintos. | 3 |
+| Obra maestra | Ten 2 edificios de nivel II. | 3 |
+| Hueste | Reúne 5 tropas en un sector que no sea tu ciudadela. | 2 |
+| Legión | Ten 12 tropas en el tablero. | 2 |
+| Gigantes | Ten 3 Colosos en el tablero. | 3 |
+| Guardia negra | Ten 2 tropas en el tablero entre Espectros, Verdugos y tu unidad propia. | 3 |
+| Veteranos | Mejora a nivel II 2 tipos de tropa. | 2 |
+| Saber prohibido | Investiga 5 tecnologías. | 3 |
+| Maestría | Completa una rama de tecnología. | 3 |
+| Tributo de almas | Paga 10 almas. | 2 |
+| Tributo de fuego | Paga 8 azufre. | 2 |
+
+Para la Hueste, la ciudadela no cuenta; para la Legión, sí. En los dos Tributos, lo que pagas se gasta.
+
+### Misiones de turno
+
+Cuentan lo que haces en el turno en que las cumples. Lo que lleves se pierde al acabarlo.
+
+| Misión | Qué pide | Dominio |
+| --- | --- | --- |
+| Conquistador | Gana 2 ataques a otros demonios en un turno. | 3 |
+| Al corazón | Gana un ataque a otro demonio en el anillo interior o en el Trono. | 2 |
+| Rebelión | Gana un ataque a un demonio con más Dominio que tú. | 2 |
+| Matanza | Mata 4 tropas rivales en un turno. | 3 |
+| Saqueo | Arrebata a otro demonio un sector con edificio. | 3 |
+| Avalancha | Conquista 3 sectores en un turno. | 2 |
+| Cazador | Vence a un guardián de fuerza 3 o más. | 2 |
+| Caos | Juega 2 cataclismos en un turno. | 2 |
 
 ## El tablero
 
@@ -54,7 +106,7 @@ Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 3 carta
 
 ## Tu turno
 
-1. **Cosecha.** Recibes lo que dan tus sectores y robas 1 carta.
+1. **Cosecha.** Recibes lo que dan tus sectores, robas 1 carta y repones tus misiones secretas.
 2. **Acciones.** Haces hasta 3, en el orden que quieras y repitiendo si quieres:
 
 | Acción | Qué haces |
@@ -63,6 +115,8 @@ Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 3 carta
 | Invocar | Pagas almas y pones las tropas que quieras en tu ciudadela o en un Portal tuyo. |
 | Construir | Pagas azufre y levantas un edificio en un sector tuyo. |
 | Mejorar | Pagas azufre y subes a nivel II un edificio tuyo o un tipo de tropa. |
+| Investigar | Pagas azufre y subes un nivel en una rama de tecnología. |
+| Cambiar una misión | Descartas una misión secreta y robas otra. |
 | Jugar un cataclismo | Pagas azufre y cambias el tablero con una carta. |
 | Ofrenda | Robas 2 cartas. |
 
@@ -105,30 +159,56 @@ Un guardián que pierde desaparece. Uno que gana conserva toda su fuerza.
 
 Cuando los cuatro han jugado, gira un paso el anillo que anuncia la rueda, y la rueda anuncia el giro siguiente. Siempre sabes qué anillo girará al acabar la ronda y hacia dónde.
 
-La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta que han salido todas.
+La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta que han salido todas, salvo que alguien juegue Rueda trucada.
 
 ## Demonios
 
 | Demonio | Pecado | Habilidad |
 | --- | --- | --- |
 | Baal | Ira | Suma +1 al atacar y saquea 1 alma en cada ataque que gana. |
-| Mammón | Avaricia | Cosecha 1 alma y 1 azufre más en cada turno. |
+| Mammón | Avaricia | Cosecha 1 azufre más en cada turno y gana 1 más al quemar cartas. |
 | Belcebú | Gula | Devora a sus caídos: gana 1 alma por cada tropa suya que muere. |
 | Leviatán | Envidia | Una vez por turno gira gratis un anillo un paso y gana 1 alma. |
 
 El saqueo de Baal también cuenta al vencer a un guardián.
 
+## Tecnologías
+
+Hay tres ramas de tres niveles. Investigar un nivel gasta una acción, y los niveles I, II y III cuestan 3, 5, 8 azufre. Cada rama se investiga en orden.
+
+| Rama | Nivel I | Nivel II | Nivel III | Al completarla |
+| --- | --- | --- | --- | --- |
+| Guerra | Coliseo | Verdugo | Unidad propia | Tu primera marcha de cada turno no gasta acción. |
+| Industria | Forja | Pandemónium | Unidad propia | Construir y mejorar edificios no gasta acción. |
+| Abismo | Altar | Espectro | Unidad propia | Los cataclismos no gastan acción. |
+
+La primera rama que completas te da acceso a tu unidad propia, sea cual sea. La tecnología hace falta para construir un edificio o invocar una tropa. Si conquistas un edificio, funciona aunque no la tengas.
+
 ## Tropas
 
-| Tropa | Daño | Coste | Nota |
-| --- | --- | --- | --- |
-| Diablillo | 1 | 1 alma | Barato. Es el primero en morir. |
-| Cerbero | 2 | 3 almas | Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente. |
-| Coloso | 4 | 6 almas | Mucho daño en poco sitio. |
+| Tropa | Daño | Coste | Tecnología | Nota |
+| --- | --- | --- | --- | --- |
+| Diablillo | 1 | 1 alma | Ninguna | Barato. Es el primero en morir. |
+| Cerbero | 2 | 3 almas | Ninguna | Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente. |
+| Espectro | 3 | 3 almas | Abismo II | Si marcha sin otras tropas, cruza cualquier sector y llega al siguiente. Con Cerberos, solo cruza los tuyos. |
+| Verdugo | 3 | 4 almas | Guerra II | Si su bando gana la batalla, mata 1 tropa más. |
+| Coloso | 4 | 6 almas | Ninguna | Mucho daño en poco sitio. |
+| Unidad propia | 5 | 7 almas | cualquier rama III | Cada demonio tiene la suya. Solo puedes tener una en el tablero. |
+
+### La unidad propia
+
+| Demonio | Unidad | Qué hace |
+| --- | --- | --- |
+| Baal | Moloch | Suma +2 más al atacar. |
+| Mammón | Becerro de oro | Da 3 almas en cada cosecha. |
+| Belcebú | Reina de las moscas | En cada cosecha cría 1 Diablillo en su sector, si cabe. |
+| Leviatán | Hidra | Si marcha sola, llega a cualquier sector de su anillo. |
+
+Si tu unidad propia muere, puedes volver a invocarla.
 
 ### Tropas de nivel II
 
-Mejorar un tipo de tropa gasta una acción. Vale para todas las que tienes y las que invoques después, y dura toda la partida.
+Solo se mejoran Diablillos, Cerberos y Colosos. Mejorar un tipo gasta una acción. Vale para todas las que tienes y las que invoques después, y dura toda la partida.
 
 | Tropa | Coste | Efecto |
 | --- | --- | --- |
@@ -146,22 +226,22 @@ Un edificio empieza en nivel I. Mejorarlo a nivel II gasta una acción y cuesta 
 | --- | --- | --- | --- | --- |
 | Mina | Pozo de almas o filón de azufre | 3 azufre | El sector da el doble. | El sector da el triple. |
 | Bastión | Cualquiera | 2 azufre | Suma +3 al defender y defiende aunque no haya tropas. | Suma +5 al defender. |
-| Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Los Cerberos y Colosos que invocas en él cuestan 1 alma menos. |
+| Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos, salvo los Diablillos. |
 
 El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.
 
 ### Edificios especiales
 
-Cada uno se levanta solo en su terreno. Quien conquista el sector se queda con él.
+Cada uno pide una tecnología y se levanta solo en su terreno. Quien conquista el sector se queda con él.
 
-| Edificio | Terreno | Coste | Nivel I | Nivel II |
-| --- | --- | --- | --- | --- |
-| Altar | Ruinas | 3 azufre | Da 1 Dominio en cada cosecha. | Da 2 Dominio en cada cosecha. |
-| Coliseo | Osario | 3 azufre | Tu primera victoria de cada turno al atacar a otro demonio da 1 Dominio más. | Esa victoria da 2 Dominio más. |
-| Forja | Cráter | 3 azufre | Todos tus ejércitos suman +1. | Todos tus ejércitos suman +2. |
-| Pandemónium | Trono | 4 azufre | El Trono da 1 Dominio más en cada cosecha. | El Trono da 2 Dominio más. |
+| Edificio | Terreno | Tecnología | Coste | Nivel I | Nivel II |
+| --- | --- | --- | --- | --- | --- |
+| Altar | Ruinas | Abismo I | 3 azufre | Tienes 1 misión secreta más, que robas en tu cosecha. | Tienes 2 misiones secretas más. |
+| Coliseo | Osario | Guerra I | 3 azufre | Ganas 3 almas cada vez que vences al atacar a otro demonio. | Ganas 6 almas. |
+| Forja | Cráter | Industria I | 3 azufre | Todos tus ejércitos suman +1. | Todos tus ejércitos suman +2. |
+| Pandemónium | Trono | Industria II | 4 azufre | Empiezas tu turno con 1 acción más. | Además, puedes cumplir 2 misiones por turno. |
 
-Si tienes varios Coliseos o varias Forjas, sus niveles se suman.
+Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 
 ## Cartas
 
@@ -204,7 +284,7 @@ Se juegan en tu turno y no gastan acción.
 
 ### Cataclismos
 
-Cambian el tablero y gastan una acción.
+Cambian el tablero y gastan una acción, salvo que hayas completado la rama del Abismo.
 
 | Carta | Coste | Copias | Efecto |
 | --- | --- | --- | --- |
@@ -213,8 +293,8 @@ Cambian el tablero y gastan una acción.
 | Seísmo | 2 azufre | 2 | Un edificio pierde un nivel. Si era de nivel I, cae. |
 | Falla | 2 azufre | 2 | Intercambia dos sectores del mismo anillo, salvo ciudadelas. |
 | Grieta | 2 azufre | 2 | Lleva un ejército tuyo entero a cualquier sector de su anillo. Si hay enemigos, ataca. |
-| Rueda trucada | 1 azufre | 2 | Eliges qué giro anuncia ahora la rueda. |
+| Rueda trucada | 1 azufre | 2 | Eliges qué giro anuncia ahora la rueda. Puede ser uno que ya haya salido. |
 | Torbellino | 2 azufre | 2 | Giran los tres anillos un paso: el interior y el exterior a derechas, y el medio a izquierdas. |
 | Erupción | 2 azufre | 2 | Un pozo o un filón tuyo produce 1 más toda la partida. |
-| Profanación | 2 azufre | 2 | Un sector tuyo sin edificio se convierte en ruinas. No vale en el Trono. |
-| Despertar | 1 azufre | 2 | Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza 3. |
+| Profanación | 2 azufre | 2 | Un sector tuyo sin edificio se convierte en ruinas. No vale en el Trono, en la ciudadela ni en otras ruinas. |
+| Despertar | 1 azufre | 2 | Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza 3. Tiene que estar descubierto y sin guardián, y no vale en el Trono ni en ciudadelas. |

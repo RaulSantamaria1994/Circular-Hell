@@ -1,7 +1,31 @@
-import { BUILDINGS, CARD_IDS, CARDS, RULES, UNIT_TYPES, UNITS } from "../engine/index.ts";
+import {
+  BUILDINGS,
+  CARD_IDS,
+  CARDS,
+  FACTION_IDS,
+  MISSION_IDS,
+  MISSIONS,
+  RULES,
+  TECH_BRANCHES,
+  UNIT_TYPES,
+  UNITS,
+} from "../engine/index.ts";
 import { Dialog } from "./Dialog.tsx";
 import { Icon } from "./icons.tsx";
-import { BUILDING_TEXT, CARD_TEXT, KIND_TEXT, resourceText, UNIT_TEXT } from "./text.ts";
+import {
+  BUILDING_TEXT,
+  CARD_TEXT,
+  CHAMPION_TEXT,
+  FACTION_TEXT,
+  KIND_TEXT,
+  LEVEL_TEXT,
+  MISSION_TEXT,
+  needText,
+  resourceText,
+  TECH_TEXT,
+  techUnlock,
+  UNIT_TEXT,
+} from "./text.ts";
 
 export function Rules({ onClose }: { onClose: () => void }) {
   return (
@@ -29,6 +53,12 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </li>
         <li>
           <b>Mejorar.</b> Pagas azufre y subes a nivel II un edificio tuyo o un tipo de tropa.
+        </li>
+        <li>
+          <b>Investigar.</b> Pagas azufre y subes un nivel en una rama de tecnología.
+        </li>
+        <li>
+          <b>Cambiar una misión secreta</b> por otra.
         </li>
         <li>
           <b>Jugar un cataclismo.</b> Son las cartas que cambian el tablero.
@@ -60,20 +90,72 @@ export function Rules({ onClose }: { onClose: () => void }) {
       </ul>
       <h3>De dónde sale el Dominio</h3>
       <ul>
-        <li>{RULES.battleDominion} por cada ataque que ganas a otro demonio.</li>
         <li>{RULES.throneDominion} en cada cosecha si tienes el Trono.</li>
-        <li>El Altar, el Coliseo y el Pandemónium dan más. Las cartas no dan Dominio.</li>
+        <li>
+          Las misiones. Hay {RULES.publicMissions} públicas, para quien llegue antes, y cada demonio
+          tiene {RULES.secretMissions} secretas. Cumplir una no gasta acción, y puedes cumplir{" "}
+          {RULES.claimsPerTurn[0]} por turno.
+        </li>
       </ul>
+      <p>
+        Las secretas se reponen en tu cosecha. Si en una ronda nadie cumple una pública, la más
+        antigua deja sitio a otra.
+      </p>
+      <ul className="plain">
+        {MISSION_IDS.map((id) => (
+          <li key={id}>
+            <span>
+              <b>{MISSION_TEXT[id].name}.</b> {MISSION_TEXT[id].goal} Da {MISSIONS[id].dominion}.
+            </span>
+          </li>
+        ))}
+      </ul>
+      <h3>Tecnología</h3>
+      <p>
+        Cada rama tiene tres niveles, que cuestan {RULES.techCost.join(", ")} azufre. Completar una
+        abre tu unidad propia.
+      </p>
+      {TECH_BRANCHES.map((branch) => (
+        <ul key={branch} className="plain">
+          {([1, 2, 3] as const).map((level) => {
+            const { name, detail } = techUnlock(branch, level, null);
+            return (
+              <li key={level}>
+                <span>
+                  <b>
+                    {TECH_TEXT[branch].name} {LEVEL_TEXT[level]}: {name}.
+                  </b>{" "}
+                  {detail}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ))}
       <h3>Tropas</h3>
       <p>Las tropas de nivel II llevan un aro claro.</p>
       <ul className="plain">
-        {UNIT_TYPES.map((type) => (
+        {UNIT_TYPES.filter((type) => type !== "champion").map((type) => (
           <li key={type}>
             <Icon name={type} size={24} />
             <span>
               <b>{UNIT_TEXT[type].name}.</b> Daño {UNITS[type].damage},{" "}
-              {resourceText("souls", UNITS[type].cost)}. {UNIT_TEXT[type].note} Nivel II,{" "}
-              {UNITS[type].training} azufre: {UNIT_TEXT[type].elite}
+              {resourceText("souls", UNITS[type].cost)}. {UNIT_TEXT[type].note}
+              {UNITS[type].tech && ` Necesita ${needText(UNITS[type].tech)}.`}
+              {UNIT_TEXT[type].elite &&
+                ` Nivel II, ${UNITS[type].training} azufre: ${UNIT_TEXT[type].elite}`}
+            </span>
+          </li>
+        ))}
+        {FACTION_IDS.map((id) => (
+          <li key={id}>
+            <Icon name={id} size={24} />
+            <span>
+              <b>
+                {CHAMPION_TEXT[id].name}, de {FACTION_TEXT[id].name}.
+              </b>{" "}
+              Daño {UNITS.champion.damage}, {resourceText("souls", UNITS.champion.cost)}.{" "}
+              {CHAMPION_TEXT[id].note} Solo puede haber una.
             </span>
           </li>
         ))}
@@ -89,6 +171,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
             <Icon name={id} size={24} />
             <span>
               <b>{BUILDING_TEXT[id].name}.</b> {BUILDINGS[id].cost} azufre.{" "}
+              {BUILDINGS[id].tech && `Necesita ${needText(BUILDINGS[id].tech)}. `}
               {BUILDINGS[id].terrains && `Solo en: ${BUILDING_TEXT[id].place.toLowerCase()}. `}
               {BUILDING_TEXT[id].effects[0]} Nivel II: {BUILDING_TEXT[id].effects[1]}
             </span>

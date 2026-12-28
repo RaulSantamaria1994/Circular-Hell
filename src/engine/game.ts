@@ -17,17 +17,23 @@ import {
 } from "./combat.ts";
 import {
   BUILDINGS,
+  burnGain,
   CARD_IDS,
   CARDS,
+  CHAMPIONS,
   EFFECTS,
   FACTION_IDS,
   FACTIONS,
   isBattleCard,
+  MISSION_IDS,
+  MISSIONS,
+  REAVER_KILLS,
   RULES,
   TILES,
   UNITS,
 } from "./data.ts";
-import { recruitCost, richestHand, whyNot } from "./legal.ts";
+import { actionCost, recruitCost, richestHand, whyNot } from "./legal.ts";
+import { secretLimit } from "./missions.ts";
 import { nextRandom, rollDie, shuffle } from "./rng.ts";
 import type {
   Action,
@@ -37,7 +43,9 @@ import type {
   CardId,
   CardTarget,
   FactionId,
+  Feats,
   GameState,
+  MissionId,
   NewEvent,
   Player,
   PlayerId,
@@ -49,8 +57,19 @@ import type {
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 const EVENT_MEMORY = 80;
+
+const noFeats = (): Feats => ({
+  wins: 0,
+  centerWins: 0,
+  upsets: 0,
+  kills: 0,
+  raids: 0,
+  captures: 0,
+  guardians: 0,
+  cataclysms: 0,
+});
 
 export interface GameConfig {
   seed: number;
@@ -68,7 +87,11 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     active: 0,
     actionsLeft: 0,
     passiveUsed: false,
-    arenaUsed: false,
+    marched: false,
+    feats: noFeats(),
+    claims: 0,
+    missions: [],
+    publicClaimed: false,
     players: factions.map((faction, seat) => ({
       id: seat as PlayerId,
       faction,
@@ -77,6 +100,8 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
       dominion: 0,
       hand: [],
       elite: [],
+      tech: { war: 0, industry: 0, abyss: 0 },
+      missions: [],
     })),
     sectors: createSectors(rng),
     rotation: [0, 0, 0, 0],
@@ -87,6 +112,8 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
       CARD_IDS.flatMap((id) => Array<CardId>(CARDS[id].copies).fill(id)),
     ),
     discard: [],
+    missionDeck: shuffle(rng, MISSION_IDS),
+    missionDiscard: [],
     battle: null,
     events: [],
     nextEvent: 1,
@@ -95,6 +122,8 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
   state.rng = rng.rng;
   state.wheel = drawWheel(state);
   for (const player of state.players) draw(state, player, RULES.startingHand);
+  for (const player of state.players) drawSecrets(state, player);
+  drawMissions(state, state.missions, RULES.publicMissions);
   startTurn(state);
   return state;
 }
@@ -132,7 +161,7 @@ function createSectors(rng: { rng: number }): Sector[] {
         revealed: true,
         home: seat,
         owner: seat,
-        units: { imp: 2, hound: 1, colossus: 0 },
+        units: { ...noUnits(), imp: 2, hound: 1 },
       });
     else add(3, i, { ...outer[(i - 1) / 2] });
   }
@@ -150,14 +179,14 @@ export function applyAction(state: GameState, action: Action): Result {
 
 function perform(state: GameState, action: Action): void {
   const player = state.players[state.active];
+  state.actionsLeft -= actionCost(state, action);
   switch (action.type) {
     case "march":
-      state.actionsLeft--;
+      state.marched = true;
       enter(state, action.from, action.to, action.units);
       return;
     case "recruit": {
       const sector = state.sectors[action.sector];
-      state.actionsLeft--;
       player.souls -= recruitCost(sector, action.units);
       sector.units = addUnits(sector.units, action.units);
       emit(state, {
@@ -177,16 +206,29 @@ function perform(state: GameState, action: Action): void {
       return;
     }
     case "train":
-      state.actionsLeft--;
-      player.brimstone -= UNITS[action.unit].training;
+      player.brimstone -= UNITS[action.unit].training ?? 0;
       player.elite.push(action.unit);
       emit(state, { type: "train", player: player.id, unit: action.unit });
+      return;
+    case "research": {
+      player.brimstone -= RULES.techCost[player.tech[action.branch]];
+      const level = ++player.tech[action.branch];
+      emit(state, { type: "research", player: player.id, branch: action.branch, level });
+      return;
+    }
+    case "claim":
+      claim(state, player, action.mission);
+      return;
+    case "swap":
+      // Roba antes de descartar, para que no pueda volver la misma.
+      drawMissions(state, player.missions, player.missions.length + 1);
+      dropSecret(state, player, action.mission);
+      emit(state, { type: "swap", player: player.id });
       return;
     case "card":
       playCard(state, player, action.card, action.target ?? {});
       return;
     case "offering":
-      state.actionsLeft--;
       emit(state, {
         type: "offering",
         player: player.id,
@@ -195,7 +237,7 @@ function perform(state: GameState, action: Action): void {
       return;
     case "burn":
       discardCard(state, player, action.card);
-      player[action.gain] += RULES.burnGain;
+      player[action.gain] += burnGain(player.faction);
       emit(state, { type: "burn", player: player.id, card: action.card, gain: action.gain });
       return;
     case "twist":
@@ -213,7 +255,6 @@ function perform(state: GameState, action: Action): void {
 
 /** Levanta un edificio o le sube un nivel: cuesta lo mismo. */
 function raise(state: GameState, player: Player, sector: Sector, building: BuildingId): void {
-  state.actionsLeft--;
   player.brimstone -= BUILDINGS[building].cost;
   sector.building = building;
   sector.level++;
@@ -255,6 +296,50 @@ function discardCard(state: GameState, player: Player, card: CardId): void {
   state.discard.push(card);
 }
 
+// --- Misiones ---
+
+/** Añade misiones hasta tener `count`. Si se acaban, se barajan las ya usadas. */
+function drawMissions(state: GameState, to: (MissionId | null)[], count: number): void {
+  while (to.length < count) {
+    if (state.missionDeck.length === 0) {
+      state.missionDeck = shuffle(state, state.missionDiscard);
+      state.missionDiscard = [];
+    }
+    const mission = state.missionDeck.pop();
+    if (!mission) return;
+    to.push(mission);
+  }
+}
+
+const drawSecrets = (state: GameState, player: Player) =>
+  drawMissions(state, player.missions, secretLimit(state, player.id));
+
+function dropSecret(state: GameState, player: Player, mission: MissionId): void {
+  player.missions.splice(player.missions.indexOf(mission), 1);
+  state.missionDiscard.push(mission);
+}
+
+function claim(state: GameState, player: Player, mission: MissionId): void {
+  const { dominion, target, pays } = MISSIONS[mission];
+  const secret = player.missions.includes(mission);
+  if (pays) player[pays] -= target;
+  player.dominion += dominion;
+  state.claims++;
+  if (secret) dropSecret(state, player, mission);
+  else {
+    state.publicClaimed = true;
+    replacePublic(state, mission);
+  }
+  emit(state, { type: "claim", player: player.id, mission, secret, dominion });
+}
+
+/** Retira una misión pública y descubre otra. */
+function replacePublic(state: GameState, mission: MissionId): void {
+  state.missions.splice(state.missions.indexOf(mission), 1);
+  drawMissions(state, state.missions, RULES.publicMissions);
+  state.missionDiscard.push(mission);
+}
+
 // --- Rondas y turnos ---
 
 function drawWheel(state: GameState): WheelFace {
@@ -283,13 +368,9 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players">, id: Pla
     const mined = sector.yield * (sector.building === "mine" ? 1 + sector.level : 1);
     if (sector.terrain === "souls" || sector.terrain === "bones") gain.souls += mined;
     if (sector.terrain === "brimstone" || sector.terrain === "crater") gain.brimstone += mined;
-    if (sector.building === "altar" || sector.building === "pandemonium")
-      gain.dominion += sector.level;
+    if (player.faction === "mammon") gain.souls += sector.units.champion * CHAMPIONS.mammonSouls;
   }
-  if (player.faction === "mammon") {
-    gain.souls += FACTIONS.mammon.souls;
-    gain.brimstone += FACTIONS.mammon.brimstone;
-  }
+  if (player.faction === "mammon") gain.brimstone += FACTIONS.mammon.brimstone;
   return gain;
 }
 
@@ -297,8 +378,11 @@ function startTurn(state: GameState): void {
   const player = state.players[state.active];
   const gain = harvestOf(state, player.id);
   state.actionsLeft = RULES.actionsPerTurn;
+  if (levelsOf(state, player.id, "pandemonium") > 0) state.actionsLeft += RULES.pandemoniumActions;
   state.passiveUsed = false;
-  state.arenaUsed = false;
+  state.marched = false;
+  state.feats = noFeats();
+  state.claims = 0;
   player.souls += gain.souls;
   player.brimstone += gain.brimstone;
   player.dominion += gain.dominion;
@@ -309,6 +393,17 @@ function startTurn(state: GameState): void {
     ...gain,
     cards: draw(state, player, gain.cards),
   });
+  drawSecrets(state, player);
+  if (player.faction === "belcebu") breed(state, player);
+}
+
+/** La unidad propia de Belcebú cría Diablillos en su sector, si caben. */
+function breed(state: GameState, player: Player): void {
+  const nest = state.sectors.find((s) => s.owner === player.id && s.units.champion > 0);
+  if (!nest || countUnits(nest.units) + CHAMPIONS.belcebuImps > RULES.stackLimit) return;
+  const units = { ...noUnits(), imp: CHAMPIONS.belcebuImps };
+  nest.units = addUnits(nest.units, units);
+  emit(state, { type: "recruit", player: player.id, sector: nest.id, units });
 }
 
 function endTurn(state: GameState): void {
@@ -319,6 +414,12 @@ function endTurn(state: GameState): void {
   }
   rotate(state, state.wheel.ring, state.wheel.spin, null, "wheel");
   state.wheel = drawWheel(state);
+  if (!state.publicClaimed) {
+    const [mission] = state.missions;
+    replacePublic(state, mission);
+    emit(state, { type: "expire", mission });
+  }
+  state.publicClaimed = false;
   const reached = state.players.some((p) => p.dominion >= RULES.dominionGoal);
   if (reached || state.round >= RULES.maxRounds) {
     state.winner = ranking(state)[0];
@@ -360,7 +461,7 @@ function rotate(
 function playCard(state: GameState, player: Player, card: CardId, target: CardTarget): void {
   const spec = CARDS[card];
   player[spec.resource] -= spec.cost;
-  if (spec.kind !== "turn") state.actionsLeft--;
+  if (spec.kind === "cataclysm") state.feats.cataclysms++;
   emit(state, { type: "card", player: player.id, card });
 
   discardCard(state, player, card);
@@ -411,6 +512,7 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
       const units = weakest(sector.units, 1);
       sector.units = subtractUnits(sector.units, units);
       mourn(state, victim, units);
+      state.feats.kills += countUnits(units);
       emit(state, { type: "plague", player: player.id, sector: sector.id, victim, units });
       return;
     }
@@ -502,6 +604,8 @@ function occupy(state: GameState, sector: Sector, player: PlayerId, units: Units
   sector.units = previous === player ? addUnits(sector.units, units) : { ...units };
   sector.guardian = 0;
   if (previous === player) return;
+  state.feats.captures++;
+  if (previous !== null && sector.building) state.feats.raids++;
   sector.owner = player;
   emit(state, { type: "capture", player, sector: sector.id, previous });
 }
@@ -581,7 +685,10 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
     loser.losses =
       winnerCard === "carnage"
         ? { ...loser.units }
-        : weakest(loser.units, Math.ceil(countUnits(loser.units) / 2));
+        : weakest(
+            loser.units,
+            Math.ceil(countUnits(loser.units) / 2) + (winner.units.reaver > 0 ? REAVER_KILLS : 0),
+          );
 
   let retreat: number | null = null;
   if (attackerWins) {
@@ -603,25 +710,28 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
     to.units = subtractUnits(to.units, defense.losses);
   }
 
-  let dominion = 0;
-  if (attackerWins && defender !== null) {
-    const glory = state.arenaUsed ? 0 : levelsOf(state, attacker, "arena");
-    dominion = RULES.battleDominion + glory;
-    if (glory > 0) state.arenaUsed = true;
+  if (attackerWins) {
+    const { feats } = state;
+    if (defender === null) {
+      if (to.guardian >= RULES.strongGuardian) feats.guardians++;
+    } else {
+      feats.wins++;
+      if (to.ring < 2) feats.centerWins++;
+      if (state.players[defender].dominion > state.players[attacker].dominion) feats.upsets++;
+    }
   }
-  emit(state, { type: "battle", sector: to.id, attack, defense, attackerWins, retreat, dominion });
+  if (defender !== null) state.feats.kills += countUnits(defense.losses);
+
+  let spoils = winnerCard === "spoils" ? EFFECTS.spoilsSouls : 0;
+  if (attackerWins && state.players[attacker].faction === "baal") spoils += FACTIONS.baal.plunder;
+  if (attackerWins && defender !== null)
+    spoils += levelsOf(state, attacker, "arena") * RULES.arenaSouls;
+  if (winner.player !== null) state.players[winner.player].souls += spoils;
+  emit(state, { type: "battle", sector: to.id, attack, defense, attackerWins, retreat, spoils });
 
   for (const { player, losses } of [attack, defense])
     if (player !== null) mourn(state, player, losses);
-  if (winnerCard === "spoils" && winner.player !== null)
-    state.players[winner.player].souls += EFFECTS.spoilsSouls;
-
-  if (attackerWins) {
-    const victor = state.players[attacker];
-    victor.dominion += dominion;
-    if (victor.faction === "baal") victor.souls += FACTIONS.baal.plunder;
-    occupy(state, to, attacker, subtractUnits(units, attack.losses));
-  }
+  if (attackerWins) occupy(state, to, attacker, subtractUnits(units, attack.losses));
 }
 
 /** Belcebú cobra por cada tropa suya que muere. */

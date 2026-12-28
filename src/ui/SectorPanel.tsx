@@ -7,47 +7,53 @@ import {
   baseStrength,
   buildingFits,
   countUnits,
+  type FactionId,
   type GameView,
+  hasTech,
   isDefended,
   noUnits,
   RULES,
   recruitCost,
+  recruitLimit,
   type Sector,
   UNIT_TYPES,
-  UNITS,
   type Units,
   type UnitType,
   whyNot,
 } from "../engine/index.ts";
-import { Icon } from "./icons.tsx";
+import { Icon, unitIcon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
+  damageText,
   LEVEL_TEXT,
+  needText,
   playerName,
   RING_TEXT,
   resourceText,
   sectorName,
   terrainText,
-  UNIT_TEXT,
+  unitText,
 } from "./text.ts";
 
 function Stepper({
   type,
+  faction,
   value,
   max,
   onChange,
   note,
 }: {
   type: UnitType;
+  faction: FactionId;
   value: number;
   max: number;
   onChange: (value: number) => void;
   note: string;
 }) {
-  const { name } = UNIT_TEXT[type];
+  const { name } = unitText(type, faction);
   return (
     <div className="stepper">
-      <Icon name={type} size={26} />
+      <Icon name={unitIcon(type, faction)} size={26} />
       <span>
         <b>{name}</b>
         <small>{note}</small>
@@ -86,6 +92,7 @@ interface SectorPanelProps {
 
 export function SectorPanel(props: SectorPanelProps) {
   const { view, sector, myTurn, marching, canMarch, onMarching, onAction, onClose } = props;
+  const player = view.players[view.viewer];
   const mine = sector.owner === view.viewer;
   const active = mine && myTurn;
   const garrison = countUnits(sector.units);
@@ -129,19 +136,20 @@ export function SectorPanel(props: SectorPanelProps) {
         <div className="group">
           <h3>Marchar</h3>
           <p>
-            {view.actionsLeft === 0
-              ? "No te quedan acciones."
-              : canMarch
-                ? "Elige las tropas y toca un sector iluminado."
+            {canMarch
+              ? "Elige las tropas y toca un sector iluminado."
+              : view.actionsLeft === 0
+                ? "No te quedan acciones."
                 : "Estas tropas no llegan a ningún sector."}
           </p>
           {UNIT_TYPES.filter((type) => sector.units[type] > 0).map((type) => (
             <Stepper
               key={type}
               type={type}
+              faction={player.faction}
               value={marching[type]}
               max={sector.units[type]}
-              note={`Daño ${UNITS[type].damage}. Hay ${sector.units[type]}.`}
+              note={`Daño ${damageText(type, player)}. Hay ${sector.units[type]}.`}
               onChange={(value) => onMarching({ ...marching, [type]: value })}
             />
           ))}
@@ -202,6 +210,8 @@ function BuildButton({
 }) {
   const { name, effects } = BUILDING_TEXT[building];
   const problem = whyNot(view, action);
+  const { tech } = BUILDINGS[building];
+  const locked = action.type === "build" && !hasTech(view.players[view.viewer], tech);
   return (
     <button
       type="button"
@@ -213,7 +223,10 @@ function BuildButton({
       <Icon name={building} size={26} />
       <span>
         <b>{level > 1 ? `${name}, nivel II` : name}</b>
-        <small>{effects[level - 1]}</small>
+        <small>
+          {locked && tech && <em>Necesita {needText(tech)}. </em>}
+          {effects[level - 1]}
+        </small>
       </span>
       <strong className="cost">
         {BUILDINGS[building].cost} <Icon name="brimstone" size={16} />
@@ -234,11 +247,15 @@ function Recruit({
   const [units, setUnits] = useState<Units>(noUnits);
   const room = RULES.stackLimit - countUnits(sector.units);
   const cost = recruitCost(sector, units);
-  const { souls } = view.players[view.viewer];
+  const player = view.players[view.viewer];
   const priceOf = (type: UnitType) => recruitCost(sector, { ...noUnits(), [type]: 1 });
   const action: Action = { type: "recruit", sector: sector.id, units };
   const maxOf = (type: UnitType) =>
-    countUnits(units) < room && cost + priceOf(type) <= souls ? units[type] + 1 : units[type];
+    countUnits(units) < room &&
+    cost + priceOf(type) <= player.souls &&
+    units[type] < recruitLimit(view, player, type)
+      ? units[type] + 1
+      : units[type];
 
   return (
     <div className="group">
@@ -247,13 +264,14 @@ function Recruit({
         <p>El sector está lleno: caben {RULES.stackLimit} tropas.</p>
       ) : (
         <>
-          {UNIT_TYPES.map((type) => (
+          {UNIT_TYPES.filter((type) => recruitLimit(view, player, type) > 0).map((type) => (
             <Stepper
               key={type}
               type={type}
+              faction={player.faction}
               value={units[type]}
               max={maxOf(type)}
-              note={`Daño ${UNITS[type].damage}. ${resourceText("souls", priceOf(type))}.`}
+              note={`Daño ${damageText(type, player)}. ${resourceText("souls", priceOf(type))}.`}
               onChange={(value) => setUnits({ ...units, [type]: value })}
             />
           ))}

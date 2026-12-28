@@ -6,12 +6,65 @@ export type SpinRing = 1 | 2 | 3;
 export type Spin = 1 | -1;
 
 export type FactionId = "baal" | "mammon" | "belcebu" | "leviatan";
-export type UnitType = "imp" | "hound" | "colossus";
+/** `champion` es la unidad propia de cada demonio. */
+export type UnitType = "imp" | "hound" | "wraith" | "reaver" | "colossus" | "champion";
 export type Units = Record<UnitType, number>;
 export type BuildingId =
   "mine" | "bastion" | "portal" | "altar" | "arena" | "forge" | "pandemonium";
 export type Terrain = "throne" | "citadel" | "souls" | "brimstone" | "ruins" | "bones" | "crater";
 export type Resource = "souls" | "brimstone";
+
+export type TechBranch = "war" | "industry" | "abyss";
+/** Tecnología que hace falta. Sin rama, vale cualquiera que llegue a ese nivel. */
+export interface Requirement {
+  branch: TechBranch | null;
+  level: 1 | 2 | 3;
+}
+
+/** Misiones que miran cómo está el tablero o el jugador. */
+export type StandingMissionId =
+  | "lands"
+  | "middle"
+  | "inner"
+  | "column"
+  | "court"
+  | "wells"
+  | "veins"
+  | "relics"
+  | "builder"
+  | "temples"
+  | "masters"
+  | "host"
+  | "legion"
+  | "giants"
+  | "elites"
+  | "veterans"
+  | "scholar"
+  | "master"
+  | "soulTribute"
+  | "fireTribute";
+/** Misiones que se cumplen con lo hecho en el turno. */
+export type FeatMissionId =
+  "conqueror" | "heart" | "rebel" | "slaughter" | "raid" | "spree" | "hunter" | "chaos";
+export type MissionId = StandingMissionId | FeatMissionId;
+
+/** Lo que el jugador activo ha hecho en su turno. */
+export interface Feats {
+  /** Batallas ganadas al atacar a otro demonio. */
+  wins: number;
+  /** De ellas, las del anillo interior y el Trono. */
+  centerWins: number;
+  /** De ellas, las ganadas a quien tenía más Dominio. */
+  upsets: number;
+  /** Tropas rivales muertas. */
+  kills: number;
+  /** Sectores con edificio arrebatados a un rival. */
+  raids: number;
+  captures: number;
+  /** Guardianes fuertes vencidos. */
+  guardians: number;
+  cataclysms: number;
+}
 
 export type BattleCardId =
   | "fury"
@@ -68,6 +121,10 @@ export interface Player {
   hand: (CardId | null)[];
   /** Tropas mejoradas a nivel II. */
   elite: UnitType[];
+  /** Nivel alcanzado en cada rama. */
+  tech: Record<TechBranch, number>;
+  /** Misiones secretas. En la vista de otro jugador, cada una es `null`. */
+  missions: (MissionId | null)[];
 }
 
 export interface WheelFace {
@@ -117,12 +174,17 @@ export type GameEvent = { id: number } & (
       defense: BattleSide;
       attackerWins: boolean;
       retreat: number | null;
-      /** Dominio que gana quien ataca. */
-      dominion: number;
+      /** Almas que gana quien vence. */
+      spoils: number;
     }
   | { type: "recruit"; player: PlayerId; sector: number; units: Units }
   | { type: "build"; player: PlayerId; sector: number; building: BuildingId; level: number }
   | { type: "train"; player: PlayerId; unit: UnitType }
+  | { type: "research"; player: PlayerId; branch: TechBranch; level: number }
+  | { type: "claim"; player: PlayerId; mission: MissionId; secret: boolean; dominion: number }
+  | { type: "swap"; player: PlayerId }
+  /** Una misión pública que nadie ha cumplido deja sitio a otra. */
+  | { type: "expire"; mission: MissionId }
   | { type: "steal"; player: PlayerId; from: PlayerId }
   | { type: "bribe"; player: PlayerId; sector: number }
   | { type: "plague"; player: PlayerId; sector: number; victim: PlayerId; units: Units }
@@ -159,8 +221,15 @@ export interface PublicState {
   active: PlayerId;
   actionsLeft: number;
   passiveUsed: boolean;
-  /** Si el Coliseo ya ha dado Dominio este turno. */
-  arenaUsed: boolean;
+  /** Si ya ha marchado algún ejército este turno. */
+  marched: boolean;
+  feats: Feats;
+  /** Misiones cumplidas este turno. */
+  claims: number;
+  /** Misiones a la vista de todos, de la más antigua a la más nueva. */
+  missions: MissionId[];
+  /** Si alguien ha cumplido una misión pública en esta ronda. */
+  publicClaimed: boolean;
   players: Player[];
   sectors: Sector[];
   /** Pasos de 45° acumulados de cada anillo; el del trono es siempre 0. */
@@ -176,6 +245,8 @@ export interface GameState extends PublicState {
   rng: number;
   deck: CardId[];
   wheelBag: WheelFace[];
+  missionDeck: MissionId[];
+  missionDiscard: MissionId[];
   nextEvent: number;
 }
 
@@ -200,6 +271,11 @@ export type Action =
   | { type: "train"; unit: UnitType }
   /** Mejora a nivel II un edificio. */
   | { type: "improve"; sector: number }
+  /** Sube un nivel en una rama de tecnología. */
+  | { type: "research"; branch: TechBranch }
+  | { type: "claim"; mission: MissionId }
+  /** Cambia una misión secreta por otra. */
+  | { type: "swap"; mission: MissionId }
   | { type: "card"; card: CardId; target?: CardTarget }
   | { type: "offering" }
   | { type: "burn"; card: CardId; gain: Resource }

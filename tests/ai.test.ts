@@ -10,11 +10,13 @@ import {
   decider,
   type GameState,
   legalActions,
+  MISSION_IDS,
+  type MissionId,
   RULES,
   UNIT_TYPES,
   viewFor,
 } from "../src/engine/index.ts";
-import { act } from "./helpers.ts";
+import { act, openGame, place, sectorAt } from "./helpers.ts";
 
 const deckSize = CARD_IDS.reduce((sum, id) => sum + CARDS[id].copies, 0);
 
@@ -24,7 +26,17 @@ function checkInvariants(state: GameState) {
     state.discard.length +
     state.players.reduce((sum, p) => sum + p.hand.length, 0);
   expect(cards).toBe(deckSize);
+  const missions = [
+    ...state.missions,
+    ...state.missionDeck,
+    ...state.missionDiscard,
+    ...state.players.flatMap((p) => p.missions),
+  ];
+  expect([...missions].sort()).toEqual([...MISSION_IDS].sort());
+  expect(state.missions).toHaveLength(RULES.publicMissions);
   for (const player of state.players) {
+    const champions = state.sectors.filter((s) => s.owner === player.id && s.units.champion > 0);
+    expect(champions.length).toBeLessThanOrEqual(1);
     expect(player.souls).toBeGreaterThanOrEqual(0);
     expect(player.brimstone).toBeGreaterThanOrEqual(0);
     expect(player.hand.length).toBeLessThanOrEqual(RULES.handLimit);
@@ -79,6 +91,34 @@ describe("IA", () => {
       if (play(seed, (p) => p === seed % 4).winner === seed % 4) wins++;
     expect(wins).toBeGreaterThanOrEqual(11);
   }, 30_000);
+});
+
+describe("la IA con Grieta", () => {
+  /** Baal solo puede jugar Grieta con los Diablillos del anillo medio. */
+  function riftGame(open: MissionId[], imps: number) {
+    const state = openGame();
+    for (const player of state.players) player.missions = [];
+    state.missions = open;
+    Object.assign(state.players[0], { hand: ["rift"], souls: 0, brimstone: 2 });
+    Object.assign(state, { actionsLeft: 1, round: 5 });
+    for (const sector of state.sectors) if (sector.home === 0) place(sector, 0, {});
+    place(sectorAt(state, 2, 0), 0, { imp: imps });
+    return state;
+  }
+  const choose = (state: GameState) => chooseAction(viewFor(state, 0));
+
+  it("no lanza un ataque imposible para cumplir una misión", () => {
+    const state = riftGame(["raid"], 1);
+    const mine = place(sectorAt(state, 2, 4), 1, { colossus: 3 });
+    Object.assign(mine, { building: "mine", level: 1 });
+    expect(choose(state)).not.toMatchObject({ type: "card", card: "rift" });
+  });
+
+  it("junta dos ejércitos propios si con eso cumple una misión", () => {
+    const state = riftGame(["host"], 3);
+    place(sectorAt(state, 2, 4), 0, { imp: 2 });
+    expect(choose(state)).toMatchObject({ type: "card", card: "rift" });
+  });
 });
 
 describe("motor", () => {

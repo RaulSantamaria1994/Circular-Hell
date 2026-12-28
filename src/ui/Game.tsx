@@ -11,8 +11,7 @@ import {
   ranking,
   type SpinRing,
   spinLimit,
-  UNIT_TYPES,
-  UNITS,
+  TECH_BRANCHES,
   type Units,
   whyNot,
 } from "../engine/index.ts";
@@ -21,7 +20,9 @@ import { Board } from "./Board.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { Hand } from "./Hand.tsx";
 import { Icon } from "./icons.tsx";
+import { Missions, ReadyMissions } from "./Missions.tsx";
 import { cardLabels, clashOf, type Intent, marchLabels, percent } from "./plan.ts";
+import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
 import type { Match } from "./storage.ts";
 import {
@@ -29,16 +30,24 @@ import {
   CARD_TEXT,
   eventText,
   FACTION_TEXT,
+  LEVEL_TEXT,
   playerName,
   RING_TEXT,
   sectorName,
   spinText,
+  TECH_TEXT,
   toPlayer,
   UNIT_TEXT,
 } from "./text.ts";
 import { type Pace, useMatch } from "./useMatch.ts";
 
 const NONE: Intent = { type: "none" };
+type Tab = "missions" | "hand" | "research";
+const TAB_TEXT: Record<Tab, string> = {
+  missions: "Misiones",
+  hand: "Cartas",
+  research: "Tecnología",
+};
 
 export function Game({
   match,
@@ -55,6 +64,7 @@ export function Game({
   const [selected, setSelected] = useState<number | null>(null);
   const [marching, setMarching] = useState<Units>(noUnits);
   const [intent, setIntent] = useState<Intent>(NONE);
+  const [tab, setTab] = useState<Tab>("missions");
   const [chronicle, setChronicle] = useState(false);
   const me = view.players[view.viewer];
   const sector = selected === null ? null : view.sectors[selected];
@@ -159,6 +169,7 @@ export function Game({
           </button>
         </div>
 
+        {myTurn && intent.type === "none" && <ReadyMissions view={view} onAction={send} />}
         <IntentPanel
           view={view}
           intent={intent}
@@ -191,15 +202,6 @@ export function Game({
                 >
                   <Icon name="cards" /> Ofrenda: roba {RULES.offeringCards}
                 </button>
-                {me.elite.length < UNIT_TYPES.length && (
-                  <button
-                    type="button"
-                    disabled={view.actionsLeft === 0}
-                    onClick={() => setIntent({ type: "train" })}
-                  >
-                    <Icon name="forge" /> Mejorar tropas
-                  </button>
-                )}
                 {me.faction === "leviatan" && (
                   <button
                     type="button"
@@ -212,12 +214,24 @@ export function Game({
                 <p>Toca un sector tuyo para marchar, invocar, construir o mejorar un edificio.</p>
               </div>
             )}
-            <Hand
-              view={view}
-              myTurn={myTurn}
-              onPlay={play}
-              onBurn={(card, gain) => send({ type: "burn", card, gain })}
-            />
+            <div className="segments">
+              {(Object.keys(TAB_TEXT) as Tab[]).map((id) => (
+                <button key={id} type="button" aria-pressed={id === tab} onClick={() => setTab(id)}>
+                  {TAB_TEXT[id]}
+                  {id === "hand" && ` ${me.hand.length}`}
+                </button>
+              ))}
+            </div>
+            {tab === "missions" && <Missions view={view} myTurn={myTurn} onAction={send} />}
+            {tab === "hand" && (
+              <Hand
+                view={view}
+                myTurn={myTurn}
+                onPlay={play}
+                onBurn={(card, gain) => send({ type: "burn", card, gain })}
+              />
+            )}
+            {tab === "research" && <Research view={view} myTurn={myTurn} onAction={send} />}
           </>
         )}
         <nav className="tools">
@@ -319,8 +333,15 @@ function Rivals({ game }: { game: ReturnType<typeof useMatch> }) {
               <span title="Cartas en mano">
                 <Icon name="cards" size={14} /> {player.hand.length}
               </span>
+              {TECH_BRANCHES.some((branch) => player.tech[branch] > 0) && (
+                <span className="known">
+                  {TECH_BRANCHES.filter((branch) => player.tech[branch] > 0)
+                    .map((branch) => `${TECH_TEXT[branch].name} ${LEVEL_TEXT[player.tech[branch]]}`)
+                    .join(", ")}
+                </span>
+              )}
               {player.elite.length > 0 && (
-                <span className="elite">
+                <span className="known">
                   Nivel II: {player.elite.map((id) => UNIT_TEXT[id].many).join(", ")}
                 </span>
               )}
@@ -365,41 +386,6 @@ function IntentPanel({
       <section className="panel">
         <h2>{CARD_TEXT[card].name}</h2>
         <p>{hint}</p>
-        <button type="button" onClick={onCancel}>
-          Cancelar
-        </button>
-      </section>
-    );
-  }
-  if (intent.type === "train") {
-    const { elite } = view.players[view.viewer];
-    return (
-      <section className="panel">
-        <h2>Mejorar tropas</h2>
-        <p>Gastas una acción. El nivel II dura toda la partida.</p>
-        <div className="choices">
-          {UNIT_TYPES.filter((unit) => !elite.includes(unit)).map((unit) => {
-            const problem = whyNot(view, { type: "train", unit });
-            return (
-              <button
-                key={unit}
-                type="button"
-                disabled={problem !== null}
-                title={problem ?? undefined}
-                onClick={() => onConfirm({ type: "train", unit })}
-              >
-                <Icon name={unit} size={26} />
-                <span>
-                  <b>{UNIT_TEXT[unit].name}, nivel II</b>
-                  <small>{UNIT_TEXT[unit].elite}</small>
-                </span>
-                <strong className="cost">
-                  {UNITS[unit].training} <Icon name="brimstone" size={16} />
-                </strong>
-              </button>
-            );
-          })}
-        </div>
         <button type="button" onClick={onCancel}>
           Cancelar
         </button>
