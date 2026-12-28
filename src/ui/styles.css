@@ -459,6 +459,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font: 700 24px / 1 var(--title);
   white-space: nowrap;
 }
+.missions .spent {
+  color: var(--sulphur);
+}
 .missions ul {
   display: grid;
   gap: 6px;

@@ -61,8 +61,14 @@ export function Missions({
   onAction: (action: Action) => void;
 }) {
   const secrets = secretsOf(view);
+  const spent = view.claims >= claimLimit(view, view.viewer);
   return (
     <section className="missions" aria-label="Misiones">
+      {myTurn && spent && (
+        <p className="spent">
+          Ya has cumplido las misiones de este turno. Podrás cumplir más en el siguiente.
+        </p>
+      )}
       <h3>Públicas</h3>
       <p>La cumple quien llega antes.</p>
       <ul>

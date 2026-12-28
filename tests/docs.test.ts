@@ -85,6 +85,7 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `| Trono | ${RULES.throneDominion} de Dominio |`,
     `${RULES.publicMissions} misiones públicas`,
     `${RULES.secretMissions} misiones secretas`,
+    `puedes cumplir ${RULES.claimsPerTurn[0]} por turno`,
     `cuestan ${RULES.techCost.join(", ")} azufre`,
     `| Tener el Trono en tu cosecha | ${RULES.throneDominion} |`,
     `Haces hasta ${RULES.actionsPerTurn}`,

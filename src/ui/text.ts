@@ -215,8 +215,8 @@ export const BUILDING_TEXT: Record<
     name: "Altar",
     place: "Ruinas",
     effects: [
-      "Tienes una misión secreta más, que robas en tu cosecha.",
-      "Tienes dos misiones secretas más.",
+      `Tienes ${plural(RULES.altarMissions, "misión secreta", "misiones secretas")} más, que robas en tu cosecha.`,
+      `Tienes ${RULES.altarMissions * 2} misiones secretas más.`,
     ],
   },
   arena: {
@@ -236,8 +236,8 @@ export const BUILDING_TEXT: Record<
     name: "Pandemónium",
     place: "Trono",
     effects: [
-      "Empiezas tu turno con una acción más.",
-      "Además, puedes cumplir dos misiones por turno.",
+      `Empiezas tu turno con ${plural(RULES.pandemoniumActions, "acción", "acciones")} más.`,
+      `Además, puedes cumplir ${RULES.claimsPerTurn[2]} misiones por turno.`,
     ],
   },
 };

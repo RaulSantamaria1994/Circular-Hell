@@ -93,8 +93,8 @@ export function Rules({ onClose }: { onClose: () => void }) {
         <li>{RULES.throneDominion} en cada cosecha si tienes el Trono.</li>
         <li>
           Las misiones. Hay {RULES.publicMissions} públicas, para quien llegue antes, y cada demonio
-          tiene {RULES.secretMissions} secretas. Cumplir una no gasta acción, y puedes cumplir una
-          por turno.
+          tiene {RULES.secretMissions} secretas. Cumplir una no gasta acción, y puedes cumplir{" "}
+          {RULES.claimsPerTurn[0]} por turno.
         </li>
       </ul>
       <p>

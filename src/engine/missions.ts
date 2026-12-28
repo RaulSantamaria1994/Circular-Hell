@@ -1,5 +1,5 @@
 import { countUnits, SLOTS, slotsOf } from "./board.ts";
-import { buildingsOf } from "./combat.ts";
+import { levelsOf } from "./combat.ts";
 import { BUILDINGS, MISSIONS, RULES, TECH_BRANCHES, type UNITS } from "./data.ts";
 import type { MissionId, Player, PlayerId, PublicState, Requirement, Terrain } from "./types.ts";
 
@@ -14,12 +14,11 @@ export function hasTech(player: Player, need: Requirement | null): boolean {
 
 /** Cuántas misiones puede cumplir un jugador en un turno. */
 export const claimLimit = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
-  buildingsOf(state, player).some((s) => s.building === "pandemonium" && s.level > 1) ? 2 : 1;
+  RULES.claimsPerTurn[levelsOf(state, player, "pandemonium")];
 
 /** Cuántas misiones secretas repone un jugador en su cosecha. */
 export const secretLimit = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
-  RULES.secretMissions +
-  buildingsOf(state, player).reduce((sum, s) => sum + (s.building === "altar" ? s.level : 0), 0);
+  RULES.secretMissions + levelsOf(state, player, "altar") * RULES.altarMissions;
 
 /** Lo que lleva hecho un jugador de una misión. Se cumple al llegar a `MISSIONS[mission].target`. */
 export function missionProgress(state: Board, id: PlayerId, mission: MissionId): number {

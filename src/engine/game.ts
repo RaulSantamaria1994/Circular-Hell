@@ -377,7 +377,8 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players">, id: Pla
 function startTurn(state: GameState): void {
   const player = state.players[state.active];
   const gain = harvestOf(state, player.id);
-  state.actionsLeft = RULES.actionsPerTurn + Math.min(1, levelsOf(state, player.id, "pandemonium"));
+  state.actionsLeft = RULES.actionsPerTurn;
+  if (levelsOf(state, player.id, "pandemonium") > 0) state.actionsLeft += RULES.pandemoniumActions;
   state.passiveUsed = false;
   state.marched = false;
   state.feats = noFeats();

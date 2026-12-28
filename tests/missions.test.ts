@@ -9,6 +9,7 @@ import {
   type MissionId,
   missionProgress,
   RULES,
+  type Sector,
   type Terrain,
 } from "../src/engine/index.ts";
 import { act, army, lastEvent, openGame, place, reasonFor, sectorAt, withDice } from "./helpers.ts";
@@ -133,6 +134,53 @@ describe("misiones", () => {
     expect(missionProgress(won, 1, "raid")).toBe(0);
     const later = pass(won);
     expect(later.feats).toMatchObject({ wins: 0, kills: 0, captures: 0 });
+  });
+});
+
+describe("lo que cuenta en el turno", () => {
+  /** Baal ataca con tres Colosos desde un sector y gana. */
+  const win = (state: GameState, from: Sector, to: Sector) => {
+    place(from, 0, { colossus: 3 });
+    const units = army({ colossus: 3 });
+    const march = { type: "march", from: from.id, to: to.id, units } as const;
+    return withDice(state, march, (b) => b.attackerWins).feats;
+  };
+
+  it.each([
+    [RULES.strongGuardian - 1, 0],
+    [RULES.strongGuardian, 1],
+  ])("vencer a un guardián de fuerza %i suma %i", (guardian, count) => {
+    const state = openGame();
+    const to = Object.assign(sectorAt(state, 2, 0), { guardian });
+    expect(win(state, sectorAt(state, 3, 0), to)).toMatchObject({ guardians: count, wins: 0 });
+  });
+
+  it("vencer a un demonio en el anillo interior o en el Trono cuenta como centro", () => {
+    const state = openGame();
+    const inner = place(sectorAt(state, 1, 0), 1, { imp: 1 });
+    expect(win(state, sectorAt(state, 2, 0), inner)).toMatchObject({ wins: 1, centerWins: 1 });
+    const other = openGame();
+    const throne = place(other.sectors[0], 1, { imp: 1 });
+    expect(win(other, sectorAt(other, 1, 0), throne)).toMatchObject({ wins: 1, centerWins: 1 });
+  });
+
+  it("dos cataclismos cumplen Caos, y las cartas rápidas no cuentan", () => {
+    let state = deal(openGame(), ["chaos", "lands", "middle"]);
+    state.players[0].hand = ["vortex", "vortex", "alchemy"];
+    const vortex = { type: "card", card: "vortex", target: { ring: 1, steps: 1 } } as const;
+    state = act(act(state, { type: "card", card: "alchemy" }), vortex);
+    expect(reasonFor(state, claim("chaos"))).toMatch(/Todavía no/);
+    expect(act(act(state, vortex), claim("chaos")).players[0].dominion).toBe(
+      MISSIONS.chaos.dominion,
+    );
+  });
+
+  it("la tropa que mata Peste cuenta para Matanza", () => {
+    const state = openGame();
+    state.players[0].hand = ["plague"];
+    const { id } = place(sectorAt(state, 2, 0), 1, { imp: 2 });
+    const next = act(state, { type: "card", card: "plague", target: { sector: id } });
+    expect(missionProgress(next, 0, "slaughter")).toBe(1);
   });
 });
 

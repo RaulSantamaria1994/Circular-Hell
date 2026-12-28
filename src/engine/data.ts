@@ -31,6 +31,12 @@ export const RULES = {
   publicMissions: 3,
   secretMissions: 2,
   techCost: [3, 5, 8],
+  /** Misiones que se cumplen por turno: sin Pandemónium y con cada nivel. */
+  claimsPerTurn: [1, 1, 2],
+  /** Misiones secretas de más por nivel de Altar. */
+  altarMissions: 1,
+  /** Acciones de más por turno con un Pandemónium. */
+  pandemoniumActions: 1,
   /** Almas por nivel de Coliseo en cada victoria al atacar a otro demonio. */
   arenaSouls: 3,
   /** Fuerza mínima del guardián que cuenta para una misión. */

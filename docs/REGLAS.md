@@ -21,7 +21,7 @@ Hay siempre 3 misiones públicas a la vista. Son de quien las cumpla antes, y ot
 
 Cada demonio empieza además con 2 misiones secretas que solo ve él. En tu cosecha robas hasta volver a tenerlas.
 
-- Cumplir una misión no gasta acción. Lo haces en tu turno y puedes cumplir una por turno.
+- Cumplir una misión no gasta acción. Lo haces en tu turno, y puedes cumplir 1 por turno.
 - Si nadie cumple una pública en toda la ronda, la más antigua se va y llega otra.
 - Puedes gastar una acción en cambiar una misión secreta por otra.
 - Cuando se acaban las misiones, se barajan las ya usadas.
@@ -236,10 +236,10 @@ Cada uno pide una tecnología y se levanta solo en su terreno. Quien conquista e
 
 | Edificio | Terreno | Tecnología | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- | --- |
-| Altar | Ruinas | Abismo I | 3 azufre | Tienes una misión secreta más, que robas en tu cosecha. | Tienes dos misiones secretas más. |
+| Altar | Ruinas | Abismo I | 3 azufre | Tienes 1 misión secreta más, que robas en tu cosecha. | Tienes 2 misiones secretas más. |
 | Coliseo | Osario | Guerra I | 3 azufre | Ganas 3 almas cada vez que vences al atacar a otro demonio. | Ganas 6 almas. |
 | Forja | Cráter | Industria I | 3 azufre | Todos tus ejércitos suman +1. | Todos tus ejércitos suman +2. |
-| Pandemónium | Trono | Industria II | 4 azufre | Empiezas tu turno con una acción más. | Además, puedes cumplir dos misiones por turno. |
+| Pandemónium | Trono | Industria II | 4 azufre | Empiezas tu turno con 1 acción más. | Además, puedes cumplir 2 misiones por turno. |
 
 Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 
