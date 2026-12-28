@@ -233,7 +233,7 @@ Un edificio empieza en nivel I. Mejorarlo a nivel II gasta una acción y cuesta 
 | Edificio | Terreno | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- |
 | Mina | Pozo de almas o filón de azufre | 3 azufre | El sector da el doble. | El sector da el triple. |
-| Bastión | Cualquiera | 2 azufre | Suma +4 al defender y defiende aunque no haya tropas. Tus sectores vecinos defienden con +2. | Suma +6 al defender, y tus sectores vecinos, +3. |
+| Bastión | Cualquiera | 2 azufre | Suma +4 al defender y defiende aunque no haya tropas. Tus ejércitos en sectores vecinos defienden con +2. | Suma +6 al defender, y tus ejércitos en sectores vecinos, +3. |
 | Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos, salvo los Diablillos. |
 
 El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.
@@ -279,7 +279,7 @@ Se juegan solo durante una batalla, una por bando.
 
 Una carta anulada se paga y se descarta igual. Carne de cañón protege también de Sin cuartel y de Represalia.
 
-En Refuerzos cuenta también tu ciudadela, si es vecina y tiene tropas. En Represalia, la mitad se redondea hacia arriba.
+En Refuerzos cuenta también tu ciudadela, si es vecina y tiene tropas. En Represalia, la mitad se redondea hacia arriba y sustituye a la baja por ganar por poco; no se suman.
 
 ### Rápidas
 

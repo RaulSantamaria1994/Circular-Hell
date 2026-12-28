@@ -206,8 +206,8 @@ export const BUILDING_TEXT: Record<
     name: "Bastión",
     place: "Cualquiera",
     effects: [
-      `Suma +${RULES.bastionDefense[1]} al defender y defiende aunque no haya tropas. Tus sectores vecinos defienden con +${RULES.bastionReach[1]}.`,
-      `Suma +${RULES.bastionDefense[2]} al defender, y tus sectores vecinos, +${RULES.bastionReach[2]}.`,
+      `Suma +${RULES.bastionDefense[1]} al defender y defiende aunque no haya tropas. Tus ejércitos en sectores vecinos defienden con +${RULES.bastionReach[1]}.`,
+      `Suma +${RULES.bastionDefense[2]} al defender, y tus ejércitos en sectores vecinos, +${RULES.bastionReach[2]}.`,
     ],
   },
   portal: {
