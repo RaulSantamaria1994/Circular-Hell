@@ -1,6 +1,7 @@
 import {
   type Action,
   addUnits,
+  alliesOf,
   areAdjacent,
   BUILDING_IDS,
   BUILDINGS,
@@ -31,7 +32,10 @@ import {
   type PlayerId,
   RULES,
   recruitCost,
+  revengeKills,
   type Sector,
+  type SpinRing,
+  spinsOf,
   subtractUnits,
   type TechBranch,
   UNITS,
@@ -43,6 +47,8 @@ import {
 const DOMINION = 10;
 const RESOURCE = 1.3;
 const CARD = 2.6;
+/** Lo que vale una acción de más si queda con qué aprovecharla. */
+const ACTION = 3;
 /** Fuerza media de un guardián oculto por anillo. */
 const HIDDEN_GUARDIAN = [0, 3.5, 2, 0] as const;
 /** Una acción que vale menos que esto no compensa gastarla. */
@@ -136,11 +142,8 @@ function missionValue(view: GameView, action: Action, hope: number): number {
         withMe(view, { brimstone, tech: { ...player.tech, [action.branch]: level + 1 } }),
       );
     }
-    case "twist": {
-      const rotation = [...view.rotation] as GameView["rotation"];
-      rotation[action.ring] += action.spin;
-      return gain({ ...view, rotation });
-    }
+    case "twist":
+      return gain(spun(view, [[action.ring, action.spin]]));
     case "card": {
       const { card, target = {} } = action;
       const value = gain(afterCard(view, card, target));
@@ -171,15 +174,10 @@ function afterCard(view: GameView, card: CardId, target: CardTarget): GameView {
   const other = view.sectors[target.sector2 ?? 0];
   switch (card) {
     case "gear":
-    case "vortex": {
-      const rotation = [...view.rotation] as GameView["rotation"];
-      rotation[target.ring ?? 1] += target.steps ?? 1;
-      return { ...next, rotation };
-    }
-    case "maelstrom": {
-      const [throne, inner, middle, outer] = view.rotation;
-      return { ...next, rotation: [throne, inner + 1, middle - 1, outer + 1] };
-    }
+    case "vortex":
+    case "surge":
+    case "maelstrom":
+      return spun(next, spinsOf(card, target.ring ?? 1, target.steps ?? 1));
     case "fault":
       return withSector(withSector(next, sector.id, { index: other.index }), other.id, {
         index: sector.index,
@@ -201,6 +199,17 @@ function afterCard(view: GameView, card: CardId, target: CardTarget): GameView {
     default:
       return next;
   }
+}
+
+/** El tablero después de girar anillos en el turno propio. */
+function spun(view: GameView, spins: [SpinRing, number][]): GameView {
+  const rotation = [...view.rotation] as GameView["rotation"];
+  let total = view.feats.spins;
+  for (const [ring, steps] of spins) {
+    rotation[ring] += steps;
+    total += Math.abs(steps);
+  }
+  return { ...view, rotation, feats: { ...view.feats, spins: total } };
 }
 
 /** El tablero si estas tropas ganan el sector. */
@@ -420,7 +429,8 @@ function actionValue(view: GameView, action: Action, before: number): number {
       return burnValue(view, action.card, action.gain);
     case "twist":
       return (
-        spinValue(view, action.ring, action.spin, before) + FACTIONS.leviatan.twistSouls * RESOURCE
+        spinValue(view, [[action.ring, action.spin]], before) +
+        FACTIONS.leviatan.twistSouls * RESOURCE
       );
     default:
       return 0;
@@ -508,17 +518,19 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
     }
     case "gear":
     case "vortex":
-      return spinValue(view, target.ring ?? 1, target.steps ?? 1, before) - cost - CARD * 0.5;
+    case "surge":
+    case "maelstrom": {
+      const spins = spinsOf(card, target.ring ?? 1, target.steps ?? 1);
+      const refund = card === "surge" ? EFFECTS.surgeActions * ACTION : 0;
+      return spinValue(view, spins, before) + refund - cost - CARD * 0.5;
+    }
     case "clock": {
       // Cambiar la rueda vale la diferencia entre el giro elegido y el anunciado.
-      const chosen = spinValue(view, target.ring ?? 1, target.steps ?? 1, before);
-      const announced = spinValue(view, view.wheel.ring, view.wheel.spin, before);
-      return (chosen - announced) * 0.5 - cost - CARD * 0.5;
-    }
-    case "maelstrom": {
-      const [throne, inner, middle, outer] = view.rotation;
-      const rotation: GameView["rotation"] = [throne, inner + 1, middle - 1, outer + 1];
-      return (position({ ...view, rotation }, me) - before) * 0.8 - cost - CARD * 0.5;
+      const chosen = spinValue(view, [[target.ring ?? 1, target.steps ?? 1]], before);
+      const announced = spinValue(view, [[view.wheel.ring, view.wheel.spin]], before);
+      const room = RULES.handLimit - player.hand.length + 1;
+      const drawn = Math.min(EFFECTS.clockCards, room) * CARD * 0.7;
+      return (chosen - announced) * 0.5 + drawn - cost - CARD * 0.5;
     }
     case "quake": {
       if (sector.owner === me || sector.owner === null || !sector.building) return -5;
@@ -563,11 +575,8 @@ function burnValue(view: GameView, card: CardId, gain: "souls" | "brimstone"): n
   return 0.5 + extra + (player[gain] < 4 ? 0.3 : 0) - CARDS[card].cost * 0.05;
 }
 
-function spinValue(view: GameView, ring: number, steps: number, before: number): number {
-  const rotation = [...view.rotation] as GameView["rotation"];
-  rotation[ring] += steps;
-  return (position({ ...view, rotation }, view.viewer) - before) * 0.8;
-}
+const spinValue = (view: GameView, spins: [SpinRing, number][], before: number) =>
+  (position(spun(view, spins), view.viewer) - before) * 0.8;
 
 function withSector(view: GameView, id: number, change: Partial<Sector>): GameView {
   return { ...view, sectors: view.sectors.map((s) => (s.id === id ? { ...s, ...change } : s)) };
@@ -588,13 +597,19 @@ function chooseBattleCard(view: GameView): Action {
   const attack = baseStrength(view, "attack", battle.attacker, battle.units, target);
   const defense = defenseOf(view, target);
   const mine = attacking ? battle.units : target.units;
+  // Las misiones cumplidas este turno son de quien ataca: no gastan el límite de quien defiende.
+  const calm = { ...view, claims: 0 };
+  const { stands } = view.players[viewer];
+  const mission = attacking
+    ? Math.max(0, missionValue(view, { ...battle, type: "march" }, missionHope(view)))
+    : missionHope(withMe(calm, { stands: stands + 1 })) - missionHope(calm);
   const stake =
-    sectorValue(view, target) +
-    armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2))) +
-    (attacking
-      ? Math.max(0, missionValue(view, { ...battle, type: "march" }, missionHope(view)))
-      : 0);
-  const armies = { attack: battle.units, defense: target.units };
+    sectorValue(view, target) + armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2))) + mission;
+  const armies = {
+    attack: battle.units,
+    defense: target.units,
+    allies: alliesOf(view, target),
+  };
   const rival = attacking ? target.units : battle.units;
   const rivalCards =
     battle.defender === null
@@ -612,6 +627,8 @@ function chooseBattleCard(view: GameView): Action {
     let extra = 0;
     if (card === "fodder")
       extra = (1 - chance) * armyValue(weakest(mine, Math.ceil(countUnits(mine) / 2)));
+    if (card === "revenge" && !attacking)
+      extra = (1 - chance) * armyValue(weakest(rival, revengeKills(countUnits(rival)))) * 0.8;
     if (card === "carnage")
       extra = chance * armyValue(weakest(rival, Math.floor(countUnits(rival) / 2))) * 0.8;
     if (card === "spoils") extra = chance * EFFECTS.spoilsSouls * RESOURCE;

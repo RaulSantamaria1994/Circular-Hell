@@ -7,6 +7,8 @@ import {
   type GameView,
   isDefended,
   marchTargets,
+  type SpinRing,
+  spinsOf,
   type Units,
   whyNot,
 } from "../engine/index.ts";
@@ -23,6 +25,13 @@ export interface Clash {
   defense: number;
   win: number;
   pyrrhic: number;
+}
+
+/** Pasos que giraría cada anillo con lo que se prepara, para enseñarlo antes de confirmar. */
+export function previewOf(intent: Intent): Map<number, number> {
+  if (intent.type !== "spin") return new Map();
+  const { card, ring, steps } = intent;
+  return new Map<SpinRing, number>(card ? spinsOf(card, ring, steps) : [[ring, steps]]);
 }
 
 /** Fuerzas y probabilidad de un ataque, o `null` si no hay batalla o no se sabe a quién se ataca. */
@@ -71,7 +80,8 @@ export function cardLabels(
 /** Si la carta se puede jugar ahora, sin contar todavía a qué apunta. */
 export function cardProblem(view: GameView, card: CardId): string | null {
   const { aim } = CARDS[card];
-  if (aim === "spin") return whyNot(view, { type: "card", card, target: { ring: 1, steps: 1 } });
+  if (aim === "spin" || aim === "sense")
+    return whyNot(view, { type: "card", card, target: { ring: 1, steps: 1 } });
   if (aim === "sector" || aim === "pair") {
     const reason = whyNot(view, { type: "card", card });
     if (reason && !reason.startsWith("Elige")) return reason;

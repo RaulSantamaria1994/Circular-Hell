@@ -13,6 +13,7 @@ import {
   isDefended,
   noUnits,
   RULES,
+  reachOf,
   recruitCost,
   recruitLimit,
   type Sector,
@@ -96,6 +97,7 @@ export function SectorPanel(props: SectorPanelProps) {
   const mine = sector.owner === view.viewer;
   const active = mine && myTurn;
   const garrison = countUnits(sector.units);
+  const reach = reachOf(view, sector);
   const defended = isDefended(sector, view.viewer) || (mine && garrison > 0);
   const canRecruit = sector.terrain === "citadel" || sector.building === "portal";
   const canBuild = active && sector.terrain !== "citadel" && !sector.building;
@@ -127,7 +129,7 @@ export function SectorPanel(props: SectorPanelProps) {
           <>
             {" "}
             Defiende con <b>{baseStrength(view, "defense", sector.owner, sector.units, sector)}</b>{" "}
-            más un dado.
+            más un dado{reach > 0 && `, contando +${reach} de los Bastiones vecinos`}.
           </>
         )}
       </p>

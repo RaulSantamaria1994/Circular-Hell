@@ -107,6 +107,8 @@ export function richestHand(state: PublicState): PlayerId | null {
 function targetProblem(state: PublicState, card: CardId, target: CardTarget = {}): string | null {
   const sector = state.sectors[target.sector ?? -1];
   const other = state.sectors[target.sector2 ?? -1];
+  if (CARDS[card].aim === "sense")
+    return Math.abs(target.steps ?? 0) === 1 ? null : "Elige hacia dónde giran.";
   if (CARDS[card].aim === "spin") {
     const limit = spinLimit(card);
     const steps = Math.abs(target.steps ?? 0);
@@ -319,6 +321,8 @@ function cardTargets(state: PublicState, card: CardId): (CardTarget | undefined)
           SPINS.map((spin) => ({ ring, steps: steps * spin })),
         ),
       );
+    case "sense":
+      return SPINS.map((steps) => ({ steps }));
     case "sector":
       return sectors.map((s) => ({ sector: s.id }));
     case "none":

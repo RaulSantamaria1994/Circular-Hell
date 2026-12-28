@@ -55,7 +55,7 @@ export function Menu({
           view={{ ...showcase, rotation: [0, turns, -turns, turns] }}
           selected={null}
           targets={NO_TARGETS}
-          preview={null}
+          preview={new Map()}
         />
       </div>
       <div className="masthead">

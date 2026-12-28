@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   type Action,
+  alliesOf,
   type BattleCardId,
   baseStrength,
   battleOdds,
+  cardStrength,
   countUnits,
+  EFFECTS,
   FACTIONS,
   type GameState,
   type PlayerId,
@@ -27,6 +30,73 @@ const totals = (state: GameState) => {
   return attack.total - defense.total;
 };
 
+describe("defender", () => {
+  it("un Bastión protege los sectores vecinos de su dueño, y el giro cambia cuáles son", () => {
+    const { state, target } = siege({ imp: 1 }, { imp: 1 });
+    const defense = () => baseStrength(state, "defense", 1, target.units, target);
+    const fort = place(sectorAt(state, 3, 1), 1, {});
+    Object.assign(fort, { building: "bastion", level: 1 });
+    expect(defense()).toBe(1);
+    state.rotation[3] = -1;
+    expect(defense()).toBe(1 + RULES.bastionReach[1]);
+    fort.level = 2;
+    expect(defense()).toBe(1 + RULES.bastionReach[2]);
+    fort.owner = 2;
+    expect(defense()).toBe(1);
+  });
+
+  it("los Bastiones vecinos se suman, y no ayudan al atacar ni en un sector vacío", () => {
+    const { state, target, march } = siege({ imp: 1 }, { imp: 1 });
+    for (const index of [1, 7])
+      Object.assign(place(sectorAt(state, 2, index), 1, {}), { building: "bastion", level: 1 });
+    expect(baseStrength(state, "defense", 1, target.units, target)).toBe(
+      1 + 2 * RULES.bastionReach[1],
+    );
+    expect(baseStrength(state, "attack", 1, target.units, target)).toBe(1);
+    target.units = army({});
+    expect(act(state, march).sectors[target.id].owner).toBe(0);
+  });
+
+  it("Refuerzos suma por cada ejército vecino, y solo al defender", () => {
+    const { state, target } = siege({ imp: 1 }, { imp: 1 });
+    place(sectorAt(state, 2, 1), 1, { imp: 1 });
+    place(sectorAt(state, 2, 7), 1, {});
+    place(sectorAt(state, 1, 0), 2, { imp: 1 });
+    expect(alliesOf(state, target)).toBe(1);
+    const imps = army({ imp: 1 });
+    expect(cardStrength("rescue", "defense", imps, 2)).toBe(2 * EFFECTS.rescuePerArmy);
+    expect(cardStrength("rescue", "attack", imps, 2)).toBe(0);
+  });
+
+  const revenge = (attack: Partial<Units>, attackCard: BattleCardId | null) => {
+    const { state, target, march } = siege(attack, { imp: 1 });
+    state.players[0].hand = attackCard ? [attackCard] : [];
+    state.players[1].hand = ["revenge"];
+    let next = act(state, march);
+    if (attackCard) next = act(next, { type: "battleCard", card: attackCard });
+    next = act(next, { type: "battleCard", card: "revenge" });
+    expect(lastEvent(next, "battle").attackerWins).toBe(true);
+    return next.sectors[target.id].units;
+  };
+
+  it("Represalia sustituye a la baja por ganar por poco", () => {
+    const { state, target, march } = siege({ imp: 4 }, { imp: 1 });
+    state.players[1].hand = ["revenge"];
+    const choice = { type: "battleCard", card: "revenge" } as const;
+    const next = withDice(act(state, march), choice, ({ attack, defense, attackerWins }) => {
+      return attackerWins && attack.total - defense.total <= RULES.pyrrhicMargin;
+    });
+    expect(countUnits(next.sectors[target.id].units)).toBe(2);
+  });
+
+  it("Represalia mata a la mitad de los atacantes si gana quien ataca, nunca al último", () => {
+    expect(revenge({ colossus: 5 }, null)).toEqual(army({ colossus: 2 }));
+    expect(revenge({ champion: 1 }, "smash")).toEqual(army({ champion: 1 }));
+    expect(revenge({ colossus: 5 }, "fodder")).toEqual(army({ colossus: 5 }));
+    expect(revenge({ colossus: 5 }, "silence")).toEqual(army({ colossus: 5 }));
+  });
+});
+
 describe("batalla", () => {
   it("suma el daño fijo de cada tropa, la facción y el Bastión", () => {
     const { state, target } = siege({}, {});
@@ -34,10 +104,10 @@ describe("batalla", () => {
     expect(baseStrength(state, "attack", 1, units, target)).toBe(7);
     expect(baseStrength(state, "attack", 0, units, target)).toBe(8);
     Object.assign(target, { building: "bastion", level: 1 });
-    expect(baseStrength(state, "defense", 1, units, target)).toBe(10);
+    expect(baseStrength(state, "defense", 1, units, target)).toBe(7 + RULES.bastionDefense[1]);
     target.level = 2;
     state.players[1].elite = ["imp", "hound", "colossus"];
-    expect(baseStrength(state, "defense", 1, units, target)).toBe(15);
+    expect(baseStrength(state, "defense", 1, units, target)).toBe(10 + RULES.bastionDefense[2]);
   });
 
   it("la Forja suma su nivel a los ejércitos de su dueño, no a un Bastión vacío", () => {
@@ -46,7 +116,7 @@ describe("batalla", () => {
     expect(baseStrength(state, "attack", 1, army({ imp: 1 }), target)).toBe(3);
     expect(baseStrength(state, "attack", 3, army({ imp: 1 }), target)).toBe(1);
     Object.assign(target, { building: "bastion", level: 1 });
-    expect(baseStrength(state, "defense", 1, army({}), target)).toBe(3);
+    expect(baseStrength(state, "defense", 1, army({}), target)).toBe(RULES.bastionDefense[1]);
   });
 
   it("el Coliseo da almas en cada ataque ganado a otro demonio, y ninguna batalla da Dominio", () => {
@@ -225,7 +295,7 @@ describe("más cartas de combate", () => {
   };
 
   it("Emboscada solo suma al defender; Estampida y Enjambre cuentan tropas propias", () => {
-    expect(clash("ambush", "ambush").bonus).toEqual([0, 3]);
+    expect(clash("ambush", "ambush").bonus).toEqual([0, EFFECTS.ambush]);
     expect(clash("stampede", "swarm").bonus).toEqual([2, 2]);
   });
 
@@ -276,6 +346,8 @@ describe("probabilidades", () => {
     expect(battleOdds(0, 0, null, "curse").win).toBe(0);
     expect(battleOdds(10, 0).win).toBeCloseTo(1);
     const armies = { attack: army({ hound: 2 }), defense: army({ imp: 4 }) };
-    expect(battleOdds(0, 0, "stampede", "swarm", armies).win).toBeCloseTo(battleOdds(0, 0).win);
+    expect(battleOdds(0, 0, "stampede", "swarm", { ...armies, allies: 0 }).win).toBeCloseTo(
+      battleOdds(0, 0).win,
+    );
   });
 });

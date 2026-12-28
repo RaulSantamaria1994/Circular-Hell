@@ -176,8 +176,8 @@ export interface BoardProps {
   selected: number | null;
   /** Sectores que se pueden tocar como destino, con su rótulo si lo tienen. */
   targets: Map<number, string>;
-  /** Giro que se enseña antes de confirmarlo. */
-  preview: { ring: Ring; steps: number } | null;
+  /** Pasos de cada anillo que se enseñan antes de confirmar un giro. */
+  preview: Map<number, number>;
   onPick?: (sector: number) => void;
 }
 
@@ -202,10 +202,10 @@ export function Board({ view, selected, targets, preview, onPick }: BoardProps) 
     <svg className="board" viewBox="-500 -500 1000 1000" aria-label="Tablero">
       <circle className="board-bed" r="497" />
       {([3, 2, 1, 0] as const).map((ring) => {
-        const steps = view.rotation[ring] + (preview?.ring === ring ? preview.steps : 0);
+        const steps = view.rotation[ring] + (preview.get(ring) ?? 0);
         const spin = { "--spin": `${steps * 45}deg` } as CSSProperties;
         return (
-          <g key={ring} className={preview?.ring === ring ? "ring previewed" : "ring"} style={spin}>
+          <g key={ring} className={preview.has(ring) ? "ring previewed" : "ring"} style={spin}>
             {view.sectors
               .filter((sector) => sector.ring === ring)
               .map((sector) => {

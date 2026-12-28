@@ -52,8 +52,10 @@ Miran cómo estás cuando las cumples.
 | Maestría | Completa una rama de tecnología. | 3 |
 | Tributo de almas | Paga 10 almas. | 2 |
 | Tributo de fuego | Paga 8 azufre. | 2 |
+| Muralla | Ten 2 Bastiones. | 2 |
+| Asedio | Ten tropas junto a sectores de los tres rivales. | 2 |
 
-Para la Hueste, la ciudadela no cuenta; para la Legión, sí. En los dos Tributos, lo que pagas se gasta.
+Para la Hueste, la ciudadela no cuenta; para la Legión, sí. En los dos Tributos, lo que pagas se gasta. En el Asedio cuentan también las ciudadelas rivales, y puedes tener las tropas repartidas.
 
 ### Misiones de turno
 
@@ -69,6 +71,12 @@ Cuentan lo que haces en el turno en que las cumples. Lo que lleves se pierde al 
 | Avalancha | Conquista 3 sectores en un turno. | 2 |
 | Cazador | Vence a un guardián de fuerza 3 o más. | 2 |
 | Caos | Juega 2 cataclismos en un turno. | 2 |
+| Vértigo | Gira anillos 3 pasos en un turno. | 2 |
+| Resistencia | Rechaza un ataque de otro demonio desde tu turno anterior. | 3 |
+
+Para Vértigo cuentan tus cartas y el giro de Leviatán, no la rueda. Torbellino suma 3 pasos él solo.
+
+Resistencia mira lo que ha pasado en los turnos de los demás. Si has rechazado un ataque, puedes cumplirla en tu turno; al acabarlo, se olvida.
 
 ## El tablero
 
@@ -142,7 +150,7 @@ Hay batalla cuando entras en un sector con guardián, con tropas rivales o con u
 
 1. Quien ataca elige una carta de combate, o ninguna, sin enseñarla.
 2. Quien defiende elige la suya, o ninguna. Los guardianes no juegan cartas.
-3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Un guardián suma su fuerza.
+3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Un guardián suma su fuerza.
 
 Gana la suma mayor. El empate es de quien defiende.
 
@@ -225,10 +233,12 @@ Un edificio empieza en nivel I. Mejorarlo a nivel II gasta una acción y cuesta 
 | Edificio | Terreno | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- |
 | Mina | Pozo de almas o filón de azufre | 3 azufre | El sector da el doble. | El sector da el triple. |
-| Bastión | Cualquiera | 2 azufre | Suma +3 al defender y defiende aunque no haya tropas. | Suma +5 al defender. |
+| Bastión | Cualquiera | 2 azufre | Suma +4 al defender y defiende aunque no haya tropas. Tus ejércitos en sectores vecinos defienden con +2. | Suma +6 al defender, y tus ejércitos en sectores vecinos, +3. |
 | Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos, salvo los Diablillos. |
 
 El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.
+
+Un Bastión protege a los sectores vecinos de su dueño que tengan tropas u otro Bastión; en uno vacío se sigue entrando sin batalla. Si te protegen varios, se suman. Los vecinos cambian cuando giran los anillos, así que un giro puede dejar a un ejército sin protección.
 
 ### Edificios especiales
 
@@ -245,7 +255,7 @@ Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 
 ## Cartas
 
-El mazo tiene 60 cartas de 29 clases, todas de un solo uso. Cuando se agota, se barajan los descartes.
+El mazo tiene 66 cartas de 32 clases, todas de un solo uso. Cuando se agota, se barajan los descartes.
 
 ### Combate
 
@@ -258,14 +268,18 @@ Se juegan solo durante una batalla, una por bando.
 | Dados cargados | 1 alma | 2 | Tiras dos dados y te quedas el mejor. |
 | Carne de cañón | 1 alma | 2 | Tu bando no sufre bajas, ganes o pierdas. |
 | Maldición | 2 almas | 2 | El dado rival vale 1. |
-| Emboscada | 1 alma | 2 | +3 si defiendes. |
+| Emboscada | 1 alma | 2 | +4 si defiendes. |
+| Refuerzos | 1 alma | 2 | Si defiendes, +3 por cada sector vecino tuyo con tropas. |
+| Represalia | 1 alma | 2 | Si pierdes al defender, muere la mitad de los atacantes, nunca el último. |
 | Estampida | 1 alma | 2 | +2 por cada Cerbero tuyo en la batalla. |
 | Enjambre | 1 alma | 2 | +1 por cada Diablillo tuyo en la batalla. |
 | Sin cuartel | 1 alma | 2 | +1 en esta batalla. Si ganas, mueren todas las tropas rivales. |
 | Botín | 0 almas | 2 | Si ganas, te llevas 3 almas. |
 | Silencio | 1 alma | 2 | Anula la carta de combate rival. |
 
-Una carta anulada se paga y se descarta igual. Carne de cañón protege también de Sin cuartel.
+Una carta anulada se paga y se descarta igual. Carne de cañón protege también de Sin cuartel y de Represalia.
+
+En Refuerzos cuenta también tu ciudadela, si es vecina y tiene tropas. En Represalia, la mitad se redondea hacia arriba y sustituye a la baja por ganar por poco; no se suman.
 
 ### Rápidas
 
@@ -290,11 +304,12 @@ Cambian el tablero y gastan una acción, salvo que hayas completado la rama del 
 | --- | --- | --- | --- |
 | Engranaje | 1 azufre | 3 | Gira un anillo un paso. |
 | Vórtice | 2 azufre | 2 | Gira un anillo de uno a 3 pasos. |
+| Inercia | 2 azufre | 2 | Gira un anillo un paso y ganas 1 acción. |
 | Seísmo | 2 azufre | 2 | Un edificio pierde un nivel. Si era de nivel I, cae. |
 | Falla | 2 azufre | 2 | Intercambia dos sectores del mismo anillo, salvo ciudadelas. |
 | Grieta | 2 azufre | 2 | Lleva un ejército tuyo entero a cualquier sector de su anillo. Si hay enemigos, ataca. |
-| Rueda trucada | 1 azufre | 2 | Eliges qué giro anuncia ahora la rueda. Puede ser uno que ya haya salido. |
-| Torbellino | 2 azufre | 2 | Giran los tres anillos un paso: el interior y el exterior a derechas, y el medio a izquierdas. |
+| Rueda trucada | 1 azufre | 2 | Eliges qué giro anuncia ahora la rueda y robas 2 cartas. Puede ser un giro que ya haya salido. |
+| Torbellino | 1 azufre | 2 | Giran los tres anillos un paso. Eliges hacia dónde van el interior y el exterior; el medio va al contrario. |
 | Erupción | 2 azufre | 2 | Un pozo o un filón tuyo produce 1 más toda la partida. |
 | Profanación | 2 azufre | 2 | Un sector tuyo sin edificio se convierte en ruinas. No vale en el Trono, en la ciudadela ni en otras ruinas. |
 | Despertar | 1 azufre | 2 | Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza 3. Tiene que estar descubierto y sin guardián, y no vale en el Trono ni en ciudadelas. |

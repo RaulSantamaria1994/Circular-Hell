@@ -5,6 +5,7 @@ import {
   buildingFits,
   CARD_IDS,
   CARDS,
+  type CardId,
   countUnits,
   createGame,
   decider,
@@ -14,9 +15,10 @@ import {
   type MissionId,
   RULES,
   UNIT_TYPES,
+  type Units,
   viewFor,
 } from "../src/engine/index.ts";
-import { act, openGame, place, sectorAt } from "./helpers.ts";
+import { act, army, openGame, place, sectorAt } from "./helpers.ts";
 
 const deckSize = CARD_IDS.reduce((sum, id) => sum + CARDS[id].copies, 0);
 
@@ -119,6 +121,46 @@ describe("la IA con Grieta", () => {
     place(sectorAt(state, 2, 4), 0, { imp: 2 });
     expect(choose(state)).toMatchObject({ type: "card", card: "rift" });
   });
+});
+
+describe("la IA al defenderse", () => {
+  /** Mammón, con una sola carta y sin edificios, elige qué hace ante un ataque de Belcebú. */
+  function defend(card: CardId, attack: Partial<Units>, mission: MissionId | null) {
+    const state = openGame();
+    for (const player of state.players) player.missions = [];
+    state.missions = ["wells", "veins", "lands"];
+    if (mission) state.players[1].missions = [mission];
+    Object.assign(state.players[1], { hand: [card], souls: 1 });
+    state.active = 2;
+    const from = place(sectorAt(state, 3, 2), 2, attack);
+    const to = place(sectorAt(state, 3, 1), 1, { imp: 1 });
+    Object.assign(from, { home: null, terrain: "brimstone", yield: 1 });
+    Object.assign(to, { terrain: "brimstone", yield: 1 });
+    const units = army(attack);
+    const battle = act(state, { type: "march", from: from.id, to: to.id, units });
+    return chooseAction(viewFor(battle, 1));
+  }
+
+  it("guarda Represalia si ataca una sola tropa, que no puede morir", () => {
+    expect(defend("revenge", { colossus: 1 }, null)).toMatchObject({ card: null });
+    expect(defend("revenge", { colossus: 4 }, null)).toMatchObject({ card: "revenge" });
+  });
+
+  it("pelea más por un sector si rechazar el ataque cumple Resistencia", () => {
+    const attack = { imp: 1, hound: 1 };
+    expect(defend("ambush", attack, null)).toMatchObject({ card: null });
+    expect(defend("ambush", attack, "holdout")).toMatchObject({ card: "ambush" });
+  });
+});
+
+it("la IA no juega Rueda trucada por robar cartas que no le caben", () => {
+  const state = openGame();
+  for (const sector of state.sectors) if (sector.home !== null) sector.units = army({});
+  for (const player of state.players) player.missions = [];
+  const others: CardId[] = ["fury", "smash", "curse", "loaded", "swarm"];
+  Object.assign(state.players[0], { hand: ["clock", ...others], souls: 0, brimstone: 1 });
+  state.actionsLeft = 1;
+  expect(chooseAction(viewFor(state, 0))).not.toMatchObject({ type: "card", card: "clock" });
 });
 
 describe("motor", () => {

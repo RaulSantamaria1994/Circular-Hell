@@ -1,4 +1,5 @@
 import {
+  alliesOf,
   type BattleCardId,
   type BattleSide,
   baseStrength,
@@ -29,7 +30,11 @@ export function BattleChoice({
   const attacking = battle.attacker === viewer;
   const attack = baseStrength(view, "attack", battle.attacker, battle.units, target);
   const defense = baseStrength(view, "defense", battle.defender, target.units, target);
-  const armies = { attack: battle.units, defense: target.units };
+  const armies = {
+    attack: battle.units,
+    defense: target.units,
+    allies: alliesOf(view, target),
+  };
   const chance = (card: BattleCardId | null) =>
     attacking
       ? battleOdds(attack, defense, card, null, armies).win
@@ -105,8 +110,8 @@ function Side({
       </div>
       <output>{side.total}</output>
       <p>
-        {side.base} de fuerza y {side.die} del dado
-        {bonus > 0 && ` y ${bonus} de la carta`}
+        {side.base} de fuerza
+        {bonus > 0 ? `, ${side.die} del dado y ${bonus} de la carta` : ` y ${side.die} del dado`}
       </p>
       {side.card && (
         <p className="played">
