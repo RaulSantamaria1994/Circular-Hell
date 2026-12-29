@@ -5,6 +5,7 @@ import {
   type CardId,
   cardPrice,
   countUnits,
+  eliteOf,
   isAnchored,
   isRepeated,
   isWheelHeld,
@@ -19,8 +20,9 @@ import {
   type Units,
   whyNot,
 } from "../engine/index.ts";
-import { BattleReport } from "./BattleDialogs.tsx";
+import { BattleChoice, BattleReport } from "./BattleDialogs.tsx";
 import { Board } from "./Board.tsx";
+import { wallsText } from "./battleText.ts";
 import { Clock } from "./Clock.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { GuidePanel } from "./GuidePanel.tsx";
@@ -28,7 +30,16 @@ import { lessonOf, promptOf } from "./guide.ts";
 import { Hand } from "./Hand.tsx";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
-import { cardLabels, clashOf, type Intent, marchLabels, percent, previewOf } from "./plan.ts";
+import {
+  battleId,
+  cardLabels,
+  type Intent,
+  marchLabels,
+  oddsLabel,
+  oddsOf,
+  percent,
+  previewOf,
+} from "./plan.ts";
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
 import { setSound, soundOn } from "./sound.ts";
@@ -50,6 +61,7 @@ import {
   TECH_TEXT,
   toPlayer,
   UNIT_TEXT,
+  unitsText,
 } from "./text.ts";
 import type { MatchControls, Pace } from "./useMatch.ts";
 import { seatText } from "./useRoom.ts";
@@ -76,6 +88,9 @@ export function Game({
   const [tab, setTab] = useState<Tab>("missions");
   const [sound, setSoundState] = useState(soundOn);
   const [chronicle, setChronicle] = useState(false);
+  /** Las rondas que se han mirado de una batalla. La última puede jugarse sola, sin haberla visto. */
+  const [watched, setWatched] = useState({ battle: 0, rounds: 0 });
+  const seenOf = (id: number) => (watched.battle === id ? watched.rounds : 0);
   // La portada y la sala son más largas que la pantalla: la partida se abre por el tablero.
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -100,7 +115,7 @@ export function Game({
     if (!myTurn) return new Map<number, string>();
     if (intent.type === "pick") return cardLabels(view, intent.card, intent.first);
     if (intent.type === "attack")
-      return new Map([[intent.action.to, marchLabel(view, intent.action)]]);
+      return new Map([[intent.action.to, oddsLabel(view, intent.action.to, intent.action.units)]]);
     if (intent.type === "none" && selected !== null && countUnits(marching) > 0)
       return marchLabels(view, selected, marching);
     return new Map<number, string>();
@@ -117,7 +132,7 @@ export function Game({
     }
     if (intent.type === "none" && selected !== null && targets.has(id)) {
       const action = { type: "march", from: selected, to: id, units: marching } as const;
-      if (clashOf(view, id, marching) || !view.sectors[id].revealed)
+      if (oddsOf(view, id, marching) !== null || !view.sectors[id].revealed)
         setIntent({ type: "attack", action });
       else send(action, id);
       return;
@@ -323,7 +338,28 @@ export function Game({
         </nav>
       </aside>
 
-      {battle && !over && <BattleReport view={view} battle={battle} onClose={game.closeBattle} />}
+      {battle && !over && (
+        <BattleReport
+          key={battle.id}
+          view={view}
+          battle={battle}
+          seen={seenOf(battle.id)}
+          onClose={game.closeBattle}
+        />
+      )}
+      {view.battle && game.fighting && (
+        <BattleChoice
+          key={battleId(view)}
+          view={view}
+          deciding={myTurn}
+          whole={game.whole}
+          clock={clock}
+          lost={online?.lost}
+          seen={seenOf(battleId(view))}
+          onSeen={(rounds) => setWatched({ battle: battleId(view), rounds })}
+          onChoose={(tactics) => send({ type: "tactic", tactics })}
+        />
+      )}
       {handoff !== null && (
         <Dialog
           title={`Pasa el dispositivo a ${playerName(view, handoff)}`}
@@ -386,14 +422,6 @@ const isHeld = (view: MatchControls["view"], card: CardId | null, ring: SpinRing
 const looseRing = (view: MatchControls["view"], card: CardId | null): SpinRing =>
   SPIN_RINGS.find((ring) => !isHeld(view, card, ring)) ?? 2;
 
-const marchLabel = (
-  view: Parameters<typeof clashOf>[0],
-  { to, units }: { to: number; units: Units },
-) => {
-  const clash = clashOf(view, to, units);
-  return clash ? percent(clash.win) : "";
-};
-
 function Rivals({ game }: { game: MatchControls }) {
   const { view, humans, skill, turnOf, online } = game;
   return (
@@ -433,9 +461,12 @@ function Rivals({ game }: { game: MatchControls }) {
                     .join(", ")}
                 </span>
               )}
-              {player.elite.length > 0 && (
+              {eliteOf(player).length > 0 && (
                 <span className="known">
-                  Nivel II: {player.elite.map((id) => UNIT_TEXT[id].many).join(", ")}
+                  Mejores:{" "}
+                  {eliteOf(player)
+                    .map((id) => UNIT_TEXT[id].many)
+                    .join(", ")}
                 </span>
               )}
             </span>
@@ -491,18 +522,20 @@ function IntentPanel({
   if (intent.type === "attack") {
     const { action } = intent;
     const target = view.sectors[action.to];
-    const clash = clashOf(view, action.to, action.units);
+    const odds = oddsOf(view, action.to, action.units);
+    const garrison = countUnits(target.units) > 0;
     return (
       <section className="panel">
-        <h2>{clash ? `Atacar ${toPlayer(view, target.owner)}` : "Entrar en lo desconocido"}</h2>
-        {clash ? (
+        <h2>
+          {odds !== null ? `Atacar ${toPlayer(view, target.owner)}` : "Entrar en lo desconocido"}
+        </h2>
+        {odds !== null ? (
           <p>
-            {sectorName(view, target)}. Partes con <b>{clash.attack}</b> contra{" "}
-            <b>{clash.defense}</b>, y cada bando suma un dado. Ganas el <b>{percent(clash.win)}</b>{" "}
-            de las veces.
-            {clash.pyrrhic > 0 &&
-              countUnits(action.units) > 1 &&
-              ` En el ${percent(clash.pyrrhic)} ganas por poco y pierdes una tropa.`}
+            {sectorName(view, target)}. Llevas {unitsText(action.units)}
+            {garrison && ` contra ${unitsText(target.units)}`}. {wallsText(target)} Con tácticas al
+            azar ganarías el <b>{percent(odds)}</b> de las veces.
+            {garrison &&
+              ` Tienes ${RULES.battleRounds} rondas para acabar con todos los defensores.`}
           </p>
         ) : (
           <p>
@@ -514,7 +547,7 @@ function IntentPanel({
         )}
         <div className="row">
           <button type="button" className="primary" onClick={() => onConfirm(action, action.to)}>
-            {clash ? "Atacar" : "Entrar"}
+            {odds !== null ? "Atacar" : "Entrar"}
           </button>
           <button type="button" onClick={onCancel}>
             Cancelar

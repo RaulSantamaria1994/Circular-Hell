@@ -37,8 +37,6 @@ function checkInvariants(state: GameState) {
   expect([...missions].sort()).toEqual([...MISSION_IDS].sort());
   expect(state.missions).toHaveLength(RULES.publicMissions);
   for (const player of state.players) {
-    const champions = state.sectors.filter((s) => s.owner === player.id && s.units.champion > 0);
-    expect(champions.length).toBeLessThanOrEqual(1);
     expect(player.souls).toBeGreaterThanOrEqual(0);
     expect(player.brimstone).toBeGreaterThanOrEqual(0);
     expect(player.hand.length).toBeLessThanOrEqual(RULES.handLimit);

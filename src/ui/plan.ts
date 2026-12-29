@@ -1,8 +1,7 @@
+import { clashAt, forecast, PRECISE } from "../ai/forecast.ts";
 import {
   type Action,
   actionCost,
-  baseStrength,
-  battleOdds,
   CARDS,
   type CardId,
   cardTargets,
@@ -24,13 +23,6 @@ export type Intent =
   | { type: "mission"; card: CardId }
   | { type: "pick"; card: CardId; first: number | null };
 
-export interface Clash {
-  attack: number;
-  defense: number;
-  win: number;
-  pyrrhic: number;
-}
-
 /** Pasos que giraría cada anillo con lo que se prepara, para enseñarlo antes de confirmar. */
 export function previewOf(view: GameView, intent: Intent): Map<number, number> {
   if (intent.type === "ring") return new Map([[intent.ring, 0]]);
@@ -39,22 +31,31 @@ export function previewOf(view: GameView, intent: Intent): Map<number, number> {
   return new Map<SpinRing, number>(card ? spinsOf(view, card, ring, steps) : [[ring, steps]]);
 }
 
-/** Fuerzas y probabilidad de un ataque, o `null` si no hay batalla o no se sabe a quién se ataca. */
-export function clashOf(view: GameView, to: number, units: Units): Clash | null {
+/**
+ * Parte de las veces que se gana un ataque si los dos bandos eligen táctica al azar, o `null` si no
+ * hay batalla o no se sabe a quién se ataca.
+ */
+export function oddsOf(view: GameView, to: number, units: Units): number | null {
   const target = view.sectors[to];
   if (!target.revealed || !isDefended(target, view.active)) return null;
-  const attack = baseStrength(view, "attack", view.active, units, target);
-  const defense = baseStrength(view, "defense", target.owner, target.units, target);
-  return { attack, defense, ...battleOdds(attack, defense) };
+  return forecast(clashAt(view, view.active, units, target), PRECISE).win;
 }
 
+/** Qué batalla se está jugando: el número que tendrá en la crónica cuando acabe. */
+export const battleId = ({ events }: Pick<GameView, "events">) => (events.at(-1)?.id ?? 0) + 1;
+
 export const percent = (value: number) => `${Math.round(value * 100)} %`;
+
+/** El rótulo de un destino: la probabilidad de ganar, o nada si no hay batalla a la vista. */
+export function oddsLabel(view: GameView, to: number, units: Units): string {
+  const odds = oddsOf(view, to, units);
+  return odds === null ? "" : percent(odds);
+}
 
 export function marchLabels(view: GameView, from: number, units: Units): Map<number, string> {
   const labels = new Map<number, string>();
   for (const to of marchTargets(view, from, units)) {
-    const clash = clashOf(view, to, units);
-    labels.set(to, clash ? percent(clash.win) : "");
+    labels.set(to, oddsLabel(view, to, units));
   }
   return labels;
 }
@@ -75,8 +76,7 @@ export function cardLabels(
       if (view.sectors.some((other) => allowed({ sector: id, sector2: other.id })))
         labels.set(id, "");
     } else if (allowed({ sector: first, sector2: id })) {
-      const clash = card === "rift" ? clashOf(view, id, view.sectors[first].units) : null;
-      labels.set(id, clash ? percent(clash.win) : "");
+      labels.set(id, card === "rift" ? oddsLabel(view, id, view.sectors[first].units) : "");
     }
   }
   return labels;

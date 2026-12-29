@@ -6,17 +6,27 @@ import {
   CARD_IDS,
   CARDS,
   FACTION_IDS,
+  faceOf,
   MISSION_IDS,
   MISSIONS,
   RULES,
+  TACTIC_IDS,
+  TACTICS,
+  TACTICS_HAND,
   TECH_BRANCHES,
   UNIT_TYPES,
   UNITS,
 } from "../src/engine/index.ts";
 import {
+  FACE_TEXT,
+  needsText,
+  STANCE_TEXT,
+  TACTIC_TEXT,
+  VERSION_TEXT,
+} from "../src/ui/battleText.ts";
+import {
   BUILDING_TEXT,
   CARD_TEXT,
-  CHAMPION_TEXT,
   FACTION_TEXT,
   MISSION_TEXT,
   needText,
@@ -36,27 +46,39 @@ it("docs/REGLAS.md repite las tablas de los datos del juego", () => {
       return row(name, sin, passive);
     }),
     ...UNIT_TYPES.map((id) => {
-      const { name, note } = UNIT_TEXT[id];
-      const { damage, cost, tech } = UNITS[id];
+      const { name, die, note } = UNIT_TEXT[id];
+      const faces = [1, 2, 3, 4, 5, 6].map((value) => FACE_TEXT[faceOf(id, value, false)]);
+      const { cost, elite } = UNITS[id];
       return row(
         name,
-        damage,
         resourceText("souls", cost),
-        tech ? needText(tech) : "Ninguna",
+        die,
+        ...faces,
+        `${TECH_TEXT[elite].name} II`,
         note,
       );
     }),
-    ...UNIT_TYPES.flatMap((id) => {
-      const { many, elite } = UNIT_TEXT[id];
-      const { training } = UNITS[id];
-      return training && elite ? [row(many, resourceText("brimstone", training), elite)] : [];
-    }),
-    ...FACTION_IDS.map((id) =>
-      row(FACTION_TEXT[id].name, CHAMPION_TEXT[id].name, CHAMPION_TEXT[id].note),
+    ...TACTIC_IDS.flatMap((id) =>
+      TACTICS[id].versions.map((version) => {
+        const { name, effect } = VERSION_TEXT[version.id];
+        const { deck, stance } = TACTICS[id];
+        return row(
+          TACTIC_TEXT[id],
+          UNIT_TEXT[deck].name,
+          STANCE_TEXT[stance],
+          needsText(version),
+          name,
+          effect,
+        );
+      }),
     ),
     ...TECH_BRANCHES.map((id) => {
-      const names = ([1, 2, 3] as const).map((level) => techUnlock(id, level, null).name);
-      return row(TECH_TEXT[id].name, ...names, TECH_TEXT[id].free);
+      const names = ([1, 2, 3] as const).map((level) => techUnlock(id, level).name);
+      return row(TECH_TEXT[id].name, ...names);
+    }),
+    ...TECH_BRANCHES.map((id) => {
+      const { name, detail } = techUnlock(id, 3);
+      return row(name, detail);
     }),
     ...MISSION_IDS.map((id) =>
       row(MISSION_TEXT[id].name, MISSION_TEXT[id].goal, MISSIONS[id].dominion),
@@ -93,9 +115,9 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `caben ${RULES.stackLimit} tropas`,
     `caben ${RULES.handLimit} cartas`,
     `${RULES.startingHand} carta, ${RULES.startingSouls} almas y ${RULES.startingBrimstone} azufre`,
-    `suma +${RULES.buildingDefense} por nivel al ejército que lo defiende`,
-    `suma +${RULES.buildingDefense} por nivel de ese edificio`,
-    `gana por ${RULES.pyrrhicMargin} o menos`,
+    `da ${RULES.buildingDefense} escudo por nivel`,
+    `dura hasta ${RULES.battleRounds} rondas`,
+    `mínimo de ${TACTICS_HAND.min} y un máximo de ${TACTICS_HAND.max}`,
     `El mazo tiene ${deck} cartas de ${CARD_IDS.length} clases`,
   ])
     expect(rules).toContain(phrase);

@@ -1,61 +1,348 @@
-import { type BattleSide, countUnits, type GameEvent, type GameView } from "../engine/index.ts";
+import { type ReactNode, useState } from "react";
+import {
+  type BattleRound,
+  type BattleSide,
+  countUnits,
+  type GameEvent,
+  type GameView,
+  type PlayerId,
+  type RoundSide,
+  RULES,
+  roundsToPlan,
+  type Side,
+  sideOf,
+  TACTICS,
+  type TacticId,
+  UNIT_TYPES,
+  type Units,
+} from "../engine/index.ts";
+import {
+  BEATS_TEXT,
+  improvised,
+  orderText,
+  STANCE_TEXT,
+  TACTIC_TEXT,
+  VERSION_TEXT,
+  versionText,
+  wallsText,
+} from "./battleText.ts";
 import { Dialog } from "./Dialog.tsx";
-import { Die, type DieMark, Icon } from "./icons.tsx";
-import { playerName, plural, resourceText, unitsText } from "./text.ts";
+import { Die, Icon } from "./icons.tsx";
+import {
+  LOST_TEXT,
+  playerName,
+  plural,
+  resourceText,
+  sectorName,
+  toPlayer,
+  unitsText,
+} from "./text.ts";
 
-function Side({ view, side, mark }: { view: GameView; side: BattleSide; mark: DieMark }) {
-  const faction = side.player === null ? null : view.players[side.player].faction;
+const SIDES: Side[] = ["attack", "defense"];
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Quién lucha en cada bando. Sin tropas, un Bastión lucha como un guardián de su dueño. */
+type Fighters = Record<Side, PlayerId | null>;
+
+function Troops({ units }: { units: Units }) {
+  return (
+    <span className="troops">
+      {UNIT_TYPES.filter((type) => units[type] > 0).map((type) => (
+        <span key={type}>
+          <Icon name={type} size={20} /> {units[type]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Lo que ha sacado un bando en una ronda. */
+function RoundPart({
+  view,
+  who,
+  part,
+  superior,
+}: {
+  view: GameView;
+  who: PlayerId | null;
+  part: RoundSide;
+  superior: boolean;
+}) {
+  const { tactic, version, beaten, dice, attack, guard, support, losses } = part;
+  const faction = who === null ? null : view.players[who].faction;
+  const stance = STANCE_TEXT[TACTICS[tactic].stance];
   return (
     <section className={`side ${faction ? `of-${faction}` : ""}`}>
       <h3>
-        <Icon name={faction ?? "guardian"} size={22} />{" "}
-        {side.player === null ? "Guardián" : playerName(view, side.player)}
+        <Icon name={faction ?? "guardian"} size={22} /> {capital(playerName(view, who))}
       </h3>
-      <p>{mark === "trident" ? "Ataca" : "Defiende"}</p>
-      <Die value={side.die} mark={mark} />
-      <output>{side.total}</output>
       <p>
-        {side.base} de fuerza y {side.die} del dado
+        <b>{version ? VERSION_TEXT[version].name : improvised(tactic)}</b>
+        {version && `, ${stance.toLowerCase()}`}
+        {beaten && <em>Vencida</em>}
+        {superior && <em className="best">Superioridad</em>}
+      </p>
+      <div className="dice">
+        {dice.map((die, i) => (
+          <Die key={i} {...die} />
+        ))}
+      </div>
+      <p className="tally">
+        <span role="img" aria-label={plural(attack, "ataque", "ataques")}>
+          <Icon name="trident" size={18} /> {attack}
+        </span>
+        <span role="img" aria-label={plural(guard, "defensa", "defensas")}>
+          <Icon name="shield" size={18} /> {guard}
+        </span>
+        <span role="img" aria-label={plural(support, "apoyo", "apoyos")}>
+          <Icon name="horn" size={18} /> {support}
+        </span>
       </p>
       <p>
-        {countUnits(side.losses) > 0 ? `Muere: ${unitsText(side.losses, faction)}` : "Sin bajas"}
+        {countUnits(losses) > 0
+          ? `${countUnits(losses) > 1 ? "Mueren" : "Muere"} ${unitsText(losses)}.`
+          : "Sin bajas."}
       </p>
     </section>
+  );
+}
+
+const Round = ({ view, round, who }: { view: GameView; round: BattleRound; who: Fighters }) => (
+  <div className="sides">
+    {SIDES.map((side) => (
+      <RoundPart
+        key={side}
+        view={view}
+        who={who[side]}
+        part={round[side]}
+        superior={round.superior === side}
+      />
+    ))}
+  </div>
+);
+
+/** La batalla en curso de quien mira: el resultado de la última ronda y la elección de táctica. */
+export function BattleChoice({
+  view,
+  deciding,
+  whole,
+  clock,
+  lost = false,
+  seen,
+  onSeen,
+  onChoose,
+}: {
+  view: GameView;
+  /** Le toca elegir a quien mira. */
+  deciding: boolean;
+  /** Se ordenan de una vez las tácticas de todas las rondas que quedan. */
+  whole: boolean;
+  clock?: ReactNode;
+  /** Sin conexión, la elección no llegaría al servidor. */
+  lost?: boolean;
+  /** Rondas cuyo resultado ya ha mirado. */
+  seen: number;
+  onSeen: (rounds: number) => void;
+  onChoose: (tactics: TacticId[]) => void;
+}) {
+  const { battle, viewer, active } = view;
+  const [picks, setPicks] = useState<TacticId[]>([]);
+  const mine = sideOf(view, viewer);
+  if (!battle || !mine) return null;
+
+  const { rounds, guards } = battle;
+  const target = view.sectors[battle.to];
+  const who: Fighters = { attack: active, defense: target.owner };
+  const armies: Record<Side, Units> = { attack: battle.units, defense: target.units };
+  const title =
+    mine === "attack"
+      ? `Atacas ${toPlayer(view, target.owner)}`
+      : `${playerName(view, active)} te ataca`;
+  const waiting = playerName(view, who[mine === "attack" ? "defense" : "attack"]);
+  const last = rounds.at(-1);
+  const time = clock && (
+    <p>
+      {deciding ? "Te quedan" : `A ${waiting} le quedan`} {clock}
+    </p>
+  );
+
+  if (last && rounds.length > seen)
+    return (
+      <Dialog title={`Ronda ${rounds.length} de ${RULES.battleRounds}`} className="battle">
+        <Round view={view} round={last} who={who} />
+        {time}
+        {/* biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo. */}
+        <button type="button" className="primary" onClick={() => onSeen(rounds.length)} autoFocus>
+          Siguiente ronda
+        </button>
+      </Dialog>
+    );
+
+  const needed = whole ? roundsToPlan(battle) : 1;
+  const hand = battle.hands[mine].filter((id) => id !== null);
+  const toggle = (id: TacticId) => {
+    if (picks.includes(id)) setPicks(picks.filter((other) => other !== id));
+    else if (needed === 1) setPicks([id]);
+    else if (picks.length < needed) setPicks([...picks, id]);
+  };
+  const walls = wallsText(target);
+  return (
+    <Dialog title={title} className="battle">
+      <p>
+        {sectorName(view, target)}. Ronda {rounds.length + 1} de{" "}
+        {guards > 0 ? 1 : RULES.battleRounds}.{" "}
+        {guards === 0 && "Si al acabar quedan defensores, el sector sigue siendo suyo."}
+      </p>
+      <div className="armies">
+        {SIDES.map((side) => {
+          const id = who[side];
+          return (
+            <p key={side} className={id === null ? "" : `of-${view.players[id].faction}`}>
+              <b>{capital(playerName(view, id))}</b>
+              <Troops
+                units={
+                  side === "defense" && guards > 0
+                    ? { imp: 0, colossus: guards, hound: 0 }
+                    : armies[side]
+                }
+              />
+            </p>
+          );
+        })}
+      </div>
+      {walls && <p>{walls}</p>}
+      {time}
+      {lost && <p role="alert">{LOST_TEXT}</p>}
+      {deciding ? (
+        <>
+          <p>
+            {needed > 1
+              ? `Toca ${needed} tácticas en el orden de las rondas. Nadie las verá hasta jugarlas.`
+              : "Elige una táctica en secreto."}{" "}
+            <small>{BEATS_TEXT}</small>
+          </p>
+          <div className="choices tactics">
+            {hand.map((id) => {
+              const { stance, deck } = TACTICS[id];
+              const { name, effect } = versionText(id, armies[mine]);
+              const place = picks.indexOf(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={stance}
+                  aria-pressed={place >= 0}
+                  disabled={lost}
+                  onClick={() => toggle(id)}
+                >
+                  <Icon name={deck} size={28} />
+                  <span>
+                    <b>{TACTIC_TEXT[id]}</b> <em>{STANCE_TEXT[stance]}</em>
+                    <small>
+                      <b>{name}.</b> {effect} {orderText(id, armies[mine])}
+                    </small>
+                  </span>
+                  {place >= 0 && needed > 1 && <strong>{place + 1}</strong>}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            className="primary sticky"
+            disabled={lost || picks.length !== needed}
+            onClick={() => {
+              setPicks([]);
+              onChoose(picks);
+            }}
+          >
+            {needed === 1
+              ? "Jugar táctica"
+              : picks.length < needed
+                ? `Faltan ${needed - picks.length}`
+                : "Dar las órdenes"}
+          </button>
+        </>
+      ) : (
+        <p aria-live="polite">{waiting} elige su táctica.</p>
+      )}
+    </Dialog>
+  );
+}
+
+function Outcome({ view, side }: { view: GameView; side: BattleSide }) {
+  const { player, units, losses } = side;
+  return (
+    <p className={player === null ? "" : `of-${view.players[player].faction}`}>
+      <b>{capital(playerName(view, player))}</b>
+      <span>
+        {countUnits(losses)} de {countUnits(units)} bajas
+      </span>
+    </p>
   );
 }
 
 export function BattleReport({
   view,
   battle,
+  seen,
   onClose,
 }: {
   view: GameView;
   battle: Extract<GameEvent, { type: "battle" }>;
+  /** Rondas que ya ha visto quien mira: se empieza por la siguiente. */
+  seen: number;
   onClose: () => void;
 }) {
-  const { attack, defense, attackerWins, retreat, spoils, cards } = battle;
+  const { attack, defense, attackerWins, rounds, spoils, cards } = battle;
+  const [shown, setShown] = useState(Math.min(seen, rounds.length - 1));
   const winner = attackerWins ? attack : defense;
+  const name = capital(playerName(view, winner.player));
+  const ended = shown >= rounds.length - 1;
+  const round = rounds[shown];
+  const next = () => (ended ? onClose() : setShown(shown + 1));
   return (
     <Dialog
-      title={`Gana ${playerName(view, winner.player)}`}
+      title={ended ? (attackerWins ? `Gana ${name}` : `${name} resiste`) : `Ronda ${shown + 1}`}
       onClose={onClose}
       className="battle report"
     >
-      <div className="sides">
-        <Side view={view} side={attack} mark="trident" />
-        <Side view={view} side={defense} mark="shield" />
-      </div>
-      <p>
-        {attack.total === defense.total && "Empate: gana quien defiende. "}
-        {spoils > 0 &&
-          `${playerName(view, winner.player)} se lleva ${resourceText("souls", spoils)}. `}
-        {cards > 0 &&
-          `${playerName(view, winner.player)} roba ${plural(cards, "carta", "cartas")} por su Coliseo. `}
-        {retreat !== null && `${playerName(view, defense.player)} se retira a un sector vecino.`}
-      </p>
-      {/* biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo. */}
-      <button type="button" className="primary" onClick={onClose} autoFocus>
-        Seguir
+      {rounds.length > 1 && (
+        <div className="segments">
+          {rounds.map((_, i) => (
+            <button key={i} type="button" aria-pressed={i === shown} onClick={() => setShown(i)}>
+              Ronda {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      {round && (
+        <Round view={view} round={round} who={{ attack: attack.player, defense: defense.player }} />
+      )}
+      {ended && (
+        <>
+          <div className="armies">
+            <Outcome view={view} side={attack} />
+            <Outcome view={view} side={defense} />
+          </div>
+          <p>
+            {!attackerWins &&
+              countUnits(attack.losses) < countUnits(attack.units) &&
+              "Los atacantes vivos vuelven a su sector. "}
+            {spoils > 0 && `${name} se lleva ${resourceText("souls", spoils)}. `}
+            {cards > 0 && `${name} roba ${plural(cards, "carta", "cartas")} por su Coliseo. `}
+          </p>
+        </>
+      )}
+      <button
+        key={shown}
+        type="button"
+        className="primary sticky"
+        onClick={next}
+        // biome-ignore lint/a11y/noAutofocus: es la acción principal del diálogo.
+        autoFocus
+      >
+        {ended ? "Seguir" : "Siguiente ronda"}
       </button>
     </Dialog>
   );

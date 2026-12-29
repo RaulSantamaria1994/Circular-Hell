@@ -4,18 +4,17 @@ import {
   BUILDINGS,
   type BuildingId,
   type CardId,
-  CHAMPIONS,
+  countUnits,
   EFFECTS,
   type Effect,
+  ELITE_LEVEL,
   FACTIONS,
   type FactionId,
   type GameEvent,
   isEclipsed,
   MISSIONS,
   type MissionId,
-  type Player,
   type PublicState,
-  REAVER_KILLS,
   type Requirement,
   type Resource,
   type Ring,
@@ -31,11 +30,14 @@ import {
 export const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
+export const resourceText = (resource: Resource, count: number) =>
+  resource === "souls" ? plural(count, "alma", "almas") : `${count} azufre`;
+
 export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passive: string }> = {
   baal: {
     name: "Baal",
     sin: "Ira",
-    passive: `Suma +${FACTIONS.baal.attack} al atacar y saquea ${FACTIONS.baal.plunder} alma en cada ataque que gana.`,
+    passive: `Saquea ${resourceText("souls", FACTIONS.baal.plunder)} en cada ataque que gana.`,
   },
   mammon: {
     name: "Mammón",
@@ -45,7 +47,7 @@ export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passiv
   belcebu: {
     name: "Belcebú",
     sin: "Gula",
-    passive: `Devora a sus caídos: gana ${FACTIONS.belcebu.soulsPerOwnDeath} alma por cada tropa suya que muere.`,
+    passive: `Devora a sus caídos: gana ${FACTIONS.belcebu.soulsPerOwnDeath} alma por cada tropa suya que muere, hasta ${FACTIONS.belcebu.soulsPerBattle} por batalla.`,
   },
   leviatan: {
     name: "Leviatán",
@@ -54,80 +56,46 @@ export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passiv
   },
 };
 
+/** `die` es el color de su dado. */
 export const UNIT_TEXT: Record<
   UnitType,
-  { name: string; many: string; note: string; elite: string | null }
+  { name: string; many: string; die: string; note: string }
 > = {
   imp: {
     name: "Diablillo",
     many: "Diablillos",
-    note: "Barato. Es el primero en morir.",
-    elite: `Tus ejércitos con algún Diablillo suman +${EFFECTS.elite}.`,
-  },
-  hound: {
-    name: "Cerbero",
-    many: "Cerberos",
-    note: "Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente.",
-    elite: `Tus ejércitos con algún Cerbero suman +${EFFECTS.elite}.`,
-  },
-  wraith: {
-    name: "Espectro",
-    many: "Espectros",
-    note: "Si marcha sin otras tropas, cruza cualquier sector y llega al siguiente. Con Cerberos, solo cruza los tuyos.",
-    elite: null,
-  },
-  reaver: {
-    name: "Verdugo",
-    many: "Verdugos",
-    note: `Si su bando gana la batalla, mata ${REAVER_KILLS} tropa más.`,
-    elite: null,
+    die: "blanco",
+    note: "Ataca poco, pero apoya y defiende mucho.",
   },
   colossus: {
     name: "Coloso",
     many: "Colosos",
-    note: "Mucho daño en poco sitio.",
-    elite: `Cada Coloso tuyo suma +${EFFECTS.elite}.`,
+    die: "negro",
+    note: "Ataca y defiende.",
   },
-  champion: {
-    name: "Unidad propia",
-    many: "Unidades propias",
-    note: "Cada demonio tiene la suya. Solo puedes tener una en el tablero.",
-    elite: null,
-  },
-};
-
-export const CHAMPION_TEXT: Record<FactionId, { name: string; note: string }> = {
-  baal: { name: "Moloch", note: `Suma +${CHAMPIONS.baalAttack} más al atacar.` },
-  mammon: {
-    name: "Becerro de oro",
-    note: `Da ${CHAMPIONS.mammonSouls} almas en cada cosecha.`,
-  },
-  belcebu: {
-    name: "Reina de las moscas",
-    note: `En cada cosecha cría ${CHAMPIONS.belcebuImps} Diablillo en su sector, si cabe.`,
-  },
-  leviatan: {
-    name: "Hidra",
-    note: "Si marcha sola, llega a cualquier sector de su anillo.",
+  hound: {
+    name: "Cerbero",
+    many: "Cerberos",
+    die: "rojo",
+    note: "Ataca y apoya. Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente.",
   },
 };
-
-/** Nombre y nota de una tropa. La unidad propia los toma de su demonio. */
-export const unitText = (type: UnitType, faction: FactionId | null) =>
-  type === "champion" && faction ? CHAMPION_TEXT[faction] : UNIT_TEXT[type];
 
 /** Las ramas de tecnología y lo que deja gratis completarlas. */
-export const TECH_TEXT: Record<TechBranch, { name: string; free: string }> = {
+export const TECH_TEXT: Record<TechBranch, { name: string; last: string; free: string }> = {
   war: {
     name: "Guerra",
+    last: "Marcha forzada",
     free: "Tu primera marcha de cada turno no gasta acción.",
   },
   industry: {
     name: "Industria",
+    last: "Obra sin descanso",
     free: "Construir y mejorar edificios no gasta acción.",
   },
   abyss: {
     name: "Abismo",
+    last: "Conjuro libre",
     free: "Jugar cartas no gasta acción.",
   },
 };
@@ -141,7 +109,7 @@ export const SKILL_TEXT: Record<Skill, { name: string; detail: string }> = {
 export const LEVEL_TEXT = ["", "I", "II", "III"];
 
 export const needText = ({ branch, level }: Requirement) =>
-  branch ? `${TECH_TEXT[branch].name} ${LEVEL_TEXT[level]}` : `cualquier rama ${LEVEL_TEXT[level]}`;
+  `${TECH_TEXT[branch].name} ${LEVEL_TEXT[level]}`;
 
 const target = (id: MissionId) => MISSIONS[id].target;
 export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
@@ -165,11 +133,8 @@ export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
   },
   legion: { name: "Legión", goal: `Ten ${target("legion")} tropas en el tablero.` },
   giants: { name: "Gigantes", goal: `Ten ${target("giants")} Colosos en el tablero.` },
-  elites: {
-    name: "Guardia negra",
-    goal: `Ten ${target("elites")} tropas en el tablero entre Espectros, Verdugos y tu unidad propia.`,
-  },
-  veterans: { name: "Veteranos", goal: `Mejora a nivel II ${target("veterans")} tipos de tropa.` },
+  pack: { name: "Guardia negra", goal: `Ten ${target("pack")} Cerberos en el tablero.` },
+  veterans: { name: "Veteranos", goal: `Ten ${target("veterans")} ramas en nivel II.` },
   scholar: { name: "Saber prohibido", goal: `Investiga ${target("scholar")} tecnologías.` },
   master: { name: "Maestría", goal: "Completa una rama de tecnología." },
   soulTribute: { name: "Tributo de almas", goal: `Paga ${target("soulTribute")} almas.` },
@@ -217,8 +182,8 @@ export const BUILDING_TEXT: Record<
     name: "Bastión",
     place: "Cualquiera",
     effects: [
-      `Suma +${RULES.bastionDefense[1]} al defender y defiende aunque no haya tropas. Tus ejércitos en sectores vecinos defienden con +${RULES.bastionReach[1]}.`,
-      `Suma +${RULES.bastionDefense[2]} al defender, y tus ejércitos en sectores vecinos, +${RULES.bastionReach[2]}.`,
+      `Da ${plural(RULES.bastionDefense, "escudo", "escudos")} en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 1.`,
+      `Da ${RULES.bastionDefense * 2} escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza 2.`,
     ],
   },
   portal: {
@@ -226,7 +191,7 @@ export const BUILDING_TEXT: Record<
     place: "Cualquiera",
     effects: [
       "Permite invocar tropas en el sector.",
-      `Las tropas que invocas en él cuestan ${RULES.portalDiscount} alma menos, salvo los Diablillos.`,
+      `Las tropas que invocas en él cuestan ${resourceText("souls", RULES.portalDiscount)} menos cada una.`,
     ],
   },
   altar: {
@@ -248,7 +213,10 @@ export const BUILDING_TEXT: Record<
   forge: {
     name: "Forja",
     place: "Cráter",
-    effects: ["Todos tus ejércitos suman +1.", "Todos tus ejércitos suman +2."],
+    effects: [
+      "En cada ronda de batalla vuelves a tirar un dado que haya fallado.",
+      "Vuelves a tirar dos dados que hayan fallado.",
+    ],
   },
   pandemonium: {
     name: "Pandemónium",
@@ -260,21 +228,27 @@ export const BUILDING_TEXT: Record<
   },
 };
 
-/** Lo que abre un nivel de tecnología. */
-export function techUnlock(branch: TechBranch, level: 1 | 2 | 3, faction: FactionId | null) {
-  const opens = (need: Requirement | null) =>
-    need?.level === level && (need.branch === null || need.branch === branch);
-  const unit = UNIT_TYPES.find((type) => opens(UNITS[type].tech));
-  if (unit) {
-    const { name, note } = unitText(unit, faction);
-    const { damage, cost } = UNITS[unit];
-    const extra = level === 3 ? ` ${TECH_TEXT[branch].free}` : "";
-    const detail = `Tropa de daño ${damage}, ${resourceText("souls", cost)}. ${note}${extra}`;
-    return { name, detail };
+/** Lo que da un nivel de tecnología. */
+export function techUnlock(branch: TechBranch, level: 1 | 2 | 3): { name: string; detail: string } {
+  if (level === 3) return { name: TECH_TEXT[branch].last, detail: TECH_TEXT[branch].free };
+  const names: string[] = [];
+  const details: string[] = [];
+  for (const type of UNIT_TYPES) {
+    if (level !== ELITE_LEVEL || UNITS[type].elite !== branch) continue;
+    const { many, die } = UNIT_TEXT[type];
+    names.push(`${many} mejores`);
+    details.push(`Uno de los tres fallos de tu dado ${die} pasa a ser un ataque.`);
   }
-  const building = BUILDING_IDS.find((id) => opens(BUILDINGS[id].tech)) as BuildingId;
-  const { name, place, effects } = BUILDING_TEXT[building];
-  return { name, detail: `Edificio. Terreno: ${place.toLowerCase()}. ${effects[0]}` };
+  for (const id of BUILDING_IDS) {
+    const { tech } = BUILDINGS[id];
+    if (tech?.branch !== branch || tech.level !== level) continue;
+    const { name, place, effects } = BUILDING_TEXT[id];
+    names.push(name);
+    details.push(
+      `${names.length > 1 ? `${name}: edificio` : "Edificio"}. Terreno: ${place.toLowerCase()}. ${effects[0]}`,
+    );
+  }
+  return { name: names.join(" y "), detail: details.join(" ") };
 }
 
 export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
@@ -371,16 +345,10 @@ export const RING_TEXT: Record<Ring, string> = {
   3: "anillo exterior",
 };
 
-export const resourceText = (resource: Resource, count: number) =>
-  resource === "souls" ? plural(count, "alma", "almas") : `${count} azufre`;
-
-export function unitsText(units: Units, faction: FactionId | null): string {
+export function unitsText(units: Units): string {
   const parts = (Object.keys(UNIT_TEXT) as UnitType[])
     .filter((type) => units[type] > 0)
-    .map((type) => {
-      const { name } = unitText(type, faction);
-      return plural(units[type], name, UNIT_TEXT[type].many);
-    });
+    .map((type) => plural(units[type], UNIT_TEXT[type].name, UNIT_TEXT[type].many));
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}` : (parts[0] ?? "");
 }
 
@@ -439,10 +407,6 @@ export function terrainText(sector: Sector): string {
 export const spinText = (steps: number) =>
   `${plural(Math.abs(steps), "paso", "pasos")} ${steps > 0 ? "a derechas" : "a izquierdas"}`;
 
-/** Daño de una tropa de un jugador, con su mejora si suma por cada una. */
-export const damageText = (type: UnitType, player: Player | null) =>
-  UNITS[type].damage + (type === "colossus" && player?.elite.includes(type) ? EFFECTS.elite : 0);
-
 /** El nombre de un sector dentro de una frase. */
 function placeText(state: Pick<PublicState, "players" | "sectors">, id: number): string {
   const name = sectorName(state, state.sectors[id]);
@@ -498,7 +462,6 @@ export function effectsOn(state: PublicState, sector: Sector): string[] {
 /** Una línea de crónica, o `null` si el suceso no se cuenta. */
 export function eventText(state: PublicState, event: GameEvent): string | null {
   const who = "player" in event ? playerName(state, event.player) : "";
-  const troops = (units: Units, player: number) => unitsText(units, state.players[player].faction);
   const at = (id: number) => placeText(state, id);
   switch (event.type) {
     case "turn":
@@ -514,24 +477,23 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
     case "undo":
       return `${who} deshace su última acción.`;
     case "march":
-      return `${who} mueve ${troops(event.units, event.player)}.`;
+      return `${who} mueve ${unitsText(event.units)}.`;
     case "capture":
       return event.previous === null
         ? `${who} conquista: ${at(event.sector)}.`
         : `${who} arrebata a ${playerName(state, event.previous)}: ${at(event.sector)}.`;
     case "battle": {
       const { attack, defense, attackerWins } = event;
-      const [winner, loser] = attackerWins ? [attack, defense] : [defense, attack];
-      return `${capital(playerName(state, winner.player))} vence ${toPlayer(state, loser.player)} por ${winner.total} a ${loser.total}.`;
+      const [one, other] = attackerWins ? [attack, defense] : [defense, attack];
+      const lost = countUnits(attack.losses) + (event.guards > 0 ? 0 : countUnits(defense.losses));
+      return `${capital(playerName(state, one.player))} ${attackerWins ? "vence" : "resiste"} ${toPlayer(state, other.player)}. ${lost > 0 ? `${lost > 1 ? "Mueren" : "Muere"} ${plural(lost, "tropa", "tropas")}` : "No muere nadie"}.`;
     }
     case "recruit":
-      return `${who} invoca ${troops(event.units, event.player)}.`;
+      return `${who} invoca ${unitsText(event.units)}.`;
     case "build":
       return event.level > 1
         ? `${who} mejora a nivel II: ${BUILDING_TEXT[event.building].name}.`
         : `${who} construye: ${BUILDING_TEXT[event.building].name}.`;
-    case "train":
-      return `${who} mejora a nivel II sus ${UNIT_TEXT[event.unit].many}.`;
     case "research":
       return `${who} investiga ${TECH_TEXT[event.branch].name} ${LEVEL_TEXT[event.level]}.`;
     case "claim":

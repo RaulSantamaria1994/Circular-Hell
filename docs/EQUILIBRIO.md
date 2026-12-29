@@ -19,21 +19,36 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 27,2 % | 27,9 % |
-| Gana Mammón | 21,0 % | 17,2 % |
-| Gana Belcebú | 21,9 % | 26,5 % |
-| Gana Leviatán | 29,9 % | 28,3 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 23,6 / 27,4 / 21,8 / 27,2 % | 26,4 / 27,9 / 23,5 / 22,2 % |
-| Rondas, media | 11,0 | 11,0 |
-| Minutos estimados, media | 94 | 93 |
-| Minutos estimados, 80 % central | 76 a 112 | 75 a 110 |
-| Ventaja media del ganador | 7,2 | 7,3 |
+| Gana Baal | 23,8 % | 20,8 % |
+| Gana Mammón | 24,7 % | 23,1 % |
+| Gana Belcebú | 24,0 % | 26,5 % |
+| Gana Leviatán | 27,5 % | 29,6 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 28,8 / 27,1 / 19,6 / 24,6 % | 29,0 / 28,2 / 20,7 / 22,1 % |
+| Rondas, media | 12,4 | 12,4 |
+| Minutos estimados, media | 108 | 108 |
+| Minutos estimados, 80 % central | 83 a 130 | 84 a 132 |
+| Ventaja media del ganador | 5,7 | 5,7 |
 
-De cada 100 de Dominio, 50 salen de misiones públicas, 35 de secretas y 15 del Trono. Cada demonio cumple entre 6 y 7 misiones por partida, y quien gana, casi 8. Hay unas 43 batallas por partida, dos de cada tres entre demonios, y quien ataca gana el 86 %.
+De cada 100 de Dominio, 53 salen de misiones secretas, 43 de públicas y 4 del Trono. Cada demonio cumple unas 6 misiones por partida, y quien gana, algo más de 8.
 
-Cada demonio investiga entre 3 y 4 de los 9 niveles, así que elige.
+Las secciones «Cartas», «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate.
 
-Las secciones «Azufre», «Defensa y giro», «Edificios» y «Niveles de la IA» son de versiones anteriores, cuando había cartas de combate y se cobraban al jugarlas.
+## Combate
+
+Hay unas 38 batallas por partida, dos de cada tres entre demonios. Estas duran 2 rondas de media.
+
+| Batallas | Antes | Ahora |
+| --- | --- | --- |
+| Gana quien ataca | 86 % | 70 % |
+| El demonio atacado resiste | 15 % | 27 % |
+
+| Tropa | Parte de las invocadas | Invocadas por demonio | Invocadas por quien gana |
+| --- | --- | --- | --- |
+| Cerbero | 40 % | 11,6 | 11,6 |
+| Coloso | 35 % | 10,2 | 12,5 |
+| Diablillo | 25 % | 7,3 | 9,4 |
+
+Ninguna llega a la mitad, que es el límite.
 
 ## Cartas
 
@@ -105,21 +120,21 @@ Con un Coliseo de 2 almas por nivel, desde la ronda 9 sobraban 6,7 almas por tur
 
 ## Niveles de la IA
 
-Un demonio en «Difícil» contra tres del nivel de la fila. Las dos primeras salen de 384 partidas con la semilla 3:
+Un demonio en «Difícil» contra tres del nivel de la fila. Las dos primeras salen de 192 partidas con la semilla 3:
 
 | Los otros tres | Gana el que juega en «Difícil» | Su Dominio | Dominio de los otros | Minutos estimados |
 | --- | --- | --- | --- | --- |
-| Fácil | 88 % | 26,9 | 9,8 | 103 |
-| Normal | 43 % | 22,5 | 17,1 | 109 |
-| Difícil | 25 %, por ser cuatro iguales | | | 100 |
+| Fácil | 95 % | 22,4 | 7,7 | 104 |
+| Normal | 53 % | 18,8 | 13,3 | 112 |
+| Difícil | 25 %, por ser cuatro iguales | | | 108 |
 
-El margen es de unos 5 puntos. En «Fácil» la IA pasa por alto el 60 % de sus opciones en cada turno, y en «Normal», el 30 %. Con el 80 %, el que juega en «Difícil» ganó las 96 partidas de una prueba.
+El margen de «Normal» es de unos 7 puntos. En «Fácil» la IA pasa por alto el 60 % de sus opciones en cada turno, y en «Normal», el 30 %.
 
 Estos números comparan IA con IA. Cuánto gana una persona en cada nivel no se ha medido.
 
 ## Cómo se estima el tiempo
 
-Los minutos son una estimación, sin medir con personas: 25 segundos por turno, 22 por acción, 25 por batalla y 8 por carta comprada o misión cumplida.
+Los minutos son una estimación, sin medir con personas: 25 segundos por turno, 22 por acción, 20 por ronda de batalla y 8 por carta comprada o misión cumplida.
 
 ## Qué se probó
 
@@ -148,6 +163,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | La IA cuenta lo que da un edificio al momento y su defensa | 24 % | 29 % | 22 % | 26 % |
 | Cartas a ciegas, sin coste al jugarlas ni cartas de combate, y Mammón las compra por 1 menos | 27 % | 20 % | 24 % | 29 % |
 | La IA no gasta en cartas el azufre que pide una misión, y no se repite una carta en curso | 28 % | 19 % | 24 % | 29 % |
+| Batallas por rondas con tres tropas y tácticas; Baal sin +1, Belcebú con tope y meta en 22 | 22 % | 24 % | 25 % | 29 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
@@ -160,9 +176,11 @@ Con las misiones, los costes y la meta también se ajustaron:
 
 - La IA no pacta ni se alía contra quien va ganando, y las personas sí.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
-- Mammón gana el 19,1 % de media, el que menos, y con la semilla 11 se queda en el 17,2 %, por debajo del límite. En 720 partidas el margen es de unos 3 puntos. No se ha corregido porque el combate va a cambiar y habrá que volver a medir.
-- Quien gana construye casi el doble de Bastiones que la media. No se sabe si gana por eso o si los construye porque va ganando.
-- La IA completa Industria 0,2 veces por jugador y partida, Guerra otras 0,2 y casi nunca Abismo, menos de 0,1. Puede que valore mal jugar cartas sin gastar acción o que la rama sea floja.
-- Las misiones que más se cumplen son Columna infernal, Saqueo, Asedio y Hueste. Las que menos, Muralla, Avalancha y Tributo de fuego.
-- La IA juega poco Ancla, Eclipse, Erupción, Cadena y Puente: menos de una vez cada dos partidas. Son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
+- Desde la ronda 9 sobran 10 almas al acabar el turno, casi el doble que antes, cuando sobraban 5,5. No se ha corregido.
+- Casi nadie construye Bastiones: 0,3 por partida entre los cuatro, cuando antes eran 1,5. Puede que valgan poco o que la IA no sepa valorarlos.
+- Quien juega primero o segundo gana casi 3 de cada 10 partidas, y quien juega tercero, 2.
+- Cada demonio cambia más de 6 misiones por partida, cuando antes eran 2. La IA lo hace cuando no encuentra nada mejor para una acción.
+- Todos investigan Industria I. Guerra I la investigan tres de cada cuatro demonios, y Abismo I, seis de cada diez.
+- Las misiones que más se cumplen son Guardia negra, Hueste y Gigantes. Las que menos, Muralla y Avalancha.
+- La IA juega poco Ancla, Despertar y Cadena: son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
 - Si divierte, solo lo dicen las partidas con personas.

@@ -4,6 +4,7 @@ import {
   createGame,
   type GameEvent,
   type GameState,
+  legalActions,
   noUnits,
   type PlayerId,
   type Sector,
@@ -48,14 +49,21 @@ export function lastEvent<T extends GameEvent["type"]>(state: GameState, type: T
   return state.events.findLast((e) => e.type === type) as Extract<GameEvent, { type: T }>;
 }
 
-/** Avanza la semilla hasta que los próximos dados cumplan la condición. */
+/** Acaba la batalla en curso: cada bando juega sus tácticas en el orden en que las tiene. */
+export function finish(state: GameState): GameState {
+  let next = state;
+  while (next.battle) next = act(next, legalActions(next)[0]);
+  return next;
+}
+
+/** Avanza la semilla hasta que la batalla que abre la acción acabe como se pide. */
 export function withDice(
   state: GameState,
   action: Action,
   accept: (battle: Extract<GameEvent, { type: "battle" }>) => boolean,
 ): GameState {
   for (let rng = 1; rng < 5000; rng++) {
-    const next = act({ ...state, rng }, action);
+    const next = finish(act({ ...state, rng }, action));
     const battle = lastEvent(next, "battle");
     if (battle && accept(battle)) return next;
   }

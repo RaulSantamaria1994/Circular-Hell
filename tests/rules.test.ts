@@ -11,7 +11,6 @@ import {
   legalActions,
   RULES,
   type Terrain,
-  UNITS,
   viewFor,
 } from "../src/engine/index.ts";
 import { act, army, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
@@ -193,7 +192,7 @@ describe("acciones", () => {
     state = act(state, { type: "build", sector: sector.id, building: "portal" });
     state = act(state, { type: "recruit", sector: sector.id, units: army({ colossus: 1 }) });
     expect(state.sectors[sector.id].units.colossus).toBe(1);
-    expect(state.players[0].souls).toBe(14);
+    expect(state.players[0].souls).toBe(18);
   });
 
   it("Leviatán gira un anillo gratis una vez por turno", () => {
@@ -208,18 +207,6 @@ describe("acciones", () => {
 });
 
 describe("mejoras y edificios especiales", () => {
-  it("mejorar tropas gasta una acción y azufre, y no se repite", () => {
-    const state = openGame();
-    const next = act(state, { type: "train", unit: "hound" });
-    expect(next.players[0]).toMatchObject({ elite: ["hound"], dominion: 0 });
-    expect(next.players[0].brimstone).toBe(20 - (UNITS.hound.training ?? 0));
-    expect(next.actionsLeft).toBe(RULES.actionsPerTurn - 1);
-    expect(reasonFor(next, { type: "train", unit: "hound" })).toMatch(/nivel II/);
-    next.players[0].brimstone = 0;
-    expect(reasonFor(next, { type: "train", unit: "imp" })).toMatch(/azufre/);
-    expect(reasonFor(next, { type: "train", unit: "wraith" })).toMatch(/no se mejora/);
-  });
-
   it("un edificio hace efecto al construirlo", () => {
     let state = openGame();
     state.players[0].tech = { war: 0, industry: 2, abyss: 1 };
@@ -277,7 +264,7 @@ describe("mejoras y edificios especiales", () => {
     expect(reasonFor(state, { type: "build", sector: 0, building: "pandemonium" })).toBeNull();
   });
 
-  it("un Portal de nivel II abarata Cerberos y Colosos, no Diablillos", () => {
+  it("un Portal de nivel II abarata una alma cada tropa", () => {
     const state = openGame();
     const { id } = Object.assign(sectorAt(state, 2, 0), {
       owner: 0,
@@ -286,7 +273,7 @@ describe("mejoras y edificios especiales", () => {
     });
     const units = army({ imp: 1, hound: 1, colossus: 1 });
     const next = act(state, { type: "recruit", sector: id, units });
-    expect(next.players[0].souls).toBe(20 - 8);
+    expect(next.players[0].souls).toBe(20 - 3);
   });
 });
 

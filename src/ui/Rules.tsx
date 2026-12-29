@@ -3,29 +3,48 @@ import {
   CARD_IDS,
   CARDS,
   cardPrice,
-  FACTION_IDS,
+  faceOf,
   MISSION_IDS,
   MISSIONS,
   RULES,
+  TACTIC_IDS,
+  TACTICS,
+  TACTICS_HAND,
   TECH_BRANCHES,
   UNIT_TYPES,
   UNITS,
+  type UnitType,
 } from "../engine/index.ts";
+import {
+  BEATS_TEXT,
+  killsText,
+  needsText,
+  STANCE_TEXT,
+  TACTIC_TEXT,
+  VERSION_TEXT,
+} from "./battleText.ts";
 import { Dialog } from "./Dialog.tsx";
-import { Icon } from "./icons.tsx";
+import { Die, Icon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
   CARD_TEXT,
-  CHAMPION_TEXT,
-  FACTION_TEXT,
   LEVEL_TEXT,
   MISSION_TEXT,
   needText,
+  plural,
   resourceText,
   TECH_TEXT,
   techUnlock,
   UNIT_TEXT,
 } from "./text.ts";
+
+const Faces = ({ unit }: { unit: UnitType }) => (
+  <div className="dice">
+    {[1, 2, 3, 4, 5, 6].map((value) => (
+      <Die key={value} unit={unit} face={faceOf(unit, value, false)} />
+    ))}
+  </div>
+);
 
 export function Rules({ onClose }: { onClose: () => void }) {
   return (
@@ -52,7 +71,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <b>Construir.</b> Levantas un edificio con azufre en un sector tuyo.
         </li>
         <li>
-          <b>Mejorar.</b> Pagas azufre y subes a nivel II un edificio tuyo o un tipo de tropa.
+          <b>Mejorar.</b> Pagas azufre y subes a nivel II un edificio tuyo.
         </li>
         <li>
           <b>Investigar.</b> Pagas azufre y subes un nivel en una rama de tecnología.
@@ -79,20 +98,38 @@ export function Rules({ onClose }: { onClose: () => void }) {
       </p>
       <h3>Batalla</h3>
       <p>
-        Cada bando suma el daño de sus tropas y un dado: cada tridente o escudo de la cara suma 1.
-        Gana la suma mayor; el empate es de quien defiende.
+        Una batalla entre demonios dura hasta {RULES.battleRounds} rondas. Al empezar, cada bando
+        roba una táctica por tropa, con un mínimo de {TACTICS_HAND.min} y un máximo de{" "}
+        {TACTICS_HAND.max}. En cada ronda:
       </p>
+      <ol>
+        <li>
+          Los dos eligen una táctica en secreto y la descubren a la vez. No se puede repetir en la
+          misma batalla.
+        </li>
+        <li>{BEATS_TEXT}</li>
+        <li>
+          Cada tropa tira su dado. El tridente es un ataque; el escudo, una defensa; el cuerno, un
+          apoyo, y el hueso roto, un fallo.
+        </li>
+        <li>
+          Tiene superioridad quien vence con su táctica. Si ninguna vence, quien saca más apoyos.
+        </li>
+        <li>
+          Cada ataque que el rival no para con una defensa mata una tropa suya, en el orden que dice
+          tu táctica.
+        </li>
+      </ol>
       <ul>
         <li>
-          Quien pierde entierra la mitad de sus tropas, redondeando hacia arriba, y se retira. Caen
-          primero las más débiles.
+          Conquistas el sector si mueren todos los defensores y te queda alguna tropa. Si no, los
+          atacantes vivos vuelven a su sector.
         </li>
         <li>
-          Quien defiende suma el Bastión del sector y los de sus sectores vecinos. Si un giro los
-          separa, pierde esa protección. Otro edificio del sector suma +{RULES.buildingDefense} por
-          nivel si hay tropas. En un sector vacío y sin Bastión se entra sin batalla.
+          Un guardián lucha una sola ronda, con tantos dados de Coloso como su fuerza y una táctica
+          al azar. Se va si pierde todos sus dados o si pierde más que tú.
         </li>
-        <li>Quien gana por {RULES.pyrrhicMargin} o menos pierde una tropa, nunca la última.</li>
+        <li>En un sector vacío y sin Bastión se entra sin batalla.</li>
       </ul>
       <h3>De dónde sale el Dominio</h3>
       <ul>
@@ -117,14 +154,11 @@ export function Rules({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       <h3>Tecnología</h3>
-      <p>
-        Cada rama tiene tres niveles, que cuestan {RULES.techCost.join(", ")} azufre. Completar una
-        abre tu unidad propia.
-      </p>
+      <p>Cada rama tiene tres niveles, que cuestan {RULES.techCost.join(", ")} azufre.</p>
       {TECH_BRANCHES.map((branch) => (
         <ul key={branch} className="plain">
           {([1, 2, 3] as const).map((level) => {
-            const { name, detail } = techUnlock(branch, level, null);
+            const { name, detail } = techUnlock(branch, level);
             return (
               <li key={level}>
                 <span>
@@ -139,39 +173,59 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </ul>
       ))}
       <h3>Tropas</h3>
-      <p>Las tropas de nivel II llevan un aro claro.</p>
+      <p>
+        Cada una cuesta {resourceText("souls", UNITS.imp.cost)}. Las mejores llevan un aro claro: su
+        tecnología cambia un fallo del dado por un ataque.
+      </p>
       <ul className="plain">
-        {UNIT_TYPES.filter((type) => type !== "champion").map((type) => (
+        {UNIT_TYPES.map((type) => (
           <li key={type}>
             <Icon name={type} size={24} />
             <span>
-              <b>{UNIT_TEXT[type].name}.</b> Daño {UNITS[type].damage},{" "}
-              {resourceText("souls", UNITS[type].cost)}. {UNIT_TEXT[type].note}
-              {UNITS[type].tech && ` Necesita ${needText(UNITS[type].tech)}.`}
-              {UNIT_TEXT[type].elite &&
-                ` Nivel II, ${UNITS[type].training} azufre: ${UNIT_TEXT[type].elite}`}
-            </span>
-          </li>
-        ))}
-        {FACTION_IDS.map((id) => (
-          <li key={id}>
-            <Icon name={id} size={24} />
-            <span>
-              <b>
-                {CHAMPION_TEXT[id].name}, de {FACTION_TEXT[id].name}.
-              </b>{" "}
-              Daño {UNITS.champion.damage}, {resourceText("souls", UNITS.champion.cost)}.{" "}
-              {CHAMPION_TEXT[id].note} Solo puede haber una.
+              <b>{UNIT_TEXT[type].name}.</b> {UNIT_TEXT[type].note} Mejora con{" "}
+              {TECH_TEXT[UNITS[type].elite].name} II.
+              <Faces unit={type} />
             </span>
           </li>
         ))}
       </ul>
+      <p>
+        En la cara con una raya, el cuerno cuenta mientras los apoyos deciden la superioridad. Si ya
+        la ha decidido la táctica, cuenta el escudo.
+      </p>
+      <h3>Tácticas</h3>
+      <p>
+        Las que cuentas son de las tropas que llevas. De cada una se juega la primera versión que
+        permitan tus tropas vivas. Salvo las que repiten apoyos, piden superioridad.
+      </p>
+      {UNIT_TYPES.map((type) => (
+        <ul key={type} className="plain">
+          {TACTIC_IDS.filter((id) => TACTICS[id].deck === type).map((id) => (
+            <li key={id}>
+              <Icon name={type} size={24} />
+              <span>
+                <b>
+                  {TACTIC_TEXT[id]}, {STANCE_TEXT[TACTICS[id].stance].toLowerCase()}.
+                </b>{" "}
+                {TACTICS[id].versions.map((version) => (
+                  <span key={version.id}>
+                    Con {needsText(version)}, {VERSION_TEXT[version.id].name}:{" "}
+                    {VERSION_TEXT[version.id].effect}{" "}
+                    {version.order && `${killsText(version.order)} `}
+                  </span>
+                ))}
+                {killsText(TACTICS[id].order)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ))}
       <h3>Edificios</h3>
       <p>
-        Un edificio hace efecto en cuanto lo construyes. Además, salvo el Bastión, suma +
-        {RULES.buildingDefense} por nivel al ejército que defiende su sector. Mejorarlo cuesta lo
-        mismo que construirlo. Los especiales solo se levantan en su terreno. En el tablero, el
-        nivel II se ve en amarillo.
+        Un edificio hace efecto en cuanto lo construyes. Además, salvo el Bastión, da{" "}
+        {plural(RULES.buildingDefense, "escudo", "escudos")} por nivel al ejército que defiende su
+        sector, solo en la primera ronda de la batalla. Mejorarlo cuesta lo mismo que construirlo.
+        Los especiales solo se levantan en su terreno. En el tablero, el nivel II se ve en amarillo.
       </p>
       <ul className="plain">
         {(Object.keys(BUILDING_TEXT) as (keyof typeof BUILDING_TEXT)[]).map((id) => (

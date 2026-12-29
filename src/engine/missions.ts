@@ -1,15 +1,13 @@
 import { type Board, countUnits, neighbors, SLOTS, slotsOf } from "./board.ts";
-import { levelsOf } from "./combat.ts";
+import { eliteOf, levelsOf } from "./combat.ts";
 import { BUILDINGS, MISSIONS, RULES, TECH_BRANCHES, type UNITS } from "./data.ts";
 import type { MissionId, Player, PlayerId, PublicState, Requirement, Terrain } from "./types.ts";
 
 type Table = Board & Pick<PublicState, "players" | "feats" | "active">;
 
-/** Si un jugador tiene la tecnología que pide un edificio o una tropa. */
+/** Si un jugador tiene la tecnología que pide un edificio. */
 export function hasTech(player: Player, need: Requirement | null): boolean {
-  if (!need) return true;
-  if (need.branch) return player.tech[need.branch] >= need.level;
-  return TECH_BRANCHES.some((branch) => player.tech[branch] >= need.level);
+  return !need || player.tech[need.branch] >= need.level;
 }
 
 /** Cuántas misiones puede cumplir un jugador en un turno. */
@@ -64,10 +62,10 @@ export function missionProgress(state: Table, id: PlayerId, mission: MissionId):
       return land.reduce((sum, s) => sum + countUnits(s.units), 0);
     case "giants":
       return troops("colossus");
-    case "elites":
-      return troops("wraith") + troops("reaver") + troops("champion");
+    case "pack":
+      return troops("hound");
     case "veterans":
-      return player.elite.length;
+      return eliteOf(player).length;
     case "scholar":
       return TECH_BRANCHES.reduce((sum, branch) => sum + player.tech[branch], 0);
     case "master":

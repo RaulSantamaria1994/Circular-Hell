@@ -930,10 +930,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .sides {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.side:not([class*="of-"]) {
+:is(.side, .armies > p):not([class*="of-"]) {
   --own: var(--basalt-1);
 }
 .side {
@@ -946,16 +945,115 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   background: color-mix(in srgb, var(--own) 22%, var(--deep));
   text-align: center;
 }
-.side output {
-  font: 700 64px / 0.9 var(--title);
+.side em,
+.tactics em {
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: var(--ground);
+  font-size: 15px;
+  font-style: normal;
+  white-space: nowrap;
 }
+.side em {
+  display: inline-block;
+  margin-inline-start: 6px;
+}
+.side em.best {
+  background: var(--sulphur);
+  color: var(--deep);
+  font-weight: 700;
+}
+.dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.tally {
+  display: flex;
+  gap: 14px;
+  font: 700 24px / 1 var(--title);
+}
+.tally .icon {
+  vertical-align: -2px;
+}
+/* Cada tropa tira un dado de su color. */
 .die {
-  width: 76px;
+  width: 46px;
   fill: var(--deep);
   animation: roll 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2);
 }
 .die .body {
   fill: var(--bone);
+  stroke: var(--deep);
+  stroke-width: 0.8;
+}
+.die.colossus,
+.die.hound {
+  fill: var(--bone);
+}
+.die.colossus .body {
+  fill: #17060b;
+  stroke: var(--bone);
+}
+.die.hound .body {
+  fill: #b3261e;
+}
+.die.lost {
+  opacity: 0.35;
+}
+/* Lo que pasa por debajo al desplazar no se tiene que ver. */
+:is(.battle, .rules) .sticky {
+  box-shadow:
+    0 0 0 8px var(--deep),
+    0 16px 0 8px var(--deep);
+}
+.battle .sticky:disabled {
+  background: var(--basalt-3);
+  color: var(--bone-dim);
+  opacity: 1;
+}
+.armies {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.armies > p {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border-inline-start: 4px solid var(--own);
+  background: var(--raised);
+}
+.troops {
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.troops .icon {
+  vertical-align: -4px;
+}
+.tactics button {
+  align-items: start;
+}
+.tactics button[aria-pressed="true"] {
+  background: var(--bone);
+  color: var(--deep);
+}
+.tactics button[aria-pressed="true"] small {
+  color: var(--deep);
+}
+.tactics button[aria-pressed="true"] em {
+  color: var(--bone);
+}
+.rules .dice {
+  justify-content: start;
+  margin-block: 6px;
+}
+.rules .die {
+  width: 36px;
+  animation: none;
 }
 @keyframes roll {
   from {
@@ -1012,9 +1110,13 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .rules h3 {
   margin-top: 10px;
 }
-.rules ul {
+.rules :is(ul, ol) {
   display: grid;
   gap: 6px;
+}
+.rules ol {
+  padding-inline-start: 20px;
+  list-style: decimal;
 }
 .rules ul:not(.plain) {
   padding-inline-start: 20px;

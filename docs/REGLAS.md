@@ -4,7 +4,7 @@ Cuatro grandes demonios se disputan un infierno de anillos que giran. Cada uno e
 
 ## Cómo se gana
 
-La partida acaba al cerrar la ronda en la que algún demonio llega a 26 de Dominio, o al cerrar la ronda 15. Gana quien tenga más Dominio. Los empates se deshacen por sectores, después por almas más azufre y, si sigue el empate, a favor de quien juega más tarde.
+La partida acaba al cerrar la ronda en la que algún demonio llega a 22 de Dominio, o al cerrar la ronda 15. Gana quien tenga más Dominio. Los empates se deshacen por sectores, después por almas más azufre y, si sigue el empate, a favor de quien juega más tarde.
 
 El Dominio sale de dos sitios:
 
@@ -45,9 +45,9 @@ Miran cómo estás cuando las cumples.
 | Obra maestra | Ten 2 edificios de nivel II. | 3 |
 | Hueste | Reúne 5 tropas en un sector que no sea tu ciudadela. | 2 |
 | Legión | Ten 12 tropas en el tablero. | 2 |
-| Gigantes | Ten 3 Colosos en el tablero. | 3 |
-| Guardia negra | Ten 2 tropas en el tablero entre Espectros, Verdugos y tu unidad propia. | 3 |
-| Veteranos | Mejora a nivel II 2 tipos de tropa. | 2 |
+| Gigantes | Ten 5 Colosos en el tablero. | 3 |
+| Guardia negra | Ten 3 Cerberos en el tablero. | 3 |
+| Veteranos | Ten 2 ramas en nivel II. | 2 |
 | Saber prohibido | Investiga 5 tecnologías. | 3 |
 | Maestría | Completa una rama de tecnología. | 3 |
 | Tributo de almas | Paga 10 almas. | 2 |
@@ -80,7 +80,7 @@ Resistencia mira lo que ha pasado en los turnos de los demás. Si has rechazado 
 
 ## El tablero
 
-En el centro está el Trono, con un guardián de fuerza 7. Lo rodean tres anillos: el interior tiene 4 sectores; el medio, 8, y el exterior, 8.
+En el centro está el Trono, con un guardián de fuerza 5. Lo rodean tres anillos: el interior tiene 4 sectores; el medio, 8, y el exterior, 8.
 
 Son vecinos los sectores que comparten lado, dentro del mismo anillo o entre anillos contiguos. El Trono es vecino de todo el anillo interior.
 
@@ -122,7 +122,7 @@ Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 1 carta
 | Marchar | Mueves las tropas que elijas de un sector tuyo a un vecino. |
 | Invocar | Pagas almas y pones las tropas que quieras en tu ciudadela o en un Portal tuyo. |
 | Construir | Pagas azufre y levantas un edificio en un sector tuyo. |
-| Mejorar | Pagas azufre y subes a nivel II un edificio tuyo o un tipo de tropa. |
+| Mejorar | Pagas azufre y subes a nivel II un edificio tuyo. |
 | Investigar | Pagas azufre y subes un nivel en una rama de tecnología. |
 | Cambiar una misión | Descartas una misión secreta y robas otra. |
 | Jugar una carta | Cambias el tablero o las reglas. No cuesta nada más. |
@@ -149,20 +149,44 @@ Una ciudadela solo la pisa su dueño, así que nadie queda eliminado.
 
 Hay batalla cuando entras en un sector con guardián, con tropas rivales o con un Bastión rival.
 
-Cada bando tira un dado y suma el daño de sus tropas, sus mejoras y sus Forjas. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Si el sector tiene otro edificio y tropas, suma +2 por nivel de ese edificio. Un guardián suma su fuerza.
+Entre demonios dura hasta 3 rondas. Contra un guardián, una sola.
 
-Las caras del dado llevan de 1 a 6 símbolos, y cada uno suma 1: tridentes para quien ataca y escudos para quien defiende.
+### Tácticas
 
-Gana la suma mayor. El empate es de quien defiende.
+Al empezar, cada bando roba al azar una táctica por tropa, con un mínimo de 3 y un máximo de 5. Son de las tropas que lleva: una de cada tipo, la cuarta del tipo del que más tiene y la quinta del segundo. Si lleva menos de tres tipos, las que falten hasta la tercera son del que más tiene. Al acabar la batalla se devuelven todas.
 
-Las bajas son estas, y mueren primero las tropas más débiles:
+### Cada ronda
 
-- Quien pierde entierra la mitad de sus tropas, redondeando hacia arriba.
-- Quien gana por 2 o menos pierde una tropa, nunca la última.
+1. **Elegir.** Cada bando elige una táctica en secreto, y las dos se descubren a la vez. Una táctica no se repite en la misma batalla.
+2. **Comparar.** Ofensiva vence a Maniobra, Maniobra vence a Defensiva y Defensiva vence a Ofensiva. La táctica vencida no hace efecto.
+3. **Tirar.** Cada tropa tira su dado.
+4. **Superioridad.** La tiene quien ha vencido con su táctica. Si ninguna vence, quien ha sacado más apoyos. Si empatan, nadie.
+5. **Efecto.** Quien tiene la superioridad aplica el efecto de su táctica. Las que vuelven a tirar cuernos hacen efecto sin ella, si no las han vencido.
+6. **Bajas.** Los dos bandos golpean a la vez. Cada ataque que el rival no para con una defensa mata una tropa suya. Mueren por vueltas, una de cada tipo, en el orden que dice la táctica de quien golpea.
 
-Si gana quien ataca, ocupa el sector. Los defensores que queden se retiran al sector propio vecino con más hueco; mueren los que no quepan, o todos si no hay ninguno. Si gana quien defiende, los atacantes que queden siguen en el sector del que salieron.
+En una pantalla compartida entre dos personas, cada una ordena de una vez sus tácticas para las tres rondas, y el dispositivo cambia de manos una sola vez.
 
-Un guardián que pierde desaparece. Uno que gana conserva toda su fuerza.
+### Cómo acaba
+
+- Si mueren todos los defensores y queda algún atacante, el sector se conquista y pasan los vivos.
+- Si tras 3 rondas quedan defensores, gana quien defiende. Los atacantes vivos vuelven al sector del que salieron.
+- Si mueren todos a la vez, el sector sigue siendo de quien lo defendía.
+
+Nadie se retira antes de tiempo.
+
+### Guardianes
+
+Un guardián tira tantos dados de Coloso como su fuerza y juega una táctica al azar. Se va si pierde todos sus dados o si pierde más que tú, siempre que te quede alguna tropa. Si no, se queda con toda su fuerza.
+
+Un Bastión sin tropas lucha igual, con la fuerza de su nivel, y suma además sus escudos.
+
+### Edificios en la batalla
+
+| Edificio | Qué hace |
+| --- | --- |
+| Bastión en el sector | Suma 1 escudo por nivel a quien defiende, en cada ronda |
+| Otro edificio en el sector | Suma 1 escudo por nivel a quien defiende, solo en la primera ronda |
+| Forja, esté donde esté | Su dueño vuelve a tirar un fallo por nivel en cada ronda, al atacar y al defender |
 
 ## La rueda
 
@@ -174,9 +198,9 @@ La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta qu
 
 | Demonio | Pecado | Habilidad |
 | --- | --- | --- |
-| Baal | Ira | Suma +1 al atacar y saquea 1 alma en cada ataque que gana. |
+| Baal | Ira | Saquea 1 alma en cada ataque que gana. |
 | Mammón | Avaricia | Cosecha 1 azufre más en cada turno y cada carta le cuesta 1 menos. |
-| Belcebú | Gula | Devora a sus caídos: gana 1 alma por cada tropa suya que muere. |
+| Belcebú | Gula | Devora a sus caídos: gana 1 alma por cada tropa suya que muere, hasta 2 por batalla. |
 | Leviatán | Envidia | Una vez por turno gira gratis un anillo un paso y gana 1 alma. |
 
 El saqueo de Baal también cuenta al vencer a un guardián.
@@ -185,63 +209,105 @@ El saqueo de Baal también cuenta al vencer a un guardián.
 
 Hay tres ramas de tres niveles. Investigar un nivel gasta una acción, y los niveles I, II y III cuestan 3, 4, 6 azufre. Cada rama se investiga en orden.
 
-| Rama | Nivel I | Nivel II | Nivel III | Al completarla |
-| --- | --- | --- | --- | --- |
-| Guerra | Coliseo | Verdugo | Unidad propia | Tu primera marcha de cada turno no gasta acción. |
-| Industria | Forja | Pandemónium | Unidad propia | Construir y mejorar edificios no gasta acción. |
-| Abismo | Altar | Espectro | Unidad propia | Jugar cartas no gasta acción. |
+| Rama | Nivel I | Nivel II | Nivel III |
+| --- | --- | --- | --- |
+| Guerra | Coliseo | Colosos mejores | Marcha forzada |
+| Industria | Forja | Diablillos mejores y Pandemónium | Obra sin descanso |
+| Abismo | Altar | Cerberos mejores | Conjuro libre |
 
-La primera rama que completas te da acceso a tu unidad propia, sea cual sea. La tecnología hace falta para construir un edificio o invocar una tropa. Si conquistas un edificio, funciona aunque no la tengas.
+El nivel II de cada rama mejora un tipo de tropa: con el dado de esa tropa, el 3 pasa de fallo a ataque. Vale para las que tienes y para las que invoques después.
+
+El nivel III te ahorra acciones:
+
+| Nivel III | Qué hace |
+| --- | --- |
+| Marcha forzada | Tu primera marcha de cada turno no gasta acción. |
+| Obra sin descanso | Construir y mejorar edificios no gasta acción. |
+| Conjuro libre | Jugar cartas no gasta acción. |
+
+La tecnología hace falta para construir un edificio especial. Si conquistas uno, funciona aunque no la tengas.
 
 ## Tropas
 
-| Tropa | Daño | Coste | Tecnología | Nota |
-| --- | --- | --- | --- | --- |
-| Diablillo | 1 | 1 alma | Ninguna | Barato. Es el primero en morir. |
-| Cerbero | 2 | 3 almas | Ninguna | Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente. |
-| Espectro | 3 | 3 almas | Abismo II | Si marcha sin otras tropas, cruza cualquier sector y llega al siguiente. Con Cerberos, solo cruza los tuyos. |
-| Verdugo | 3 | 4 almas | Guerra II | Si su bando gana la batalla, mata 1 tropa más. |
-| Coloso | 4 | 6 almas | Ninguna | Mucho daño en poco sitio. |
-| Unidad propia | 5 | 7 almas | cualquier rama III | Cada demonio tiene la suya. Solo puedes tener una en el tablero. |
+Las tres cuestan lo mismo y se pueden invocar desde el principio. Lo que cambia es su dado:
 
-### La unidad propia
+| Tropa | Coste | Dado | 1 | 2 | 3 | 4 | 5 | 6 | Mejora con | Nota |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Diablillo | 2 almas | blanco | fallo | fallo | fallo | apoyo o defensa | apoyo y defensa | ataque | Industria II | Ataca poco, pero apoya y defiende mucho. |
+| Coloso | 2 almas | negro | fallo | fallo | fallo | defensa | ataque | ataque | Guerra II | Ataca y defiende. |
+| Cerbero | 2 almas | rojo | fallo | fallo | fallo | apoyo | ataque | ataque | Abismo II | Ataca y apoya. Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente. |
 
-| Demonio | Unidad | Qué hace |
-| --- | --- | --- |
-| Baal | Moloch | Suma +2 más al atacar. |
-| Mammón | Becerro de oro | Da 3 almas en cada cosecha. |
-| Belcebú | Reina de las moscas | En cada cosecha cría 1 Diablillo en su sector, si cabe. |
-| Leviatán | Hidra | Si marcha sola, llega a cualquier sector de su anillo. |
+En los dados, el tridente es un ataque; el escudo con cuernos, una defensa; el cuerno de guerra, un apoyo, y el hueso roto, un fallo.
 
-Si tu unidad propia muere, puedes volver a invocarla.
+El 5 del Diablillo vale a la vez apoyo y defensa, y las tácticas que vuelven a tirar cuernos lo conservan. En el 4, una raya separa los dos símbolos, porque solo vale uno: apoyo si ninguna táctica vence a la otra, y defensa si alguna vence.
 
-### Tropas de nivel II
+## Tácticas
 
-Solo se mejoran Diablillos, Cerberos y Colosos. Mejorar un tipo gasta una acción. Vale para todas las que tienes y las que invoques después, y dura toda la partida.
+Hay 15, cinco de cada tropa. Cada una tiene dos versiones, y se juega la primera que permitan tus tropas vivas en ese momento. Si no puedes con ninguna, la táctica se improvisa: cuenta para comparar, pero no hace efecto. La pantalla enseña solo la versión que te toca.
 
-| Tropa | Coste | Efecto |
-| --- | --- | --- |
-| Diablillos | 3 azufre | Tus ejércitos con algún Diablillo suman +1. |
-| Cerberos | 3 azufre | Tus ejércitos con algún Cerbero suman +1. |
-| Colosos | 4 azufre | Cada Coloso tuyo suma +1. |
+| Táctica | Tropa | Clase | Pide | Versión | Efecto |
+| --- | --- | --- | --- | --- | --- |
+| Fuego concentrado | Diablillo | Ofensiva | 1 Diablillo y 1 Coloso | Avance seguro | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Fuego concentrado | Diablillo | Ofensiva | 1 Diablillo y 1 Cerbero | Descarga coordinada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Volea disuasoria | Diablillo | Defensiva | 2 Diablillos | Cortina de flechas | +1 escudo por cada Diablillo tuyo. |
+| Volea disuasoria | Diablillo | Defensiva | 1 Diablillo | Fuego de cobertura | +1 escudo por cada dos Diablillos, redondeando hacia arriba. |
+| Volea de apoyo | Diablillo | Defensiva | 1 Diablillo y 1 Coloso | Defensa solidaria | Matar a cada tropa tuya cuesta dos ataques. |
+| Volea de apoyo | Diablillo | Defensiva | 1 Diablillo | Fuego de cobertura | +1 escudo por cada dos Diablillos, redondeando hacia arriba. |
+| Mantener la distancia | Diablillo | Maniobra | 2 Diablillos | Guerrilla | El rival pierde sus dos mejores dados. |
+| Mantener la distancia | Diablillo | Maniobra | 1 Diablillo | Hostigamiento | El rival pierde su mejor dado. |
+| Señuelo | Diablillo | Maniobra | 1 Diablillo y 1 Cerbero | Falsa retirada | Le quitas al rival su mejor dado y lo sumas tú. |
+| Señuelo | Diablillo | Maniobra | 1 Diablillo | Hostigamiento | El rival pierde su mejor dado. |
+| Choque frontal | Coloso | Ofensiva | 2 Colosos | Marcha imparable | Tus tridentes cuentan también como escudos, y tus escudos, como tridentes. |
+| Choque frontal | Coloso | Ofensiva | 1 Coloso | Embate acorazado | Tus escudos cuentan también como tridentes. |
+| Choque combinado | Coloso | Ofensiva | 1 Coloso y 1 Cerbero | Martillo y yunque | Se duplican los tridentes de tus Colosos o de tus Cerberos, los que más sumen. |
+| Choque combinado | Coloso | Ofensiva | 1 Coloso | Embate acorazado | Tus escudos cuentan también como tridentes. |
+| Mantener la línea | Coloso | Defensiva | 2 Colosos | Muro de picas | Sumas a los tuyos los tridentes del rival. |
+| Mantener la línea | Coloso | Defensiva | 1 Coloso | Muro de escudos | Matar a cada Coloso tuyo cuesta dos ataques. |
+| Cerrar filas | Coloso | Defensiva | 1 Diablillo y 1 Coloso | Defensa solidaria | Matar a cada tropa tuya cuesta dos ataques. |
+| Cerrar filas | Coloso | Defensiva | 1 Coloso | Muro de escudos | Matar a cada Coloso tuyo cuesta dos ataques. |
+| Marcha ordenada | Coloso | Maniobra | 1 Diablillo y 1 Coloso | Cebo y acribillar | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Marcha ordenada | Coloso | Maniobra | 1 Coloso y 1 Cerbero | Desviación calculada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Asalto directo | Cerbero | Ofensiva | 2 Cerberos | Carga arrolladora | +1 tridente por cada Cerbero tuyo. |
+| Asalto directo | Cerbero | Ofensiva | 1 Cerbero | Punta de lanza | +1 tridente. |
+| Asalto relámpago | Cerbero | Ofensiva | 1 Coloso y 1 Cerbero | Martillo y yunque | Se duplican los tridentes de tus Colosos o de tus Cerberos, los que más sumen. |
+| Asalto relámpago | Cerbero | Ofensiva | 1 Cerbero | Primer golpe | Las tropas que matan tus Cerberos caen antes de usar su dado. |
+| Caballería de escolta | Cerbero | Defensiva | 1 Diablillo y 1 Cerbero | Cubrir la retirada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Caballería de escolta | Cerbero | Defensiva | 1 Coloso y 1 Cerbero | Retirada ordenada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Aprovechar la velocidad | Cerbero | Maniobra | 2 Cerberos | Maniobra de pinza | Tus cuernos cuentan como tridentes, y golpeas primero a la tropa rival más escasa, donde no valen escudos. |
+| Aprovechar la velocidad | Cerbero | Maniobra | 1 Cerbero | Flanqueo veloz | Golpeas primero a la tropa rival más escasa, donde no valen escudos. |
+| Rodeo | Cerbero | Maniobra | 1 Diablillo y 1 Cerbero | Falsa retirada | Le quitas al rival su mejor dado y lo sumas tú. |
+| Rodeo | Cerbero | Maniobra | 1 Cerbero | Flanqueo veloz | Golpeas primero a la tropa rival más escasa, donde no valen escudos. |
+
+El mejor dado es uno de ataque o, si no hay, uno de defensa.
+
+En qué orden matan:
+
+| Tácticas | Orden |
+| --- | --- |
+| Fuego concentrado, Choque frontal, Choque combinado | Coloso, Cerbero, Diablillo |
+| Volea disuasoria, Volea de apoyo, Caballería de escolta | Diablillo, Coloso, Cerbero |
+| Mantener la distancia, Señuelo | Coloso, Diablillo, Cerbero |
+| Mantener la línea, Cerrar filas | Cerbero, Coloso, Diablillo |
+| Marcha ordenada, Aprovechar la velocidad, Rodeo | Cerbero, Diablillo, Coloso |
+| Asalto directo, Asalto relámpago | Diablillo, Cerbero, Coloso |
+
+Tres versiones matan dos del primer tipo en cada vuelta, y no una: Guerrilla, dos Colosos; Muro de picas, dos Cerberos, y Carga arrolladora, dos Diablillos.
 
 ## Edificios
 
 Un edificio empieza en nivel I y hace efecto en cuanto lo construyes: la Mina da al momento lo que suma, el Altar su misión y el Pandemónium su acción. Mejorarlo a nivel II gasta una acción, cuesta lo mismo que construirlo y también se nota al momento.
 
-Todo edificio ayuda a conservar su sector: suma +2 por nivel al ejército que lo defiende. El Bastión tiene sus propios valores, y es el único que defiende sin tropas.
+Todo edificio ayuda a conservar su sector: da 1 escudo por nivel al ejército que lo defiende, solo en la primera ronda. El Bastión los da en todas, y es el único que defiende sin tropas.
 
 ### Edificios comunes
 
 | Edificio | Terreno | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- |
 | Mina | Pozo de almas o filón de azufre | 2 azufre | El sector da 2 más en cada cosecha. | El sector da 4 más en cada cosecha. |
-| Bastión | Cualquiera | 2 azufre | Suma +4 al defender y defiende aunque no haya tropas. Tus ejércitos en sectores vecinos defienden con +2. | Suma +6 al defender, y tus ejércitos en sectores vecinos, +3. |
-| Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos, salvo los Diablillos. |
+| Bastión | Cualquiera | 2 azufre | Da 1 escudo en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 1. | Da 2 escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza 2. |
+| Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos cada una. |
 
 El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.
-
-Un Bastión protege a los sectores vecinos de su dueño que tengan tropas u otro Bastión; en uno vacío se sigue entrando sin batalla. Si te protegen varios, se suman. Los vecinos cambian cuando giran los anillos, así que un giro puede dejar a un ejército sin protección.
 
 ### Edificios especiales
 
@@ -251,7 +317,7 @@ Cada uno pide una tecnología y se levanta solo en su terreno. Quien conquista e
 | --- | --- | --- | --- | --- | --- |
 | Altar | Ruinas | Abismo I | 2 azufre | Tienes 1 misión secreta más. | Tienes 2 misiones secretas más. |
 | Coliseo | Osario | Guerra I | 2 azufre | Robas 1 carta cada vez que vences a otro demonio, al atacar o al defender. | Robas 2 cartas. |
-| Forja | Cráter | Industria I | 2 azufre | Todos tus ejércitos suman +1. | Todos tus ejércitos suman +2. |
+| Forja | Cráter | Industria I | 2 azufre | En cada ronda de batalla vuelves a tirar un dado que haya fallado. | Vuelves a tirar dos dados que hayan fallado. |
 | Pandemónium | Trono | Industria II | 3 azufre | Empiezas tu turno con 1 acción más. | Además, puedes cumplir 2 misiones por turno. |
 
 Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
@@ -296,7 +362,7 @@ Estas siguen haciendo efecto hasta que empieza tu próximo turno, antes de tu co
 | Eclipse | 2 | Los pozos de un anillo no dan almas a tus rivales hasta tu próximo turno. |
 | Tregua | 2 | Hasta tu próximo turno, en un sector solo puede entrar su dueño. No vale en ciudadelas. |
 
-- **Cadena y Puente.** Cuentan para todo lo que mira a los vecinos: marchar, retirarse, los Bastiones y las misiones. Los dos sectores siguen unidos o separados aunque giren. Si coinciden en los mismos, manda la Cadena.
+- **Cadena y Puente.** Cuentan para todo lo que mira a los vecinos: marchar y las misiones. Los dos sectores siguen unidos o separados aunque giren. Si coinciden en los mismos, manda la Cadena.
 - **Ancla.** Tampoco Leviatán puede girar ese anillo.
 - **Eclipse.** Un pozo con Mina tampoco da nada, ni al construirla o mejorarla. A ti no te quita almas, porque acaba antes de tu cosecha.
 - **Tregua.** Tampoco se entra con Grieta. Si el sector no es de nadie, no entra nadie.

@@ -12,7 +12,7 @@ import type {
 
 /** Todos los valores del juego. `docs/REGLAS.md` dice los mismos. */
 export const RULES = {
-  dominionGoal: 26,
+  dominionGoal: 22,
   maxRounds: 15,
   actionsPerTurn: 3,
   stackLimit: 5,
@@ -38,43 +38,32 @@ export const RULES = {
   mineYield: 2,
   /** Cartas por nivel de Coliseo en cada victoria contra otro demonio, al atacar o al defender. */
   arenaCards: 1,
-  /** Lo que suma cada nivel de un edificio que no sea Bastión al ejército que defiende su sector. */
-  buildingDefense: 2,
+  battleRounds: 3,
+  /** Defensas por nivel que da un edificio al ejército de su sector, solo en la primera ronda. */
+  buildingDefense: 1,
+  /** Defensas por nivel que da un Bastión a su sector en cada ronda. */
+  bastionDefense: 1,
   /** Fuerza mínima del guardián que cuenta para una misión. */
   strongGuardian: 3,
   /** Azufre que cuesta comprar una carta. */
   cardCost: 2,
-  bastionDefense: [0, 4, 6],
-  /** Lo que suma cada Bastión, por nivel, al defender los sectores vecinos de su dueño. */
-  bastionReach: [0, 2, 3],
-  /** Almas que rebaja un Portal de nivel II en cada Cerbero y cada Coloso. */
+  /** Almas que rebaja un Portal de nivel II en cada tropa. */
   portalDiscount: 1,
   awakenedGuardian: 3,
-  throneGuardian: 7,
-  /** El ganador pierde una tropa si gana por esta diferencia o menos. */
-  pyrrhicMargin: 2,
+  throneGuardian: 5,
 } as const;
 
 export const TECH_BRANCHES: TechBranch[] = ["war", "industry", "abyss"];
 
-/** De la más débil a la más fuerte, que es el orden de las bajas. */
-export const UNIT_TYPES: UnitType[] = ["imp", "hound", "wraith", "reaver", "colossus", "champion"];
-interface UnitSpec {
-  /** Lo que suma cada tropa en batalla. */
-  damage: number;
-  cost: number;
-  /** Azufre para mejorarla a nivel II, o `null` si no se mejora. */
-  training: number | null;
-  tech: Requirement | null;
-}
-export const UNITS: Record<UnitType, UnitSpec> = {
-  imp: { damage: 1, cost: 1, training: 3, tech: null },
-  hound: { damage: 2, cost: 3, training: 3, tech: null },
-  wraith: { damage: 3, cost: 3, training: null, tech: { branch: "abyss", level: 2 } },
-  reaver: { damage: 3, cost: 4, training: null, tech: { branch: "war", level: 2 } },
-  colossus: { damage: 4, cost: 6, training: 4, tech: null },
-  champion: { damage: 5, cost: 7, training: null, tech: { branch: null, level: 3 } },
+export const UNIT_TYPES: UnitType[] = ["imp", "colossus", "hound"];
+/** `cost` son almas. `elite` es la rama cuyo nivel II mejora su dado. */
+export const UNITS: Record<UnitType, { cost: number; elite: TechBranch }> = {
+  imp: { cost: 2, elite: "industry" },
+  colossus: { cost: 2, elite: "war" },
+  hound: { cost: 2, elite: "abyss" },
 };
+/** Nivel de su rama al que mejora una tropa. */
+export const ELITE_LEVEL = 2;
 
 /**
  * `cost` es el azufre de construirlo y también el de mejorarlo. `terrains` son los terrenos que
@@ -123,8 +112,8 @@ export const MISSIONS: Record<MissionId, MissionSpec> = {
   masters: { dominion: 3, target: 2 },
   host: { dominion: 2, target: 5 },
   legion: { dominion: 2, target: 12 },
-  giants: { dominion: 3, target: 3 },
-  elites: { dominion: 3, target: 2 },
+  giants: { dominion: 3, target: 5 },
+  pack: { dominion: 3, target: 3 },
   veterans: { dominion: 2, target: 2 },
   scholar: { dominion: 3, target: 5 },
   master: { dominion: 3, target: 3 },
@@ -147,16 +136,11 @@ export const MISSION_IDS = Object.keys(MISSIONS) as MissionId[];
 
 export const FACTION_IDS: FactionId[] = ["baal", "mammon", "belcebu", "leviatan"];
 export const FACTIONS = {
-  baal: { attack: 1, plunder: 1 },
+  baal: { plunder: 1 },
   mammon: { brimstone: 1, cardDiscount: 1 },
-  belcebu: { soulsPerOwnDeath: 1 },
+  belcebu: { soulsPerOwnDeath: 1, soulsPerBattle: 2 },
   leviatan: { twistSouls: 1 },
 } as const;
-
-/** Lo que hace la unidad propia de cada demonio. */
-export const CHAMPIONS = { baalAttack: 2, mammonSouls: 3, belcebuImps: 1 } as const;
-/** Tropas de más que mata un ejército vencedor con Verdugos. */
-export const REAVER_KILLS = 1;
 
 /** El azufre que paga cada demonio por una carta. */
 export const cardPrice = (faction: FactionId) =>
@@ -188,8 +172,6 @@ export const CARDS: Record<CardId, { copies: number; aim: CardAim }> = {
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 
 export const EFFECTS = {
-  /** Lo que suma en batalla una tropa de nivel II: por ejército, y por Coloso en su caso. */
-  elite: 1,
   vortexSteps: 3,
   surgeActions: 1,
   clockCards: 2,
