@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { Game } from "./Game.tsx";
 import { Menu } from "./Menu.tsx";
 import { Rules } from "./Rules.tsx";
+import { wakeSound } from "./sound.ts";
 import { loadMatch, type Match } from "./storage.ts";
 
 function App() {
@@ -35,6 +36,8 @@ function App() {
     </>
   );
 }
+
+document.addEventListener("click", wakeSound, { capture: true });
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

@@ -10,6 +10,7 @@ import {
   viewFor,
 } from "../engine/index.ts";
 import { type LessonId, learn } from "./guide.ts";
+import { cuesOf, play } from "./sound.ts";
 import { type Match, saveMatch } from "./storage.ts";
 
 type BattleEvent = Extract<GameEvent, { type: "battle" }>;
@@ -56,13 +57,21 @@ export function useMatch(initial: Match, pace: Pace) {
   useEffect(() => {
     const fresh = state.events.filter((event) => event.id > seenEvent.current);
     seenEvent.current = state.nextEvent - 1;
+    play(cuesOf(fresh, humans, holder));
     const shown = fresh.findLast(
       (event): event is BattleEvent =>
         event.type === "battle" &&
         [event.attack.player, event.defense.player].some((id) => id !== null && humans[id]),
     );
     if (shown) setBattle(shown);
-  }, [state, humans]);
+  }, [state, humans, holder]);
+
+  // La partida se para hasta que la persona atacada elige carta, y el motor no lo anota.
+  const attacked =
+    state.battle?.step === "defender" && humans[turnOf] && legalActions(state).length > 1;
+  useEffect(() => {
+    if (attacked) play(["attacked"]);
+  }, [attacked]);
 
   useEffect(() => {
     if (over || battle) return;

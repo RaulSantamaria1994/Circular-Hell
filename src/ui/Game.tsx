@@ -26,6 +26,7 @@ import { Missions, ReadyMissions } from "./Missions.tsx";
 import { cardLabels, clashOf, type Intent, marchLabels, percent, previewOf } from "./plan.ts";
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
+import { setSound, soundOn } from "./sound.ts";
 import type { Match } from "./storage.ts";
 import {
   AIM_TEXT,
@@ -64,6 +65,7 @@ export function Game({
   const [marching, setMarching] = useState<Units>(noUnits);
   const [intent, setIntent] = useState<Intent>(NONE);
   const [tab, setTab] = useState<Tab>("missions");
+  const [sound, setSoundState] = useState(soundOn);
   const [chronicle, setChronicle] = useState(false);
   const me = view.players[view.viewer];
   const sector = selected === null ? null : view.sectors[selected];
@@ -260,6 +262,17 @@ export function Game({
             onClick={() => setPace(pace === "fast" ? "normal" : "fast")}
           >
             IA rápida
+          </button>
+          <button
+            type="button"
+            className="quiet"
+            aria-pressed={sound}
+            onClick={() => {
+              setSound(!sound);
+              setSoundState(!sound);
+            }}
+          >
+            Sonido
           </button>
           <button type="button" className="quiet" onClick={onExit}>
             Salir
