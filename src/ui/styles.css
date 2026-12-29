@@ -321,6 +321,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   background: var(--deep);
   box-shadow: 0 -2px 0 var(--sulphur);
 }
+/* El aviso no tapa lo último de la pantalla. */
+.game:has(> .notice) {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
 
 /* Partida */
 .game {
@@ -988,7 +992,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 
 @media (min-width: 900px) {
   .game {
-    grid-template-columns: 250px minmax(0, 1fr) 360px;
+    grid-template: minmax(0, 1fr) / 250px minmax(0, 1fr) 360px;
     height: 100dvh;
     gap: 0;
     padding: 0;
@@ -1046,7 +1050,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     font-size: 19px;
   }
   .desk {
-    height: 100dvh;
     padding: 0 16px 16px;
     overflow-y: auto;
     align-content: start;
