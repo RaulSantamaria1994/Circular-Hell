@@ -44,6 +44,7 @@ Los números del juego están en `src/engine/data.ts`. Un test comprueba que [RE
 - `useMatch.ts` lleva la partida: aplica acciones, mueve la IA, decide quién mira la pantalla y guarda cada cambio.
 - `Board.tsx` dibuja el tablero en SVG. Girar un anillo es una transformación de su grupo.
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
+- `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja.
 - `text.ts` contiene todos los nombres y textos del juego, y toma los números de los datos.
 
 Las fuentes van dentro de la aplicación, que no pide nada a otros servidores.

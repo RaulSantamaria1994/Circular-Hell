@@ -18,6 +18,8 @@ npm run dev
 
 Abre la dirección que muestra la terminal. Para jugar desde un móvil de la misma red, arranca con `npm run dev -- --host` y abre en él la dirección «Network».
 
+La portada ofrece una partida guiada para aprender a jugar.
+
 ## Comandos
 
 | Comando | Qué hace |
