@@ -13,6 +13,12 @@ describe("partida guardada", () => {
     expect(parseMatch(JSON.stringify(match))).toEqual(match);
   });
 
+  it("una guiada vuelve con lo aprendido", () => {
+    const match = { ...saved(), guide: ["goal", "march"] };
+    expect(parseMatch(JSON.stringify(match))).toEqual(match);
+    expect(parseMatch(JSON.stringify({ ...match, guide: "goal" }))).toBeNull();
+  });
+
   it.each([
     ["nada guardado", null],
     ["texto vacío", ""],

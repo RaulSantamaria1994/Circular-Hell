@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createGame, FACTION_IDS, type FactionId, viewFor } from "../engine/index.ts";
 import { Board } from "./Board.tsx";
+import { guidedMatch } from "./guide.ts";
 import { Icon } from "./icons.tsx";
 import type { Match } from "./storage.ts";
 import { FACTION_TEXT } from "./text.ts";
@@ -61,6 +62,9 @@ export function Menu({
       <div className="masthead">
         <h1>Circular Hell</h1>
         <p>Cuatro demonios, un trono y un infierno que gira bajo sus pies.</p>
+        <button type="button" onClick={() => onStart(guidedMatch())}>
+          ¿Primera vez? Juega una partida guiada
+        </button>
       </div>
       <fieldset>
         <legend>Toca los demonios que llevan personas. La IA juega el resto.</legend>

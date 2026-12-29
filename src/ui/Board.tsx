@@ -176,12 +176,14 @@ export interface BoardProps {
   selected: number | null;
   /** Sectores que se pueden tocar como destino, con su rótulo si lo tienen. */
   targets: Map<number, string>;
+  /** Sectores que la guía pide tocar. */
+  hints?: number[];
   /** Pasos de cada anillo que se enseñan antes de confirmar un giro. */
   preview: Map<number, number>;
   onPick?: (sector: number) => void;
 }
 
-export function Board({ view, selected, targets, preview, onPick }: BoardProps) {
+export function Board({ view, selected, targets, hints = [], preview, onPick }: BoardProps) {
   const label = (sector: Sector) => {
     const parts = [sectorName(view, sector)];
     if (sector.owner !== null && sector.home === null)
@@ -227,6 +229,7 @@ export function Board({ view, selected, targets, preview, onPick }: BoardProps) 
                   sector.id === selected && "selected",
                   target !== undefined && "target",
                   target && "attack",
+                  hints.includes(sector.id) && "hint",
                 ];
                 return (
                   // biome-ignore lint/a11y/useSemanticElements: un <button> no cabe dentro de un SVG.

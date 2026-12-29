@@ -9,6 +9,7 @@ import {
   type PlayerId,
   viewFor,
 } from "../engine/index.ts";
+import { type LessonId, learn } from "./guide.ts";
 import { type Match, saveMatch } from "./storage.ts";
 
 type BattleEvent = Extract<GameEvent, { type: "battle" }>;
@@ -41,7 +42,12 @@ export function useMatch(initial: Match, pace: Pace) {
         return current;
       }
       setError(null);
-      return { ...current, state: result.state };
+      const { state: before, humans: people, guide } = current;
+      return {
+        ...current,
+        state: result.state,
+        guide: guide && people[decider(before)] ? learn(guide, before, action) : guide,
+      };
     });
   }, []);
 
@@ -84,6 +90,11 @@ export function useMatch(initial: Match, pace: Pace) {
     takeDevice: () => setHolder(turnOf),
     closeBattle: () => setBattle(null),
     dispatch,
+    guide: match.guide,
+    /** Da por leída una lección. */
+    read: (id: LessonId) =>
+      setMatch((current) => ({ ...current, guide: current.guide && [...current.guide, id] })),
+    stopGuide: () => setMatch((current) => ({ ...current, guide: undefined })),
   };
 }
 
