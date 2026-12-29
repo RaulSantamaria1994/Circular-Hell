@@ -10,6 +10,9 @@ import {
   type GameView,
   MISSION_IDS,
   type PlayerId,
+  RULES,
+  TACTIC_IDS,
+  type TacticId,
   TECH_BRANCHES,
   UNIT_TYPES,
   type Units,
@@ -141,8 +144,13 @@ export function parseAction(data: unknown): Action | null {
         : null;
     case "improve":
       return isSector(sector) ? { type, sector } : null;
-    case "train":
-      return isOneOf(UNIT_TYPES, data.unit) ? { type, unit: data.unit } : null;
+    case "tactic": {
+      const { tactics } = data;
+      if (!Array.isArray(tactics) || tactics.length > RULES.battleRounds) return null;
+      return tactics.every((id): id is TacticId => isOneOf(TACTIC_IDS, id))
+        ? { type, tactics: [...tactics] }
+        : null;
+    }
     case "research":
       return isOneOf(TECH_BRANCHES, data.branch) ? { type, branch: data.branch } : null;
     case "claim":
