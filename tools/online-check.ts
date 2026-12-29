@@ -1,0 +1,158 @@
+// Juega contra un servidor de salas en marcha y comprueba lo que solo se ve por la red.
+// Uso: npm run online:check -- [dirección]. Sin dirección, la de `npm run online`.
+import assert from "node:assert/strict";
+import { chooseAction } from "../src/ai/ai.ts";
+import { decider, FACTION_IDS } from "../src/engine/index.ts";
+import {
+  CLOSE_GONE,
+  type ClientMessage,
+  type RoomView,
+  type ServerMessage,
+} from "../src/online/protocol.ts";
+
+const base = process.argv[2] ?? "http://localhost:8787";
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+class Client {
+  room: RoomView | null = null;
+  errors: string[] = [];
+  received = 0;
+  closed: number | null = null;
+  autoplay = false;
+  private played = -1;
+  readonly key: string;
+  private socket: WebSocket;
+
+  constructor(code: string, key: string = crypto.randomUUID()) {
+    this.key = key;
+    this.socket = new WebSocket(`${base.replace(/^http/, "ws")}/api/rooms/${code}`);
+    this.socket.onopen = () => this.send({ type: "hello", key });
+    this.socket.onclose = ({ code: reason }) => {
+      this.closed = reason;
+    };
+    this.socket.onmessage = ({ data }) => {
+      const message = JSON.parse(data) as ServerMessage;
+      this.received++;
+      if (message.type === "error") this.errors.push(message.reason);
+      else {
+        this.room = message.room;
+        if (this.autoplay) this.play();
+      }
+    };
+  }
+
+  /** Juega como la IA cuando le toca, una vez por jugada. */
+  play() {
+    const { room } = this;
+    if (!room?.view || room.phase !== "playing" || room.you !== decider(room.view)) return;
+    if (this.played === room.move) return;
+    this.played = room.move;
+    this.send({ type: "act", move: room.move, action: chooseAction(room.view) });
+  }
+
+  send = (message: ClientMessage) => this.raw(JSON.stringify(message));
+  raw = (text: string) => this.socket.send(text);
+  close = () => this.socket.close();
+
+  async until(what: string, test: (room: RoomView) => boolean, seconds = 10) {
+    const limit = Date.now() + seconds * 1000;
+    while (!this.room || !test(this.room)) {
+      assert(Date.now() < limit, `No ha pasado a tiempo: ${what}. ${this.errors}`);
+      await wait(10);
+    }
+    return this.room;
+  }
+}
+
+async function newRoom(): Promise<string> {
+  const response = await fetch(`${base}/api/rooms`, { method: "POST" });
+  assert.equal(response.status, 201);
+  return ((await response.json()) as { code: string }).code;
+}
+
+/** Cuatro personas juegan una partida entera. */
+async function wholeMatch() {
+  const code = await newRoom();
+  const clients = FACTION_IDS.map(() => new Client(code));
+  await Promise.all(clients.map((client) => client.until("entrar", () => true)));
+  clients.forEach((client, i) => {
+    client.autoplay = true;
+    client.send({ type: "sit", faction: FACTION_IDS[i], name: `Persona ${i + 1}` });
+  });
+  await clients[0].until("sentarse", (room) => room.seats.every((seat) => seat.name));
+  clients[0].send({ type: "start" });
+  const ends = await Promise.all(
+    clients.map((client) => client.until("acabar", (room) => room.phase === "over", 50)),
+  );
+  assert.equal(new Set(ends.map((room) => room.view?.winner)).size, 1);
+  assert.deepEqual(ends.map((room) => room.you).sort(), [0, 1, 2, 3]);
+  for (const client of clients) {
+    assert.deepEqual(client.errors, []);
+    client.close();
+  }
+  return `partida entera, ${ends[0].move} acciones y ${ends[0].view?.round} rondas`;
+}
+
+/** Una persona se cae, vuelve, y alguien manda basura. */
+async function comeAndGo() {
+  const code = await newRoom();
+  const ana = new Client(code);
+  const bruno = new Client(code);
+  await Promise.all([ana, bruno].map((client) => client.until("entrar", () => true)));
+  ana.send({ type: "sit", faction: "baal", name: "Ana" });
+  bruno.send({ type: "sit", faction: "mammon", name: "Bruno" });
+  await ana.until("sentarse", (room) => room.seats.filter((seat) => seat.name).length === 2);
+
+  bruno.raw("{");
+  bruno.raw("x".repeat(100_000));
+  bruno.raw(JSON.stringify({ type: "sit", faction: "baal", name: "Bruno" }));
+  await wait(300);
+  assert.equal(bruno.errors.length, 3);
+
+  // Lo que no cambia nada solo lo contesta a quien lo envía.
+  const [heard, answered] = [ana.received, bruno.received];
+  for (let i = 0; i < 20; i++) bruno.send({ type: "back" });
+  await wait(300);
+  assert.equal(bruno.received - answered, 20);
+  assert.equal(ana.received - heard, 0);
+
+  bruno.autoplay = true;
+  ana.send({ type: "start" });
+  // La IA lleva dos demonios: espera su ritmo hasta que le toca a Ana.
+  const mine = (room: RoomView) => room.view !== null && decider(room.view) === room.you;
+  const before = await ana.until("turno de Ana", mine, 40);
+  assert(before.left && before.left > 170_000);
+
+  ana.close();
+  await bruno.until("ver que se va", (room) => room.seats.some((s) => s.name && !s.online));
+  const again = new Client(code, ana.key);
+  const after = await again.until("volver", (room) => room.view !== null);
+  assert.equal(after.you, before.you);
+  assert.equal(after.move, before.move);
+  assert.deepEqual(after.view, before.view);
+
+  const stranger = new Client(code);
+  const seen = await stranger.until("mirar", () => true);
+  assert.equal(seen.view, null);
+  assert(!JSON.stringify([seen, after, bruno.room]).includes(ana.key));
+  for (const client of [again, bruno, stranger]) client.close();
+  return "irse, volver y mensajes rotos";
+}
+
+async function wrongDoors() {
+  const lost = new Client("a".repeat(12));
+  while (lost.closed === null) await wait(10);
+  assert.equal(lost.closed, CLOSE_GONE);
+  const code = await newRoom();
+  const status = async (path: string, method = "GET") =>
+    (await fetch(base + path, { method })).status;
+  assert.equal(await status("/api/rooms"), 405);
+  assert.equal(await status(`/api/rooms/${code}`), 426);
+  assert.equal(await status("/api/rooms/NO"), 404);
+  assert.equal(await status("/"), 200);
+  return "salas que no existen y direcciones equivocadas";
+}
+
+for (const line of await Promise.all([wholeMatch(), comeAndGo(), wrongDoors()]))
+  console.log(`Bien: ${line}.`);
+process.exit(0);

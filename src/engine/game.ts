@@ -56,6 +56,7 @@ import type {
   Result,
   Ring,
   Sector,
+  Seed,
   SpinRing,
   Units,
   WheelFace,
@@ -77,14 +78,14 @@ const noFeats = (): Feats => ({
 });
 
 export interface GameConfig {
-  seed: number;
+  seed: Seed;
   /** Facción de cada asiento, en orden de turno. */
   factions?: FactionId[];
 }
 
 export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameState {
   if (new Set(factions).size !== 4) throw new Error("Hacen falta cuatro demonios distintos.");
-  const rng = { rng: seed >>> 0 };
+  const rng = { rng: typeof seed === "number" ? seed >>> 0 : seed };
   const state: GameState = {
     version: STATE_VERSION,
     rng: 0,
@@ -134,7 +135,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
   return state;
 }
 
-function createSectors(rng: { rng: number }): Sector[] {
+function createSectors(rng: { rng: Seed }): Sector[] {
   const sectors: Sector[] = [];
   const add = (ring: Ring, index: number, data: Partial<Sector>) =>
     sectors.push({

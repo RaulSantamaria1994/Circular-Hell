@@ -16,5 +16,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tools", "tests", "vite.config.ts"]
+  "include": ["src", "tools", "tests", "vite.config.ts"],
+  "exclude": ["src/online/worker.ts"]
 }

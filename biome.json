@@ -41,8 +41,8 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/ai/**", "**/ui/**", "react", "react-dom"],
-                    "message": "El motor no depende de la IA ni de la interfaz."
+                    "group": ["**/ai/**", "**/ui/**", "**/online/**", "react", "react-dom"],
+                    "message": "El motor no depende de la IA, de la interfaz ni del modo online."
                   }
                 ]
               }
@@ -71,8 +71,28 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["**/ui/**", "**/online/**", "react", "react-dom"],
+                    "message": "La IA no depende de la interfaz ni del modo online."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/online/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
                     "group": ["**/ui/**", "react", "react-dom"],
-                    "message": "La IA no depende de la interfaz."
+                    "message": "El modo online no depende de la interfaz."
                   }
                 ]
               }

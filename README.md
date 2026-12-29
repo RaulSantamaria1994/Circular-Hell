@@ -30,6 +30,8 @@ La portada ofrece una partida guiada para aprender a jugar.
 | `npm run lint` | Comprueba el código, los tipos y las fronteras entre capas. |
 | `npm run format:check` | Comprueba el formato. |
 | `npm run simulate -- 720 3` | Juega 720 partidas entre IA con la semilla 3 y resume el equilibrio. |
+| `npm run online` | Genera la aplicación y arranca el servidor de salas en el ordenador, en `http://localhost:8787`. |
+| `npm run online:check` | Juega contra ese servidor una partida entera por la red. |
 | `npm run simulate -- 384 3 easy` | Mide un demonio en el nivel más alto contra tres en `easy` o `normal`. |
 
 ## Documentación
