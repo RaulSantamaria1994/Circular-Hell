@@ -10,6 +10,7 @@ import {
   FACTIONS,
   type FactionId,
   type GameEvent,
+  isEclipsed,
   MISSIONS,
   type MissionId,
   type Player,
@@ -476,7 +477,7 @@ function effectOn(state: PublicState, sector: Sector, effect: Effect): string | 
     case "anchor":
       return effect.ring === sector.ring ? "su anillo no gira" : null;
     case "eclipse":
-      return effect.ring === sector.ring && sector.terrain === "souls" ? "no da almas" : null;
+      return isEclipsed({ effects: [effect] }, sector) ? "no da almas" : null;
     case "truce":
       return effect.sector === sector.id ? "solo entra su dueño" : null;
   }

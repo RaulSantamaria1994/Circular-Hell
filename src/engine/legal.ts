@@ -94,9 +94,19 @@ export function canReach(state: PublicState, from: Sector, to: Sector, units: Un
   );
 }
 
+/** Si quien juega ya tiene esta carta en curso en el mismo sitio: otra igual no añadiría nada. */
+export const isRepeated = (state: PublicState, card: CardId, target: CardTarget) =>
+  state.effects.some((effect) => {
+    if (effect.card !== card || effect.player !== state.active) return false;
+    if ("ring" in effect) return effect.ring === target.ring;
+    if ("sector" in effect) return effect.sector === target.sector;
+    return effect.sectors.every((id) => id === target.sector || id === target.sector2);
+  });
+
 const isMineral = (sector: Sector) => sector.terrain === "souls" || sector.terrain === "brimstone";
 
 function targetProblem(state: PublicState, card: CardId, target: CardTarget): string | null {
+  if (isRepeated(state, card, target)) return "Esa carta ya hace efecto ahí.";
   const sector = state.sectors[target.sector ?? -1];
   const other = state.sectors[target.sector2 ?? -1];
   if (CARDS[card].aim === "sense")

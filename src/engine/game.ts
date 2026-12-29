@@ -2,6 +2,7 @@ import {
   addUnits,
   countUnits,
   isAnchored,
+  isEclipsed,
   neighbors,
   noUnits,
   RING_SIZES,
@@ -277,7 +278,7 @@ function raise(state: GameState, player: Player, sector: Sector, building: Build
     building,
     level: sector.level,
   });
-  if (building === "mine")
+  if (building === "mine" && !isEclipsed(state, sector))
     player[sector.terrain === "souls" ? "souls" : "brimstone"] += RULES.mineYield;
   if (building === "pandemonium" && sector.level === 1)
     state.actionsLeft += RULES.pandemoniumActions;
@@ -379,10 +380,8 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players" | "effect
     if (sector.terrain === "throne") gain.dominion += RULES.throneDominion;
     if (sector.terrain === "ruins") gain.cards += sector.yield;
     const mined = yieldOf(sector);
-    const dark = state.effects.some(
-      (effect) => effect.card === "eclipse" && effect.ring === sector.ring,
-    );
-    if (sector.terrain === "bones" || (sector.terrain === "souls" && !dark)) gain.souls += mined;
+    if (sector.terrain === "bones" || sector.terrain === "souls")
+      gain.souls += isEclipsed(state, sector) ? 0 : mined;
     if (sector.terrain === "brimstone" || sector.terrain === "crater") gain.brimstone += mined;
     if (player.faction === "mammon") gain.souls += sector.units.champion * CHAMPIONS.mammonSouls;
   }

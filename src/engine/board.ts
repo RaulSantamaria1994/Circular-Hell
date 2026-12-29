@@ -56,6 +56,14 @@ export const neighbors = (board: Board, sector: Sector): Sector[] =>
 export const isAnchored = (board: Pick<Board, "effects">, ring: SpinRing) =>
   board.effects.some((effect) => effect.card === "anchor" && effect.ring === ring);
 
+/** Si el Eclipse de un rival deja sin almas un pozo. */
+export const isEclipsed = (board: Pick<Board, "effects">, sector: Sector) =>
+  sector.terrain === "souls" &&
+  board.effects.some(
+    (effect) =>
+      effect.card === "eclipse" && effect.ring === sector.ring && effect.player !== sector.owner,
+  );
+
 /** Si la rueda encontrará anclado su anillo al acabar la ronda. Caduca lo que se jugó en la anterior. */
 export const isWheelHeld = ({
   effects,

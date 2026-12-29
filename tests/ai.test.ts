@@ -148,6 +148,28 @@ describe("la IA al construir", () => {
   });
 });
 
+describe("la IA al comprar", () => {
+  /** Baal, sin acciones ni cartas y con la misión Tributo de fuego. */
+  const choose = (brimstone: number) => {
+    const state = openGame();
+    for (const player of state.players) Object.assign(player, { missions: [], hand: [] });
+    state.missions = ["wells", "chaos", "rampart"];
+    state.players[0].missions = ["fireTribute"];
+    Object.assign(state.players[0], { souls: 0, brimstone });
+    Object.assign(state, { actionsLeft: 0, round: 2 });
+    return chooseAction(viewFor(state, 0));
+  };
+  const { target } = MISSIONS.fireTribute;
+
+  it("no gasta el azufre con el que ya puede cumplir una misión", () => {
+    expect(choose(target)).toEqual({ type: "claim", mission: "fireTribute" });
+  });
+
+  it("compra si le queda para cumplirla", () => {
+    expect(choose(target + RULES.cardCost)).toEqual({ type: "buy" });
+  });
+});
+
 it("la IA no juega Rueda trucada por robar cartas que no le caben", () => {
   const state = openGame();
   for (const sector of state.sectors) if (sector.home !== null) sector.units = army({});

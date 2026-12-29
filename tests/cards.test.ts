@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   areAdjacent,
+  BUILDINGS,
   CARD_IDS,
   CARDS,
   type CardId,
@@ -8,6 +9,7 @@ import {
   cardPrice,
   countUnits,
   EFFECTS,
+  type Effect,
   type GameState,
   harvestOf,
   isWheelHeld,
@@ -328,11 +330,44 @@ describe("las cartas que duran", () => {
   });
 
   it("la próxima cosecha no cuenta los Eclipses que habrán acabado", () => {
-    const after = playCard("eclipse", { ring: 2 }, own({ terrain: "souls", yield: 3 }));
-    expect(harvestOf(after, 0).souls).toBe(RULES.citadelSouls);
-    expect(nextHarvest(after, 0).souls).toBe(RULES.citadelSouls + 3);
-    expect(pass(after, 4).players[0].souls).toBe(after.players[0].souls + RULES.citadelSouls + 3);
+    const state = openGame();
+    Object.assign(middle(state), { owner: 2, terrain: "souls", yield: 3 });
+    // Jugado por el segundo: acaba en su turno, antes de que vuelva a cosechar el tercero.
+    Object.assign(state, { active: 2, effects: [{ player: 1, card: "eclipse", ring: 2 }] });
+    expect(harvestOf(state, 2).souls).toBe(RULES.citadelSouls);
+    expect(nextHarvest(state, 2).souls).toBe(RULES.citadelSouls + 3);
+    expect(pass(state, 4).players[2].souls).toBe(20 + RULES.citadelSouls + 3);
   });
+
+  it("con el Eclipse de un rival la Mina no da almas al construirla; con el propio, sí", () => {
+    const souls = (player: PlayerId, terrain: "souls" | "brimstone" = "souls") => {
+      const state = openGame();
+      own({ terrain, yield: 1 })(state);
+      state.effects = [{ player, card: "eclipse", ring: 2 }];
+      const built = act(state, { type: "build", sector: middleId, building: "mine" });
+      const { souls, brimstone } = act(built, { type: "improve", sector: middleId }).players[0];
+      return terrain === "souls" ? souls : brimstone + 2 * BUILDINGS.mine.cost;
+    };
+    expect(souls(1)).toBe(20);
+    expect(souls(0)).toBe(20 + 2 * RULES.mineYield);
+    expect(souls(1, "brimstone")).toBe(20 + 2 * RULES.mineYield);
+  });
+
+  it.each(LASTING)(
+    "%s no se repite en el mismo sitio, salvo la de otro demonio",
+    (card, target) => {
+      const after = playCard(card, target(openGame()));
+      // Con la Cadena, dos vecinos se pueden volver a unir: lo que se mira es el Puente propio.
+      if (card === "bridge") after.effects.push({ ...after.effects[0], card: "chain" } as Effect);
+      if (card === "chain") after.effects.push({ ...after.effects[0], card: "bridge" } as Effect);
+      expect(problem(after, card, target(after))).toMatch(/ya hace efecto/);
+      const rival = pass(after);
+      if (card === "anchor" || card === "eclipse" || card === "truce")
+        expect(problem(rival, card, target(rival))).toBeNull();
+      if (card === "anchor" || card === "eclipse")
+        expect(problem(after, card, { ring: 3 })).toBeNull();
+    },
+  );
 
   it("con Tregua solo entra el dueño del sector", () => {
     const target = { sector: middleId };

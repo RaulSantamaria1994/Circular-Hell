@@ -6,6 +6,7 @@ import {
   cardPrice,
   countUnits,
   isAnchored,
+  isRepeated,
   isWheelHeld,
   nextHarvest,
   noUnits,
@@ -129,7 +130,7 @@ export function Game({
     const { aim } = CARDS[card];
     if (aim === "spin" || aim === "sense")
       setIntent({ type: "spin", card, ring: looseRing(view, card), steps: 1 });
-    else if (aim === "ring") setIntent({ type: "ring", card, ring: 2 });
+    else if (aim === "ring") setIntent({ type: "ring", card, ring: looseRing(view, card) });
     else if (aim === "mission") setIntent({ type: "mission", card });
     else setIntent({ type: "pick", card, first: null });
   };
@@ -261,10 +262,10 @@ export function Game({
                   <button
                     type="button"
                     disabled={
-                      whyNot(view, { type: "twist", ring: looseRing(view), spin: 1 }) !== null
+                      whyNot(view, { type: "twist", ring: looseRing(view, null), spin: 1 }) !== null
                     }
                     onClick={() =>
-                      setIntent({ type: "spin", card: null, ring: looseRing(view), steps: 1 })
+                      setIntent({ type: "spin", card: null, ring: looseRing(view, null), steps: 1 })
                     }
                   >
                     <Icon name="spin" /> Girar un anillo gratis
@@ -376,9 +377,14 @@ export function Game({
 }
 
 const SPIN_RINGS: SpinRing[] = [2, 3, 1];
-/** El primer anillo que se puede girar. Rueda trucada solo lo anuncia, así que no mira las Anclas. */
-const looseRing = (view: MatchControls["view"], card?: CardId): SpinRing =>
-  SPIN_RINGS.find((ring) => card === "clock" || !isAnchored(view, ring)) ?? 2;
+/** Si un anillo no se puede elegir. Rueda trucada solo anuncia el giro, así que no mira las Anclas. */
+const isHeld = (view: MatchControls["view"], card: CardId | null, ring: SpinRing): boolean =>
+  card && CARDS[card].aim === "ring"
+    ? isRepeated(view, card, { ring })
+    : card !== "clock" && isAnchored(view, ring);
+/** El primer anillo que se puede elegir. */
+const looseRing = (view: MatchControls["view"], card: CardId | null): SpinRing =>
+  SPIN_RINGS.find((ring) => !isHeld(view, card, ring)) ?? 2;
 
 const marchLabel = (
   view: Parameters<typeof clashOf>[0],
@@ -550,7 +556,12 @@ function IntentPanel({
       <section className="panel">
         <h2>{CARD_TEXT[card].name}</h2>
         <p>{AIM_TEXT[card]?.[0]}</p>
-        <RingChoice ring={ring} onChange={(id) => onChange({ ...intent, ring: id })} />
+        <RingChoice
+          ring={ring}
+          held={(id) => isHeld(view, card, id)}
+          heldText={card === "eclipse" ? "eclipsado" : "anclado"}
+          onChange={(id) => onChange({ ...intent, ring: id })}
+        />
         <div className="row">
           <button
             type="button"
@@ -587,7 +598,8 @@ function IntentPanel({
       {!everyRing && (
         <RingChoice
           ring={ring}
-          held={(id) => card !== "clock" && isAnchored(view, id)}
+          held={(id) => isHeld(view, card, id)}
+          heldText="anclado"
           onChange={(id) => onChange({ ...intent, ring: id })}
         />
       )}
@@ -623,12 +635,14 @@ function IntentPanel({
 
 function RingChoice({
   ring,
-  held = () => false,
+  held,
+  heldText,
   onChange,
 }: {
   ring: SpinRing;
-  /** Anillos que no se pueden elegir porque están anclados. */
-  held?: (ring: SpinRing) => boolean;
+  /** Anillos que no se pueden elegir, y por qué. */
+  held: (ring: SpinRing) => boolean;
+  heldText: string;
   onChange: (ring: SpinRing) => void;
 }) {
   return (
@@ -642,7 +656,7 @@ function RingChoice({
           onClick={() => onChange(id)}
         >
           {RING_TEXT[id].replace("anillo ", "")}
-          {held(id) && ", anclado"}
+          {held(id) && `, ${heldText}`}
         </button>
       ))}
     </div>

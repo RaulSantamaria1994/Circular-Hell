@@ -286,7 +286,7 @@ En Permuta y en Falla, los sectores cambian de sitio con sus tropas, sus edifici
 
 ### Hasta tu próximo turno
 
-Estas siguen haciendo efecto hasta que empieza tu próximo turno, antes de tu cosecha. En el tablero se ven con el color de quien las jugó.
+Estas siguen haciendo efecto hasta que empieza tu próximo turno, antes de tu cosecha. En el tablero se ven con el color de quien las jugó. No puedes repetir una carta en el mismo sitio mientras la tuya siga en curso.
 
 | Carta | Copias | Efecto |
 | --- | --- | --- |
@@ -298,5 +298,5 @@ Estas siguen haciendo efecto hasta que empieza tu próximo turno, antes de tu co
 
 - **Cadena y Puente.** Cuentan para todo lo que mira a los vecinos: marchar, retirarse, los Bastiones y las misiones. Los dos sectores siguen unidos o separados aunque giren. Si coinciden en los mismos, manda la Cadena.
 - **Ancla.** Tampoco Leviatán puede girar ese anillo.
-- **Eclipse.** Un pozo con Mina tampoco da nada. A ti no te quita almas, porque acaba antes de tu cosecha.
+- **Eclipse.** Un pozo con Mina tampoco da nada, ni al construirla o mejorarla. A ti no te quita almas, porque acaba antes de tu cosecha.
 - **Tregua.** Tampoco se entra con Grieta. Si el sector no es de nadie, no entra nadie.

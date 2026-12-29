@@ -21,6 +21,7 @@ import {
   hasTech,
   inTruce,
   isDefended,
+  isEclipsed,
   legalActions,
   levelsOf,
   MISSIONS,
@@ -131,7 +132,7 @@ function missionValue(view: GameView, action: Action, hope: number): number {
       if (!building) return 0;
       const { souls, brimstone } = player;
       const left = { souls, brimstone: brimstone - BUILDINGS[building].cost };
-      if (building === "mine")
+      if (building === "mine" && !isEclipsed(view, sector))
         left[sector.terrain === "souls" ? "souls" : "brimstone"] += RULES.mineYield;
       const change = { building, level: sector.level + 1 };
       return gain(withSector(withMe(view, left), sector.id, change));
@@ -147,6 +148,8 @@ function missionValue(view: GameView, action: Action, hope: number): number {
         withMe(view, { brimstone, tech: { ...player.tech, [action.branch]: level + 1 } }),
       );
     }
+    case "buy":
+      return gain(withMe(view, { brimstone: player.brimstone - cardPrice(player.faction) }));
     case "twist":
       return gain(spun(view, [[action.ring, action.spin]]));
     case "card": {
@@ -401,8 +404,7 @@ function actionValue(view: GameView, action: Action, before: number): number {
       const refund = action.building === "pandemonium" ? RULES.pandemoniumActions * ACTION : 0;
       if (BUILDINGS[action.building].special)
         return SPECIAL_WORTH[action.building] * rounds * 0.7 * safety + refund - cost;
-      if (action.building === "mine")
-        return RULES.mineYield * RESOURCE * rounds * 0.83 * safety - cost;
+      if (action.building === "mine") return mineValue(view, sector, rounds) * safety - cost;
       if (action.building === "portal") {
         const portals = view.sectors.filter((s) => s.owner === me && s.building === "portal");
         const reach = sector.ring === 1 ? 14 : sector.ring === 2 ? 11 : 1;
@@ -422,7 +424,7 @@ function actionValue(view: GameView, action: Action, before: number): number {
       const safety = 1 - risk(view, { ...sector, level: 2 }, me, sector.units);
       if (BUILDINGS[building].special)
         return SPECIAL_WORTH[building] * rounds * 0.7 * safety - cost;
-      if (building === "mine") return RULES.mineYield * RESOURCE * rounds * 0.83 * safety - cost;
+      if (building === "mine") return mineValue(view, sector, rounds) * safety - cost;
       if (building === "portal") return 2 * rounds * safety - cost;
       const after = withSector(view, sector.id, { level: 2 });
       return (position(after, me) - before) * 1.5 - cost * 0.5;
@@ -459,6 +461,10 @@ function actionValue(view: GameView, action: Action, before: number): number {
       return 0;
   }
 }
+
+/** Lo que da un nivel de Mina en estas rondas. Con un Eclipse encima, la primera se pierde. */
+const mineValue = (view: GameView, sector: Sector, rounds: number) =>
+  RULES.mineYield * RESOURCE * 0.83 * (rounds - (isEclipsed(view, sector) ? 1 : 0));
 
 /** Lo que abre el siguiente nivel de una rama en lo que queda de partida. */
 function researchValue(view: GameView, branch: TechBranch): number {
