@@ -1,10 +1,9 @@
 import {
   type Action,
-  cardPrice,
+  countUnits,
   createGame,
   FACTION_IDS,
   type GameView,
-  isDefended,
   legalActions,
   MISSIONS,
   type MissionId,
@@ -14,7 +13,7 @@ import {
   type Sector,
 } from "../engine/index.ts";
 import type { Match } from "./storage.ts";
-import { MISSION_TEXT, TAB_TEXT, type Tab } from "./text.ts";
+import { cardPriceText, MISSION_TEXT, TAB_TEXT, type Tab } from "./text.ts";
 
 /** Las lecciones de la primera partida, en orden. */
 export const LESSON_IDS = [
@@ -28,6 +27,7 @@ export const LESSON_IDS = [
   "battle",
   "cards",
   "research",
+  "duel",
   "claim",
   "farewell",
 ] as const;
@@ -50,6 +50,8 @@ interface Lesson {
   text: string;
   /** Qué acción la cumple. Sin esto, la lección solo se lee. */
   wants?: (state: PublicState, action: Action) => boolean;
+  /** Qué acción lleva hasta la que la cumple, si no se puede hacer directamente. */
+  leads?: (state: PublicState, action: Action) => boolean;
   /** Qué tocar ahora. */
   now: (desk: Desk) => string;
   /** Qué hacer si la acción no se puede hacer todavía. */
@@ -75,12 +77,17 @@ const nearestText = ({ view }: Desk) => {
 
 const addTroops = "En Marchar, más abajo, añade tropas con +.";
 
-/** Entrar ahí es pelear. De los sectores ocultos, solo los del borde no tienen guardián. */
-const isBattle = (state: PublicState, to: number) => {
-  const target = state.sectors[to];
-  if (target.owner === state.active) return false;
-  return target.revealed ? isDefended(target, state.active) : target.ring < 3;
-};
+/** Ahí hay un guardián. De los sectores ocultos, solo los del borde no lo tienen. */
+const isGuarded = ({ guardian, revealed, ring }: Sector) => (revealed ? guardian > 0 : ring < 3);
+
+/** La batalla en curso es entre dos demonios con tropas. */
+const isDuel = ({ battle, sectors }: PublicState) =>
+  battle !== null && battle.guards === 0 && sectors[battle.to].owner !== null;
+
+const pickArmy =
+  (target: string): Lesson["now"] =>
+  ({ sector, ready }) =>
+    !sector ? "Toca un sector con tropas, de los que brillan." : ready ? target : addTroops;
 
 export const LESSONS: Record<LessonId, Lesson> = {
   goal: {
@@ -113,7 +120,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   recruit: {
     title: "Invoca",
-    text: `Las tropas cuestan almas y salen en tu ciudadela. Caben ${RULES.stackLimit} por sector.`,
+    text: `Las tropas cuestan almas y salen en tu ciudadela. Caben ${RULES.stackLimit} por sector. El Coloso y el Cerbero son los que más matan, y el Diablillo los ayuda. Mezclarlos mejora tus tácticas.`,
     wants: (_, action) => action.type === "recruit",
     now: ({ sector }) =>
       sector ? "Más abajo, añade tropas con + y pulsa Invocar." : "Toca tu ciudadela, que brilla.",
@@ -139,22 +146,23 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   battle: {
     title: "Pelea",
-    text: "Cada tropa tira su dado: los tridentes matan y los escudos lo evitan. Antes eliges una táctica en secreto, y si vence a la del rival, tiene ventaja. Más allá del borde, cada sector oculto tiene un guardián.",
-    wants: (state, action) => action.type === "march" && isBattle(state, action.to),
-    now: ({ sector, ready }) =>
-      !sector
-        ? "Toca un sector con tropas, de los que brillan."
-        : ready
-          ? "Lleva todas las tropas que puedas y toca un sector de dentro."
-          : addTroops,
-    blocked: "Tus tropas no llegan a ningún enemigo: acércalas al anillo medio.",
+    text: "Más allá del borde, cada sector oculto tiene un guardián, y entrar es pelear. Cada tropa que llevas es un dado.",
+    // Un Bastión rival sin tropas también lucha con dados de guardián, pero tiene dueño.
+    wants: ({ battle, sectors }, action) =>
+      battle !== null &&
+      battle.guards > 0 &&
+      sectors[battle.to].owner === null &&
+      action.type === "tactic",
+    leads: ({ sectors }, action) => action.type === "march" && isGuarded(sectors[action.to]),
+    now: pickArmy("Lleva todas las tropas que puedas y toca un sector de dentro."),
+    blocked: "Tus tropas no llegan a ningún guardián: acércalas al anillo medio.",
   },
   cards: {
     title: "Cartas",
-    text: `Cambian el tablero y las reglas. Se compran a ciegas por ${cardPrice("baal")} azufre, sin gastar acción. Jugarlas no cuesta nada, pero gasta una acción.`,
+    text: `Cambian el tablero y las reglas. Se compran a ciegas por ${cardPriceText("baal")}, sin gastar acción. Jugarlas no cuesta nada, pero gasta una acción.`,
     wants: (_, action) => action.type === "buy" || action.type === "card",
     now: () => "Juega tu carta o pulsa Comprar carta.",
-    blocked: "Te falta azufre para comprar una: acaba el turno para cosechar más.",
+    blocked: "Te faltan almas o azufre para comprar una: acaba el turno para cosechar más.",
     tab: "hand",
   },
   research: {
@@ -164,6 +172,21 @@ export const LESSONS: Record<LessonId, Lesson> = {
     now: () => "Elige una rama y pulsa Investigar.",
     blocked: `El primer nivel cuesta ${RULES.techCost[0]} azufre. Acaba el turno para cosechar más.`,
     tab: "research",
+  },
+  duel: {
+    title: "Ataca a un demonio",
+    text: `La batalla dura hasta ${RULES.battleRounds} rondas, y en cada una eliges otra táctica. Para conquistar tienes que matar a todos los que defienden.`,
+    wants: (state, action) => isDuel(state) && action.type === "tactic",
+    leads: (state, action) => {
+      if (action.type !== "march") return false;
+      const { owner, units } = state.sectors[action.to];
+      return owner !== null && owner !== state.active && countUnits(units) > 0;
+    },
+    now: pickArmy(
+      "Toca un sector rival con tropas. El número dice cuántas veces de cada 100 se gana.",
+    ),
+    blocked:
+      "No llegas a ningún sector rival con tropas. Acércate, o acaba el turno: al girar los anillos cambian tus vecinos.",
   },
   claim: {
     title: "Cumple una misión",
@@ -199,14 +222,14 @@ export const learn = (learned: LessonId[], before: PublicState, action: Action):
 /** Qué hay que hacer ahora y qué sectores tienen que brillar. */
 export function promptOf(id: LessonId, desk: Desk): { now: string; hints: number[] } {
   const { view, myTurn, sector, ready, confirming } = desk;
-  const { wants, now, blocked, tab } = LESSONS[id];
+  const { wants, leads = wants, now, blocked, tab } = LESSONS[id];
   const say = (text: string, hints: number[] = []) => ({ now: text, hints });
   const spent = view.actionsLeft === 0;
 
   if (!myTurn) return say("Juegan tus rivales. Espera tu turno.");
   if (confirming) return say("Confirma la marcha o cancélala, más abajo.");
 
-  const options = legalActions(view).filter((action) => wants?.(view, action));
+  const options = legalActions(view).filter((action) => leads?.(view, action));
   if (wants && options.length === 0) {
     if (id === "claim") {
       const next = spent ? " Acaba el turno y sigue en el próximo." : "";

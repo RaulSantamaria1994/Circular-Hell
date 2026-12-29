@@ -225,10 +225,10 @@ describe("defender sin tropas y con edificios", () => {
     expect(countUnits(lost.sectors[home.id].units)).toBeGreaterThan(0);
   });
 
-  it("un Bastión vacío lucha como un guardián de su nivel y pasa a quien lo vence", () => {
+  it("un Bastión vacío lucha como un guardián, con dos dados por nivel, y pasa a quien lo vence", () => {
     const { state, target, march } = siege({ hound: 4 }, {});
     Object.assign(target, { building: "bastion", level: 2 });
-    expect(guardsOf(target)).toBe(2);
+    expect(guardsOf(target)).toBe(2 * RULES.bastionGuards);
     const next = withDice(state, march, (b) => b.attackerWins);
     expect(lastEvent(next, "battle").rounds).toHaveLength(1);
     expect(next.sectors[target.id]).toMatchObject({ owner: 0, building: "bastion", level: 2 });
@@ -270,7 +270,7 @@ describe("defender sin tropas y con edificios", () => {
     // Un Bastión vacío no usa nada de eso.
     Object.assign(target, { building: "bastion", level: 1 });
     expect(forceOf(state, "defense", 1, army({}), target, 0)).toMatchObject({
-      units: army({ colossus: 1 }),
+      units: army({ colossus: RULES.bastionGuards }),
       elite: [],
       rerolls: 0,
     });

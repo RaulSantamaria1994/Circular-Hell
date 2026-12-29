@@ -14,11 +14,10 @@ import {
 } from "../engine/index.ts";
 import type { SeatView } from "../online/protocol.ts";
 import type { LessonId } from "./guide.ts";
-import { cuesOf, play } from "./sound.ts";
+import { type BattleEvent, newsCues, play } from "./sound.ts";
 import { type Match, saveMatch } from "./storage.ts";
 import { advance, rewind } from "./turn.ts";
 
-type BattleEvent = Extract<GameEvent, { type: "battle" }>;
 export const AI_DELAY = { normal: 750, fast: 160 } as const;
 export type Pace = keyof typeof AI_DELAY;
 
@@ -76,7 +75,7 @@ export function useNews(
   useEffect(() => {
     const fresh = events.filter((event) => event.id > seen.current);
     seen.current = events.at(-1)?.id ?? 0;
-    play(cuesOf(fresh, people, holder));
+    play(newsCues(fresh, people, holder));
     const shown = fresh.findLast(
       (event): event is BattleEvent =>
         event.type === "battle" &&

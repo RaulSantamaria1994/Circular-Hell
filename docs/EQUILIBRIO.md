@@ -19,50 +19,75 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 23,8 % | 20,8 % |
-| Gana Mammón | 24,7 % | 23,1 % |
-| Gana Belcebú | 24,0 % | 26,5 % |
-| Gana Leviatán | 27,5 % | 29,6 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 28,8 / 27,1 / 19,6 / 24,6 % | 29,0 / 28,2 / 20,7 / 22,1 % |
-| Rondas, media | 12,4 | 12,4 |
-| Minutos estimados, media | 108 | 108 |
-| Minutos estimados, 80 % central | 83 a 130 | 84 a 132 |
-| Ventaja media del ganador | 5,7 | 5,7 |
+| Gana Baal | 27,6 % | 25,6 % |
+| Gana Mammón | 24,3 % | 24,7 % |
+| Gana Belcebú | 23,3 % | 25,7 % |
+| Gana Leviatán | 24,7 % | 24,0 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 25,3 / 24,7 / 23,6 / 26,4 % | 26,5 / 23,2 / 22,8 / 27,5 % |
+| Rondas, media | 13,0 | 13,0 |
+| Minutos estimados, media | 116 | 117 |
+| Minutos estimados, 80 % central | 94 a 136 | 94 a 137 |
+| Ventaja media del ganador | 5,5 | 5,6 |
 
-De cada 100 de Dominio, 53 salen de misiones secretas, 43 de públicas y 4 del Trono. Cada demonio cumple unas 6 misiones por partida, y quien gana, algo más de 8.
+De cada 100 de Dominio, 50 salen de misiones públicas, 47 de secretas y 3 del Trono. Cada demonio cumple 6 misiones por partida, y quien gana, algo más de 8.
 
-Las secciones «Cartas», «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate.
+Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate.
 
 ## Combate
 
-Hay unas 38 batallas por partida, dos de cada tres entre demonios. Estas duran 2 rondas de media.
+Hay unas 45 batallas por partida, siete de cada diez entre demonios. Estas duran 2 rondas de media. «Antes» es el combate de una sola tirada.
 
 | Batallas | Antes | Ahora |
 | --- | --- | --- |
-| Gana quien ataca | 86 % | 70 % |
-| El demonio atacado resiste | 15 % | 27 % |
+| Gana quien ataca | 86 % | 69 % |
+| El demonio atacado resiste | 15 % | 29 % |
 
 | Tropa | Parte de las invocadas | Invocadas por demonio | Invocadas por quien gana |
 | --- | --- | --- | --- |
-| Cerbero | 40 % | 11,6 | 11,6 |
-| Coloso | 35 % | 10,2 | 12,5 |
-| Diablillo | 25 % | 7,3 | 9,4 |
+| Cerbero | 43 % | 12,4 | 12,4 |
+| Coloso | 33 % | 9,6 | 11,3 |
+| Diablillo | 24 % | 7,0 | 8,7 |
 
 Ninguna llega a la mitad, que es el límite.
 
-## Cartas
+## Almas y cartas
 
-Las cartas se compran a ciegas por 2 azufre y se juegan sin coste. Se fueron las de combate y las rápidas.
+Con el combate por rondas sobraban almas. Por eso una carta cuesta ahora 1 alma y 1 azufre, en vez de 2 azufre.
 
-| Por demonio y partida | Antes | Ahora |
+| Por demonio | Antes | Ahora |
 | --- | --- | --- |
-| Cartas jugadas, también las de combate y las rápidas | 8,9 | 3,1 |
-| Cartas quemadas | 4,0 | No existe |
-| Cartas compradas | No existe | 3,1 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 9,6 | 6,1 |
+| Almas sin gastar al acabar el turno, antes de la ronda 9 | 4,4 | 2,0 |
+| Azufre sin gastar al acabar el turno, desde la ronda 9 | 2,0 | 2,4 |
+| Cartas compradas por partida | 4,6 | 6,9 |
+| Cartas jugadas por partida | 4,1 | 5,6 |
 
-Ahora las cartas compiten por el azufre con los edificios y las tecnologías: cada demonio investiga 3,4 niveles en vez de algo más de 4, y sobra menos azufre. Desde la ronda 9 quedan 2,3 sin gastar al acabar el turno, en vez de 3,0. Antes de esa ronda quedan 3,2 almas y 0,4 azufre.
+El límite es que sobren 6,5 almas. Empezó en 6, y se aceptó una o dos décimas más para no tocar un reparto de victorias ya parejo.
 
-Por partida, entre los cuatro, las que más se juegan son Grieta (1,4 veces), Falla (1,2), Vórtice y Seísmo (1,1). Las que menos, Ancla (0,1), Erupción y Eclipse (0,2).
+Las tres formas de pagar una carta, antes de los otros cambios y con 144 partidas cada una:
+
+| Precio | Almas que sobran desde la ronda 9 | Gana quien juega 1.º, 2.º, 3.º y 4.º |
+| --- | --- | --- |
+| 1 alma y 1 azufre | 5,5 | 21 / 27 / 26 / 26 % |
+| 2 almas | 5,4 | 31 / 23 / 22 / 24 % |
+| 2 almas y 1 azufre | 6,8 | 32 / 22 / 23 / 23 % |
+
+Con 2 almas, Mammón ganaba el 38 %.
+
+Por partida, entre los cuatro, las cartas que más se juegan son Grieta y Seísmo (2,1 veces). Las que menos, Ancla (0,2), Cadena y Despertar (0,5).
+
+## Bastión
+
+Un Bastión vacío lucha con 2 dados por nivel. Con 1, casi nadie lo construía: 0,3 por partida entre los cuatro. Ahora son 3.
+
+Para medir si compensa, un demonio jugó de forma distinta a los otros tres en 240 partidas. Sin diferencia ganaría el 25 %, con un margen de unos 6 puntos.
+
+| Ese demonio | Los otros tres | Gana |
+| --- | --- | --- |
+| Construye Bastiones | Casi nunca | 27 % |
+| Casi nunca los construye | Sí | 27 % |
+
+Construirlos no perjudica ni da ventaja: es una opción más.
 
 ## Azufre
 
@@ -124,9 +149,9 @@ Un demonio en «Difícil» contra tres del nivel de la fila. Las dos primeras sa
 
 | Los otros tres | Gana el que juega en «Difícil» | Su Dominio | Dominio de los otros | Minutos estimados |
 | --- | --- | --- | --- | --- |
-| Fácil | 95 % | 22,4 | 7,7 | 104 |
-| Normal | 53 % | 18,8 | 13,3 | 112 |
-| Difícil | 25 %, por ser cuatro iguales | | | 108 |
+| Fácil | 91 % | 21,4 | 7,7 | 106 |
+| Normal | 52 % | 18,5 | 13,3 | 120 |
+| Difícil | 25 %, por ser cuatro iguales | | | 116 |
 
 El margen de «Normal» es de unos 7 puntos. En «Fácil» la IA pasa por alto el 60 % de sus opciones en cada turno, y en «Normal», el 30 %.
 
@@ -164,11 +189,14 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Cartas a ciegas, sin coste al jugarlas ni cartas de combate, y Mammón las compra por 1 menos | 27 % | 20 % | 24 % | 29 % |
 | La IA no gasta en cartas el azufre que pide una misión, y no se repite una carta en curso | 28 % | 19 % | 24 % | 29 % |
 | Batallas por rondas con tres tropas y tácticas; Baal sin +1, Belcebú con tope y meta en 22 | 22 % | 24 % | 25 % | 29 % |
+| Cartas por 1 alma y 1 azufre, Bastión vacío de 2 dados y la IA calcula qué gana al cambiar de misión | 14 % | 32 % | 25 % | 29 % |
+| Baal saquea 2 almas y la IA valora mejor el Bastión | 27 % | 25 % | 25 % | 24 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
 Con las misiones, los costes y la meta también se ajustaron:
 
+- Con la meta en 21, la partida dura unos 4 minutos menos que con 22, con el mismo reparto de victorias.
 - Con la meta en 20, la partida duraba 83 minutos. Con 26 duraba 105, y con menos azufre, 102.
 - Con tecnologías de 2, 4 y 6 azufre, cada demonio investigaba casi 7 niveles. Con 3, 5 y 8, unos 5, cuando la ciudadela daba 2 azufres.
 
@@ -176,11 +204,8 @@ Con las misiones, los costes y la meta también se ajustaron:
 
 - La IA no pacta ni se alía contra quien va ganando, y las personas sí.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
-- Desde la ronda 9 sobran 10 almas al acabar el turno, casi el doble que antes, cuando sobraban 5,5. No se ha corregido.
-- Casi nadie construye Bastiones: 0,3 por partida entre los cuatro, cuando antes eran 1,5. Puede que valgan poco o que la IA no sepa valorarlos.
-- Quien juega primero o segundo gana casi 3 de cada 10 partidas, y quien juega tercero, 2.
-- Cada demonio cambia más de 6 misiones por partida, cuando antes eran 2. La IA lo hace cuando no encuentra nada mejor para una acción.
+- Cada demonio cambia 2,7 misiones por partida. Eran 6,5 cuando la IA lo hacía por no encontrar nada mejor; ahora calcula qué ganaría de media con otra.
 - Todos investigan Industria I. Guerra I la investigan tres de cada cuatro demonios, y Abismo I, seis de cada diez.
-- Las misiones que más se cumplen son Guardia negra, Hueste y Gigantes. Las que menos, Muralla y Avalancha.
+- Las misiones que más se cumplen son Guardia negra, Gigantes y Asedio. Las que menos, Avalancha y Fiebre amarilla.
 - La IA juega poco Ancla, Despertar y Cadena: son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
 - Si divierte, solo lo dicen las partidas con personas.

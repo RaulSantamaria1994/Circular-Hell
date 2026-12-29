@@ -31,11 +31,11 @@ const desk = (state: GameState, change: Partial<Desk> = {}): Desk => ({
   ...change,
 });
 
-/** Una acción que cumple la lección, si ahora se puede. La primera marcha, como pide, por el borde. */
+/** Una acción que cumple la lección o lleva a ella, si ahora se puede. La primera marcha, como pide, por el borde. */
 const lessonMove = (state: GameState, id: LessonId) =>
   legalActions(viewFor(state, 0)).find(
     (action) =>
-      LESSONS[id].wants?.(state, action) &&
+      (LESSONS[id].wants?.(state, action) || LESSONS[id].leads?.(state, action)) &&
       (id !== "march" || (action.type === "march" && state.sectors[action.to].ring === 3)),
   );
 
@@ -73,7 +73,10 @@ describe("primera partida guiada", () => {
     }
     expect(learned).toHaveLength(LESSON_IDS.length);
     for (const id of ["march", "build", "recruit", "end"] as const) expect(rounds.get(id)).toBe(1);
-    expect(Math.max(...rounds.values())).toBeLessThanOrEqual(5);
+    // Aunque en la primera ronda la ataque un demonio, la del guardián llega enseguida.
+    expect(rounds.get("battle")).toBeLessThanOrEqual(2);
+    // Investigar espera a juntar azufre, y eso depende de cómo vayan las batallas.
+    expect(Math.max(...rounds.values())).toBeLessThanOrEqual(6);
   });
 
   it("da por aprendido lo que se hace antes de tiempo", () => {

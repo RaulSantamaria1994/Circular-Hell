@@ -246,11 +246,14 @@ function perform(state: GameState, action: Action): void {
     case "card":
       playCard(state, player, action.card, action.target);
       return;
-    case "buy":
-      player.brimstone -= cardPrice(player.faction);
+    case "buy": {
+      const { souls, brimstone } = cardPrice(player.faction);
+      player.souls -= souls;
+      player.brimstone -= brimstone;
       draw(state, player, 1);
       emit(state, { type: "buy", player: player.id });
       return;
+    }
     case "twist":
       player.souls += FACTIONS.leviatan.twistSouls;
       state.passiveUsed = true;

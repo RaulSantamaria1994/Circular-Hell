@@ -127,7 +127,7 @@ Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 1 carta
 | Cambiar una misión | Descartas una misión secreta y robas otra. |
 | Jugar una carta | Cambias el tablero o las reglas. No cuesta nada más. |
 
-Comprar una carta cuesta 2 azufre y no gasta acción. Es la primera del mazo, y no sabes cuál es hasta que la tienes.
+Comprar una carta cuesta 1 alma y 1 azufre, y no gasta acción. Es la primera del mazo, y no sabes cuál es hasta que la tienes.
 
 Si te equivocas, puedes deshacer lo que has hecho en el turno, de lo último a lo primero. No se deshace una acción que tira dados, roba cartas o misiones, o descubre un sector, ni nada de lo que hiciste antes de ella. Tampoco se deshace acabar el turno.
 
@@ -151,7 +151,7 @@ Hay batalla cuando entras en un sector con guardián, con tropas rivales o con u
 
 Entre demonios dura hasta 3 rondas. Contra un guardián, una sola.
 
-### Tácticas
+### Robar tácticas
 
 Al empezar, cada bando roba al azar una táctica por tropa, con un mínimo de 3 y un máximo de 5. Son de las tropas que lleva: una de cada tipo, la cuarta del tipo del que más tiene y la quinta del segundo. Si lleva menos de tres tipos, las que falten hasta la tercera son del que más tiene. Al acabar la batalla se devuelven todas.
 
@@ -178,7 +178,7 @@ Nadie se retira antes de tiempo.
 
 Un guardián tira tantos dados de Coloso como su fuerza y juega una táctica al azar. Se va si pierde todos sus dados o si pierde más que tú, siempre que te quede alguna tropa. Si no, se queda con toda su fuerza.
 
-Un Bastión sin tropas lucha igual, con la fuerza de su nivel, y suma además sus escudos.
+Un Bastión sin tropas lucha igual, con fuerza 2 en nivel I y 4 en nivel II, y suma además sus escudos.
 
 ### Edificios en la batalla
 
@@ -198,8 +198,8 @@ La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta qu
 
 | Demonio | Pecado | Habilidad |
 | --- | --- | --- |
-| Baal | Ira | Saquea 1 alma en cada ataque que gana. |
-| Mammón | Avaricia | Cosecha 1 azufre más en cada turno y cada carta le cuesta 1 menos. |
+| Baal | Ira | Saquea 2 almas en cada ataque que gana. |
+| Mammón | Avaricia | Cosecha 1 azufre más en cada turno y cada carta le cuesta 1 azufre menos. |
 | Belcebú | Gula | Devora a sus caídos: gana 1 alma por cada tropa suya que muere, hasta 2 por batalla. |
 | Leviatán | Envidia | Una vez por turno gira gratis un anillo un paso y gana 1 alma. |
 
@@ -304,7 +304,7 @@ Todo edificio ayuda a conservar su sector: da 1 escudo por nivel al ejército qu
 | Edificio | Terreno | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- |
 | Mina | Pozo de almas o filón de azufre | 2 azufre | El sector da 2 más en cada cosecha. | El sector da 4 más en cada cosecha. |
-| Bastión | Cualquiera | 2 azufre | Da 1 escudo en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 1. | Da 2 escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza 2. |
+| Bastión | Cualquiera | 2 azufre | Da 1 escudo en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 2. | Da 2 escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza 4. |
 | Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos cada una. |
 
 El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.

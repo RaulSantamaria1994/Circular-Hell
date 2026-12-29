@@ -42,10 +42,11 @@ import {
 } from "./plan.ts";
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
-import { setSound, soundOn } from "./sound.ts";
+import { type Heard, setSound, soundOn } from "./sound.ts";
 import {
   AIM_TEXT,
   CARD_TEXT,
+  cardPriceText,
   eventText,
   FACTION_TEXT,
   LEVEL_TEXT,
@@ -91,6 +92,7 @@ export function Game({
   /** Las rondas que se han mirado de una batalla. La última puede jugarse sola, sin haberla visto. */
   const [watched, setWatched] = useState({ battle: 0, rounds: 0 });
   const seenOf = (id: number) => (watched.battle === id ? watched.rounds : 0);
+  const [heard] = useState<Heard>(() => new Set());
   // La portada y la sala son más largas que la pantalla: la partida se abre por el tablero.
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -164,6 +166,7 @@ export function Game({
           ? "Tu turno."
           : lines.at(-1)?.text));
   const income = nextHarvest(view, view.viewer);
+  const price = cardPrice(me.faction);
   const cantBuy = whyNot(view, { type: "buy" });
   const lesson = game.guide && !over ? lessonOf(game.guide) : undefined;
   const confirming = intent.type === "attack";
@@ -265,13 +268,20 @@ export function Game({
                   type="button"
                   disabled={cantBuy !== null}
                   title={cantBuy ?? undefined}
+                  aria-label={`Comprar carta por ${cardPriceText(me.faction)}`}
                   onClick={() => {
                     send({ type: "buy" });
                     setTab("hand");
                   }}
                 >
-                  <Icon name="cards" /> Comprar carta: {cardPrice(me.faction)}{" "}
-                  <Icon name="brimstone" size={16} />
+                  <Icon name="cards" /> Comprar carta:{" "}
+                  {(["souls", "brimstone"] as const)
+                    .filter((resource) => price[resource] > 0)
+                    .map((resource) => (
+                      <span key={resource} className="price">
+                        {price[resource]} <Icon name={resource} size={16} />
+                      </span>
+                    ))}
                 </button>
                 {me.faction === "leviatan" && (
                   <button
@@ -342,8 +352,11 @@ export function Game({
         <BattleReport
           key={battle.id}
           view={view}
+          humans={game.humans}
           battle={battle}
           seen={seenOf(battle.id)}
+          heard={heard}
+          learned={game.guide}
           onClose={game.closeBattle}
         />
       )}
@@ -356,6 +369,8 @@ export function Game({
           clock={clock}
           lost={online?.lost}
           seen={seenOf(battleId(view))}
+          heard={heard}
+          learned={game.guide}
           onSeen={(rounds) => setWatched({ battle: battleId(view), rounds })}
           onChoose={(tactics) => send({ type: "tactic", tactics })}
         />
