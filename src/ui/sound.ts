@@ -1,4 +1,4 @@
-import type { GameEvent } from "../engine/index.ts";
+import type { GameEvent, PlayerId } from "../engine/index.ts";
 
 /** Lo que puede sonar. «Far» es lo que pasa entre rivales: más bajo y prescindible. */
 export type Cue =
@@ -11,6 +11,7 @@ export type Cue =
   | "spinFar"
   | "claim"
   | "claimFar"
+  | "attacked"
   | "battleWon"
   | "battleLost"
   | "battleFar"
@@ -98,6 +99,16 @@ export const SCORES: Record<Cue, Score> = {
     buzz: [40, 60, 90],
   },
   claimFar: { notes: [...bell(0, F4, 0.09, 0.5), ...bell(0.14, D4, 0.09, 0.6)] },
+  attacked: {
+    notes: [
+      ...drum(0, 0.5),
+      ...horn(0, 207.7, 0.13, 0.16),
+      ...horn(0.2, 207.7, 0.13, 0.16),
+      ...horn(0.4, D4, 0.14, 0.5),
+      ...drum(0.4, 0.5),
+    ],
+    buzz: [90, 60, 90, 60, 180],
+  },
   battleWon: {
     notes: [
       ...dice(1.1),
@@ -144,13 +155,21 @@ export const SCORES: Record<Cue, Score> = {
 export const lengthOf = (cue: Cue) =>
   Math.max(...SCORES[cue].notes.map(({ at, length }) => at + length));
 
-/** Qué suena con estos sucesos, en orden y sin repetir. */
-export function cuesOf(events: GameEvent[], humans: boolean[]): Cue[] {
+/**
+ * Qué suena con estos sucesos, en orden y sin repetir. Una batalla entre dos personas suena como le
+ * va a quien tiene el dispositivo.
+ */
+export function cuesOf(
+  events: GameEvent[],
+  humans: boolean[],
+  holder: PlayerId | null = null,
+): Cue[] {
   const cues = events.map((event): Cue | null => {
     if (event.type === "battle") {
       const attacker = event.attack.player;
       const defender = event.defense.player;
-      if (attacker !== null && humans[attacker])
+      const defending = defender !== null && defender === holder;
+      if (attacker !== null && humans[attacker] && !defending)
         return event.attackerWins ? "battleWon" : "battleLost";
       if (defender !== null && humans[defender])
         return event.attackerWins ? "battleLost" : "battleWon";
@@ -184,6 +203,8 @@ export function cuesOf(events: GameEvent[], humans: boolean[]): Cue[] {
   const heard = new Set(cues.filter((cue) => cue !== null));
   // La batalla ya cuenta la marcha, y el final de la partida, todo lo demás.
   if (heard.has("battleWon") || heard.has("battleLost")) heard.delete("march");
+  // La cría de Belcebú llega con el turno y no es una acción.
+  if (heard.has("turn")) heard.delete("recruit");
   if (heard.has("victory")) return ["victory"];
   if (heard.has("defeat")) return ["defeat"];
   return [...heard];

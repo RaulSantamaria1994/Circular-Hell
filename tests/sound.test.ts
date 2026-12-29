@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameEvent } from "../src/engine/index.ts";
 import { type Cue, cuesOf, lengthOf, play, SCORES, setSound, soundOn } from "../src/ui/sound.ts";
 
@@ -28,6 +28,18 @@ describe("qué suena", () => {
     expect(cues(battle(1, 2, true))).toEqual(["battleFar"]);
   });
 
+  it("entre dos personas suena como le va a quien tiene el dispositivo", () => {
+    const events = [battle(0, 1, true)] as object[] as GameEvent[];
+    const humans = [true, true, false, false];
+    expect(cuesOf(events, humans, 0)).toEqual(["battleWon"]);
+    expect(cuesOf(events, humans, 1)).toEqual(["battleLost"]);
+    expect(cuesOf(events, humans, null)).toEqual(["battleWon"]);
+  });
+
+  it("la cría de Belcebú no suena como una invocación", () => {
+    expect(cues({ type: "turn", player: 0 }, { type: "recruit", player: 0 })).toEqual(["turn"]);
+  });
+
   it("los giros de un rival suenan más bajo que los propios y los de la rueda", () => {
     expect(cues({ type: "rotate", player: null }, { type: "turn", player: 0 })).toEqual([
       "spin",
@@ -52,14 +64,96 @@ describe("los sonidos", () => {
 
   it("solo vibra lo que le pasa a la persona", () => {
     const buzzing = (Object.keys(SCORES) as Cue[]).filter((cue) => SCORES[cue].buzz);
-    expect(buzzing).toEqual(["claim", "battleWon", "battleLost", "turn", "victory", "defeat"]);
+    expect(buzzing).toEqual([
+      "claim",
+      "attacked",
+      "battleWon",
+      "battleLost",
+      "turn",
+      "victory",
+      "defeat",
+    ]);
+  });
+});
+
+describe("tocar los sonidos", () => {
+  afterEach(() => {
+    setSound(false);
+    vi.unstubAllGlobals();
   });
 
+  /** Un navegador con lo justo: cuenta las notas y deja mover el reloj. */
+  function browser({ hidden = false } = {}) {
+    const page = { hidden };
+    const vibrate = vi.fn();
+    const start = vi.fn();
+    const clock = { now: 0 };
+    const param = {
+      value: 0,
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+    };
+    const node = () => ({ connect: vi.fn(), start, stop: vi.fn(), gain: param, frequency: param });
+    class FakeAudio {
+      state = "running";
+      sampleRate = 8;
+      get currentTime() {
+        return clock.now;
+      }
+      close = vi.fn();
+      createDynamicsCompressor = node;
+      createGain = node;
+      createBiquadFilter = node;
+      createOscillator = node;
+      createBufferSource = node;
+      createBuffer = () => ({ getChannelData: () => new Float32Array(8) });
+    }
+    vi.stubGlobal("document", page);
+    vi.stubGlobal("navigator", { vibrate });
+    vi.stubGlobal("AudioContext", FakeAudio);
+    setSound(true);
+    const notes = (...played: Cue[]) => {
+      start.mockClear();
+      play(played);
+      return start.mock.calls.length;
+    };
+    return { page, vibrate, clock, notes };
+  }
+
   it("sin audio, vibración ni almacenamiento no falla", () => {
-    setSound(false);
-    expect(soundOn()).toBe(false);
-    play(["turn"]);
+    vi.stubGlobal("document", { hidden: false });
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("localStorage", undefined);
     setSound(true);
     expect(soundOn()).toBe(true);
+    expect(() => play(["turn"])).not.toThrow();
+  });
+
+  it("apagado ni suena ni vibra", () => {
+    const { notes, vibrate } = browser();
+    expect(notes("turn")).toBe(SCORES.turn.notes.length);
+    setSound(false);
+    vibrate.mockClear();
+    expect(notes("turn")).toBe(0);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("con la pestaña oculta ni suena ni vibra", () => {
+    const { page, notes, vibrate } = browser({ hidden: true });
+    expect(notes("turn")).toBe(0);
+    expect(vibrate).not.toHaveBeenCalled();
+    page.hidden = false;
+    expect(notes("turn")).toBeGreaterThan(0);
+    expect(vibrate).toHaveBeenCalledOnce();
+  });
+
+  it("lo de los rivales se calla si aún suena algo, y lo propio no", () => {
+    const { notes, clock } = browser();
+    expect(notes("battleFar")).toBeGreaterThan(0);
+    expect(notes("spinFar")).toBe(0);
+    expect(notes("march")).toBeGreaterThan(0);
+    clock.now = 3;
+    expect(notes("spinFar")).toBeGreaterThan(0);
   });
 });
