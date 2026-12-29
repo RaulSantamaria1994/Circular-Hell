@@ -18,10 +18,20 @@ import {
 import { BattleChoice, BattleReport } from "./BattleDialogs.tsx";
 import { Board } from "./Board.tsx";
 import { Dialog } from "./Dialog.tsx";
+import { GuidePanel } from "./GuidePanel.tsx";
+import { lessonOf, promptOf } from "./guide.ts";
 import { Hand } from "./Hand.tsx";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
-import { cardLabels, clashOf, type Intent, marchLabels, percent, previewOf } from "./plan.ts";
+import {
+  cardLabels,
+  clashOf,
+  type Intent,
+  marchLabels,
+  percent,
+  previewOf,
+  type Tab,
+} from "./plan.ts";
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
 import type { Match } from "./storage.ts";
@@ -42,7 +52,6 @@ import {
 import { type Pace, useMatch } from "./useMatch.ts";
 
 const NONE: Intent = { type: "none" };
-type Tab = "missions" | "hand" | "research";
 const TAB_TEXT: Record<Tab, string> = {
   missions: "Misiones",
   hand: "Cartas",
@@ -126,6 +135,9 @@ export function Game({
     ? "La partida ha terminado."
     : (game.error ?? (myTurn && lines.length === 0 ? "Tu turno." : lines.at(-1)?.text));
   const income = harvestOf(view, view.viewer);
+  const lesson = game.guide && !over ? lessonOf(game.guide) : undefined;
+  const confirming = intent.type === "attack";
+  const prompt = lesson && promptOf(lesson, { view, myTurn, sector, tab, confirming });
 
   return (
     <main className={`game of-${me.faction}`}>
@@ -136,6 +148,7 @@ export function Game({
           view={view}
           selected={intent.type === "pick" ? intent.first : selected}
           targets={targets}
+          hints={intent.type === "none" ? prompt?.hints : undefined}
           preview={previewOf(intent)}
           onPick={pick}
         />
@@ -169,6 +182,14 @@ export function Game({
           </button>
         </div>
 
+        {lesson && prompt && (
+          <GuidePanel
+            lesson={lesson}
+            now={prompt.now}
+            onRead={myTurn ? () => game.read(lesson) : undefined}
+            onStop={game.stopGuide}
+          />
+        )}
         {myTurn && intent.type === "none" && <ReadyMissions view={view} onAction={send} />}
         <IntentPanel
           view={view}
@@ -410,8 +431,10 @@ function IntentPanel({
           </p>
         ) : (
           <p>
-            El sector está oculto en el {RING_TEXT[target.ring]}. Puede haber un guardián; si lo
-            hay, la batalla empieza al entrar.
+            El sector está oculto en el {RING_TEXT[target.ring]}.{" "}
+            {target.ring === 3
+              ? "Ahí no hay guardianes: es tuyo al entrar."
+              : "Tiene un guardián, y la batalla empieza al entrar."}
           </p>
         )}
         <div className="row">

@@ -1,9 +1,12 @@
 import { type GameState, STATE_VERSION } from "../engine/index.ts";
+import type { LessonId } from "./guide.ts";
 
 export interface Match {
   state: GameState;
   /** Qué asientos lleva una persona. */
   humans: boolean[];
+  /** Lo aprendido en una partida guiada. */
+  guide?: LessonId[];
 }
 
 const KEY = "circular-hell:partida";
@@ -28,7 +31,8 @@ export function parseMatch(text: string | null): Match | null {
       state.winner === null &&
       state.sectors.length === 21 &&
       state.players.length === 4 &&
-      humans.length === 4;
+      humans.length === 4 &&
+      (match.guide === undefined || Array.isArray(match.guide));
     return valid ? match : null;
   } catch {
     return null;

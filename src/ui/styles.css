@@ -143,6 +143,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font-size: 21px;
   color: var(--bone-dim);
 }
+.masthead button {
+  min-height: 52px;
+  margin-top: 16px;
+}
 .menu fieldset {
   display: grid;
   gap: 8px;
@@ -439,6 +443,38 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   white-space: nowrap;
 }
 
+/* Guía de la primera partida */
+.guide {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 4px;
+  background: var(--bone);
+  color: var(--deep);
+}
+.guide header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.guide .now {
+  font-weight: 700;
+}
+.guide .primary {
+  background: var(--ground);
+  color: var(--bone);
+}
+.guide .primary:hover:not(:disabled) {
+  background: var(--raised);
+}
+.guide .quiet {
+  padding-inline: 0;
+  color: var(--ground);
+}
+.guide .quiet:hover {
+  background: none;
+}
+
 /* Misiones y tecnología */
 .ready {
   display: grid;
@@ -672,7 +708,8 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   stroke: var(--bone);
   stroke-width: 7;
 }
-.target .face {
+.target .face,
+.hint .face {
   stroke: var(--sulphur);
   stroke-width: 7;
   animation: glow 1.2s ease-in-out infinite alternate;
