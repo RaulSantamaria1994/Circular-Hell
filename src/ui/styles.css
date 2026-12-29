@@ -1003,7 +1003,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   opacity: 0.35;
 }
 /* Lo que pasa por debajo al desplazar no se tiene que ver. */
-.battle .sticky {
+:is(.battle, .rules) .sticky {
   box-shadow:
     0 0 0 8px var(--deep),
     0 16px 0 8px var(--deep);
@@ -1110,9 +1110,13 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .rules h3 {
   margin-top: 10px;
 }
-.rules ul {
+.rules :is(ul, ol) {
   display: grid;
   gap: 6px;
+}
+.rules ol {
+  padding-inline-start: 20px;
+  list-style: decimal;
 }
 .rules ul:not(.plain) {
   padding-inline-start: 20px;
