@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOSE_GONE, type RoomView } from "../src/online/protocol.ts";
 import { clockText } from "../src/ui/Clock.tsx";
-import { codeOf, connect, hashOf, retryDelay } from "../src/ui/connection.ts";
+import { codeOf, connect, createRoom, hashOf, retryDelay } from "../src/ui/connection.ts";
 import { seatText } from "../src/ui/useRoom.ts";
 
 const CODE = "abcdefgh2345";
@@ -36,6 +36,20 @@ it("dice quién lleva cada demonio y si está", () => {
   expect(seatText(seat)).toEqual(["Ana"]);
   expect(seatText({ ...seat, online: false })).toEqual(["Ana", "sin conexión"]);
   expect(seatText({ ...seat, online: false, away: true })).toEqual(["Ana", "juega la IA"]);
+});
+
+it("al crear una sala distingue el límite de un fallo", async () => {
+  const answer = vi.fn<() => Promise<Response>>();
+  vi.stubGlobal("fetch", answer);
+  answer.mockResolvedValueOnce(Response.json({ code: CODE }, { status: 201 }));
+  expect(await createRoom()).toEqual({ code: CODE });
+  answer.mockResolvedValueOnce(new Response(null, { status: 429 }));
+  expect(await createRoom()).toEqual({ problem: expect.stringMatching(/Espera un minuto/) });
+  answer.mockResolvedValueOnce(new Response(null, { status: 500 }));
+  expect(await createRoom()).toEqual({ problem: expect.stringMatching(/Comprueba la conexión/) });
+  answer.mockRejectedValueOnce(new TypeError("fetch failed"));
+  expect(await createRoom()).toEqual({ problem: expect.stringMatching(/Comprueba la conexión/) });
+  vi.unstubAllGlobals();
 });
 
 describe("la conexión", () => {

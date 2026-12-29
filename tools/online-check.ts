@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import { chooseAction } from "../src/ai/ai.ts";
 import { decider, FACTION_IDS } from "../src/engine/index.ts";
 import {
+  CLOSE_FLOOD,
   CLOSE_GONE,
   type ClientMessage,
   type RoomView,
   type ServerMessage,
 } from "../src/online/protocol.ts";
+import { TRAFFIC } from "../src/online/room.ts";
 
 const base = process.argv[2] ?? "http://localhost:8787";
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,6 +70,14 @@ async function newRoom(): Promise<string> {
   const response = await fetch(`${base}/api/rooms`, { method: "POST" });
   assert.equal(response.status, 201);
   return ((await response.json()) as { code: string }).code;
+}
+
+async function closing(client: Client): Promise<number> {
+  for (let i = 0; i < 1000; i++) {
+    if (client.closed !== null) return client.closed;
+    await wait(10);
+  }
+  throw new Error("El servidor no corta la conexión.");
 }
 
 /** Cuatro personas juegan una partida entera. */
@@ -141,8 +151,7 @@ async function comeAndGo() {
 
 async function wrongDoors() {
   const lost = new Client("a".repeat(12));
-  while (lost.closed === null) await wait(10);
-  assert.equal(lost.closed, CLOSE_GONE);
+  assert.equal(await closing(lost), CLOSE_GONE);
   const code = await newRoom();
   const status = async (path: string, method = "GET") =>
     (await fetch(base + path, { method })).status;
@@ -153,6 +162,16 @@ async function wrongDoors() {
   return "salas que no existen y direcciones equivocadas";
 }
 
-for (const line of await Promise.all([wholeMatch(), comeAndGo(), wrongDoors()]))
+async function flood() {
+  const [noisy, calm] = await newRoom().then((code) => [new Client(code), new Client(code)]);
+  await Promise.all([noisy, calm].map((client) => client.until("entrar", () => true)));
+  for (let i = 0; i < TRAFFIC.messages; i++) noisy.send({ type: "back" });
+  assert.equal(await closing(noisy), CLOSE_FLOOD);
+  assert.equal(calm.closed, null);
+  calm.close();
+  return "demasiados mensajes";
+}
+
+for (const line of await Promise.all([wholeMatch(), comeAndGo(), wrongDoors(), flood()]))
   console.log(`Bien: ${line}.`);
 process.exit(0);

@@ -11,6 +11,7 @@ import {
 import { shuffle } from "../src/engine/rng.ts";
 import { type ClientMessage, cleanName, parseMessage } from "../src/online/protocol.ts";
 import {
+  admit,
   createRoom,
   disconnect,
   dueAt,
@@ -18,6 +19,7 @@ import {
   type Room,
   roomView,
   TIMES,
+  TRAFFIC,
   tick as tickWith,
 } from "../src/online/room.ts";
 
@@ -61,6 +63,16 @@ function until(room: Room, key: string, now = START): number {
 }
 
 describe("la sala", () => {
+  it("admite un número de mensajes cada diez minutos, y lo recuerda al guardarse", () => {
+    const room = createRoom(START);
+    const flood = Array.from({ length: TRAFFIC.messages }, () => admit(room, START));
+    expect(flood.every(Boolean)).toBe(true);
+    const saved: Room = structuredClone(room);
+    expect(admit(saved, START + TRAFFIC.window - 1)).toBe(false);
+    expect(admit(saved, START + TRAFFIC.window)).toBe(true);
+    expect(admit(saved, START + TRAFFIC.window)).toBe(true);
+  });
+
   it("cada persona se sienta en un demonio libre y puede cambiar antes de empezar", () => {
     const room = createRoom(START);
     expect(tell(room, ANA, { type: "start" })).toBe("Elige antes un demonio.");
