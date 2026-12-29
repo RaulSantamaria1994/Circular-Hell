@@ -8,6 +8,8 @@ export interface Match {
   humans: boolean[];
   /** Nivel de la IA. */
   skill: Skill;
+  /** Los estados a los que se puede volver en este turno. */
+  past?: GameState[];
   /** Lo aprendido en una partida guiada. */
   guide?: LessonId[];
 }
@@ -47,6 +49,7 @@ export function parseMatch(text: string | null): Match | null {
       state.players.length === 4 &&
       humans.length === 4 &&
       SKILLS.includes(match.skill) &&
+      (match.past === undefined || Array.isArray(match.past)) &&
       (match.guide === undefined || Array.isArray(match.guide));
     return valid ? match : null;
   } catch {

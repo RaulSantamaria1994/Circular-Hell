@@ -302,7 +302,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   color: #b3001b;
 }
 .purse .clock {
-  margin-inline-start: 8px;
+  display: block;
 }
 .battle .clock {
   font-weight: 700;
@@ -412,24 +412,45 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   top: 0;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   margin-inline: -12px;
   padding: 8px 12px;
   background: var(--deep);
-  white-space: nowrap;
+}
+.purse > :not(.primary) {
+  flex: none;
+}
+.purse > span:not(.pips) {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 4px;
 }
 .purse b {
   font: 700 26px / 1 var(--title);
 }
 .purse small {
+  grid-column: 2;
   color: var(--bone-dim);
+  line-height: 1;
 }
-.purse button {
+.purse .primary {
   margin-inline-start: auto;
+  padding-inline: 12px;
 }
+.purse .undo {
+  width: 44px;
+  margin-inline-start: auto;
+  padding: 0;
+}
+.purse .undo + .primary {
+  margin-inline-start: 0;
+}
+/* En dos filas, para que quepan todas las que se pueden llegar a tener. */
 .pips {
-  display: flex;
-  gap: 5px;
+  display: grid;
+  grid: repeat(2, auto) / auto-flow;
+  gap: 7px;
 }
 .pips i {
   width: 12px;

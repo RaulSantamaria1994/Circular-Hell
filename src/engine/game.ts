@@ -184,6 +184,30 @@ export function applyAction(state: GameState, action: Action): Result {
   return { ok: true, state: next };
 }
 
+/** Lo que cambia cuando pasa el turno, se tiran dados, se roba o se descubre algo. */
+const unknowns = ({ active, round, winner, rng, sectors, ...rest }: GameState) =>
+  JSON.stringify([
+    [active, round, winner, rng],
+    [rest.deck.length, rest.missionDeck.length, rest.wheelBag.length],
+    sectors.map((sector) => sector.revealed),
+  ]);
+
+/**
+ * Los estados a los que puede volver quien acaba de pasar de `before` a `after`, del más antiguo al
+ * más reciente. Si ha salido algo que no se sabía, ninguno: deshacer no sirve para probar suerte.
+ */
+export function remember(past: GameState[], before: GameState, after: GameState): GameState[] {
+  if (after.battle || unknowns(before) !== unknowns(after)) return [];
+  return [...past, { ...before, events: [] }];
+}
+
+/** Vuelve a un estado recordado. La crónica no se borra: cuenta que se ha deshecho una acción. */
+export function undo(state: GameState, to: GameState): GameState {
+  const next = structuredClone({ ...to, events: state.events, nextEvent: state.nextEvent });
+  emit(next, { type: "undo", player: next.active });
+  return next;
+}
+
 function perform(state: GameState, action: Action): void {
   const player = state.players[state.active];
   state.actionsLeft -= actionCost(state, action);

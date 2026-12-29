@@ -148,6 +148,83 @@ describe("la sala", () => {
   });
 });
 
+describe("deshacer", () => {
+  /** Quema la primera carta de la mano: no descubre nada. */
+  const burn = (room: Room, key: string, now: number) => {
+    const card = roomView(room, key, now).view?.players[room.seats.indexOf(turnOf(room))].hand[0];
+    if (!card) throw new Error("No quedan cartas.");
+    expect(act(room, key, { type: "burn", card, gain: "souls" }, now)).toBeNull();
+  };
+  const back = (room: Room, key: string, now: number, move = room.move) =>
+    tell(room, key, { type: "undo", move }, now);
+
+  it("vuelve atrás de una en una, y solo quien juega", () => {
+    const room = playing();
+    const now = until(room, ANA);
+    const hands = () => room.state?.players.map((player) => player.hand);
+    const before = structuredClone(hands());
+    expect(roomView(room, ANA, now).undo).toBe(false);
+    expect(back(room, ANA, now)).toMatch(/Ya no/);
+    burn(room, ANA, now);
+    burn(room, ANA, now);
+    expect(roomView(room, ANA, now).undo).toBe(true);
+    expect(roomView(room, BRUNO, now).undo).toBe(false);
+    expect(back(room, BRUNO, now)).toBe("No es tu turno.");
+    expect(back(room, ANA, now, room.move - 1)).toMatch(/ya había avanzado/);
+    const { move } = room;
+    expect(back(room, ANA, now)).toBeNull();
+    expect(back(room, ANA, now)).toBeNull();
+    expect(room.move).toBe(move + 2);
+    expect(hands()).toEqual(before);
+    expect(back(room, ANA, now)).toMatch(/Ya no/);
+  });
+
+  it("no devuelve tiempo ni pasa de un turno a otro", () => {
+    const room = playing();
+    const now = until(room, ANA);
+    const left = roomView(room, ANA, now).left as number;
+    burn(room, ANA, now + 5000);
+    back(room, ANA, now + 9000);
+    expect(roomView(room, ANA, now + 9000).left).toBe(left - 9000);
+    burn(room, ANA, now + 9000);
+    act(room, ANA, { type: "endTurn" }, now + 9000);
+    expect(room.past).toEqual([]);
+  });
+
+  it("quien ocupa un asiento no deshace lo de quien se fue", () => {
+    const room = playing();
+    const now = until(room, ANA);
+    const { faction } = turnOf(room);
+    burn(room, ANA, now);
+    tell(room, ANA, { type: "leave" }, now);
+    const eva = "clave-de-eva-000000000";
+    expect(tell(room, eva, { type: "sit", faction, name: "Eva" }, now)).toBeNull();
+    expect(roomView(room, eva, now).undo).toBe(false);
+  });
+
+  it("no deshace lo que ha jugado la IA por ti", () => {
+    const room = playing();
+    const now = until(room, ANA);
+    burn(room, ANA, now);
+    room.deadline = now + 1000;
+    tick(room, now + 1000);
+    expect(turnOf(room).away).toBe(true);
+    tick(room, dueAt(room) as number);
+    tell(room, ANA, { type: "back" }, room.movedAt);
+    expect(roomView(room, ANA, room.movedAt).undo).toBe(false);
+  });
+
+  it("una sala de antes de que se pudiera deshacer sigue jugando", () => {
+    const room = playing();
+    const now = until(room, ANA);
+    delete room.past;
+    expect(roomView(room, ANA, now).undo).toBe(false);
+    expect(back(room, ANA, now)).toMatch(/Ya no/);
+    burn(room, ANA, now);
+    expect(back(room, ANA, now)).toBeNull();
+  });
+});
+
 describe("lo que no se puede averiguar", () => {
   it("quien ha llevado un demonio no puede sentarse en otro para mirar su mano", () => {
     const room = playing();
@@ -438,6 +515,8 @@ describe("los mensajes", () => {
     expect(parse({ type: "sit", faction: "nadie", name: "x" })).toBeNull();
     expect(parse({ type: "sit", faction: "baal", name: " \u200B " })).toBeNull();
     expect(parse({ type: "skill", skill: "imposible" })).toBeNull();
+    expect(parse({ type: "undo", move: 3, extra: 1 })).toEqual({ type: "undo", move: 3 });
+    expect(parse({ type: "undo" })).toBeNull();
     expect(parse({ type: "act", move: 1.5, action: { type: "endTurn" } })).toBeNull();
     const units = { imp: -1, hound: 0, wraith: 0, reaver: 0, colossus: 0, champion: 0 };
     for (const action of [

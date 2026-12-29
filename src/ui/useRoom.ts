@@ -99,10 +99,10 @@ export function useOnlineMatch(
 
   // Tocar dos veces no envía dos acciones: hay que esperar a la respuesta.
   const sent = useRef<RoomView | null>(null);
-  const dispatch = (action: Action) => {
+  const once = (message: ClientMessage) => {
     if (sent.current === room) return;
     sent.current = room;
-    send({ type: "act", move, action });
+    send(message);
   };
 
   return {
@@ -118,7 +118,8 @@ export function useOnlineMatch(
     myTurn,
     takeDevice: () => undefined,
     closeBattle,
-    dispatch,
+    dispatch: (action: Action) => once({ type: "act", move, action }),
+    undo: myTurn && room.undo ? () => once({ type: "undo", move }) : null,
     guide: undefined,
     read: () => undefined,
     stopGuide: () => undefined,

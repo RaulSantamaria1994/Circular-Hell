@@ -9,6 +9,8 @@ import {
   type GameView,
   legalActions,
   type PlayerId,
+  remember,
+  undo,
   viewFor,
 } from "../engine/index.ts";
 import type { SeatView } from "../online/protocol.ts";
@@ -36,6 +38,8 @@ export interface MatchControls {
   takeDevice: () => void;
   closeBattle: () => void;
   dispatch: (action: Action) => void;
+  /** Deshace la última acción, o `null` si no se puede. */
+  undo: (() => void) | null;
   guide: LessonId[] | undefined;
   /** Da por leída una lección. */
   read: (id: LessonId) => void;
@@ -104,10 +108,11 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
         return current;
       }
       setError(null);
-      const { state: before, humans: people, guide } = current;
+      const { state: before, humans: people, past = [], guide } = current;
       return {
         ...current,
         state: result.state,
+        past: people[decider(before)] ? remember(past, before, result.state) : [],
         guide: guide && people[decider(before)] ? learn(guide, before, action) : guide,
       };
     });
@@ -136,6 +141,16 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
       dispatch({ type: "battleCard", card: null });
   }, [state, humans, skill, turnOf, over, battle, pace, dispatch]);
 
+  const myTurn = !over && turnOf === viewer && humans[viewer] && handoff === null;
+  const goBack = () => {
+    setError(null);
+    setMatch((current) => {
+      const to = current.past?.at(-1);
+      if (!to) return current;
+      return { ...current, state: undo(current.state, to), past: current.past?.slice(0, -1) };
+    });
+  };
+
   return {
     view,
     humans,
@@ -145,10 +160,11 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
     handoff,
     battle,
     error,
-    myTurn: !over && turnOf === viewer && humans[viewer] && handoff === null,
+    myTurn,
     takeDevice: () => setHolder(turnOf),
     closeBattle,
     dispatch,
+    undo: myTurn && match.past?.length ? goBack : null,
     guide: match.guide,
     read: (id) =>
       setMatch((current) => ({ ...current, guide: current.guide && [...current.guide, id] })),

@@ -22,6 +22,7 @@ class Client {
   closed: number | null = null;
   autoplay = false;
   private played = -1;
+  undone = 0;
   readonly key: string;
   private socket: WebSocket;
 
@@ -49,7 +50,11 @@ class Client {
     if (!room?.view || room.phase !== "playing" || room.you !== decider(room.view)) return;
     if (this.played === room.move) return;
     this.played = room.move;
-    this.send({ type: "act", move: room.move, action: chooseAction(room.view) });
+    // De vez en cuando se arrepiente: la IA repite después la misma acción.
+    if (room.undo && room.move % 5 === 0) {
+      this.undone++;
+      this.send({ type: "undo", move: room.move });
+    } else this.send({ type: "act", move: room.move, action: chooseAction(room.view) });
   }
 
   send = (message: ClientMessage) => this.raw(JSON.stringify(message));
@@ -100,7 +105,9 @@ async function wholeMatch() {
     assert.deepEqual(client.errors, []);
     client.close();
   }
-  return `partida entera, ${ends[0].move} acciones y ${ends[0].view?.round} rondas`;
+  const undone = clients.reduce((sum, client) => sum + client.undone, 0);
+  assert(undone > 0, "Nadie ha podido deshacer.");
+  return `partida entera, ${ends[0].move} acciones, ${undone} deshechas y ${ends[0].view?.round} rondas`;
 }
 
 /** Una persona se cae, vuelve, y alguien manda basura. */

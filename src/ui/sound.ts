@@ -200,6 +200,7 @@ export function cuesOf(
       case "burn":
       case "offering":
       case "swap":
+      case "undo":
         return "card";
       default:
         return null;

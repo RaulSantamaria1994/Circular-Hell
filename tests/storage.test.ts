@@ -25,6 +25,12 @@ describe("partida guardada", () => {
     expect(parseMatch(JSON.stringify({ ...match, skill: "brutal" }))).toBeNull();
   });
 
+  it("vuelve con lo que se podía deshacer", () => {
+    const match = { ...saved(), past: [createGame({ seed: 3 })] };
+    expect(parseMatch(JSON.stringify(match))).toEqual(match);
+    expect(parseMatch(JSON.stringify({ ...match, past: "nada" }))).toBeNull();
+  });
+
   it("una guiada vuelve con lo aprendido", () => {
     const match = { ...saved(), guide: ["goal", "march"] };
     expect(parseMatch(JSON.stringify(match))).toEqual(match);
