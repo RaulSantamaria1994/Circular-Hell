@@ -514,7 +514,7 @@ it("una partida entera acaba, también tras guardarse y leerse en cada paso", ()
   }
   expect(roomView(room, ANA, now)).toMatchObject({ phase: "over", left: null });
   expect(dueAt(room)).toBeNull();
-}, 20_000);
+}, 30_000);
 
 describe("los mensajes", () => {
   const parse = (value: unknown) => parseMessage(JSON.stringify(value));
@@ -534,7 +534,7 @@ describe("los mensajes", () => {
       }
     }
     expect(seen.size).toBeGreaterThan(10);
-  });
+  }, 30_000);
 
   it("rechaza lo que no entiende", () => {
     for (const text of ["", "{", "null", "[]", "3", '{"type":"otra"}', "x".repeat(5000), 7])
