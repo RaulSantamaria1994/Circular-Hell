@@ -12,6 +12,7 @@ import {
   type GameState,
   legalActions,
   type PlayerId,
+  type Seed,
   viewFor,
 } from "../engine/index.ts";
 import { shuffle } from "../engine/rng.ts";
@@ -25,7 +26,7 @@ export const TIMES = {
   defense: 45 * SECOND,
   /** Lo que se espera a quien se desconecta cuando le toca. */
   grace: 20 * SECOND,
-  /** Mínimo para quien vuelve en mitad de su turno. */
+  /** Mínimo para quien vuelve en mitad de su turno. Se da una vez por turno. */
   comeback: 30 * SECOND,
   /** Entre dos acciones de la IA, para poder seguirlas. */
   ai: 750,
@@ -55,6 +56,10 @@ export interface Room {
   deadline: number;
   /** Lo que le quedaba al turno cuando se paró para que otro se defienda. */
   turnLeft: number | null;
+  /** Asientos que ya han gastado en este turno el margen de quien vuelve. */
+  extended: number[];
+  /** El demonio que ha llevado cada clave en esta partida: no se puede mirar la mano de otro. */
+  owners: { key: string; faction: FactionId }[];
   /** Desde cuándo no hay nadie sentado y conectado, o `null` si hay alguien. */
   emptySince: number | null;
 }
@@ -67,6 +72,8 @@ export const createRoom = (now: number): Room => ({
   movedAt: now,
   deadline: now,
   turnLeft: null,
+  extended: [],
+  owners: [],
   emptySince: now,
 });
 
@@ -86,13 +93,16 @@ const phaseOf = ({ state }: Room): RoomView["phase"] => {
   return state.winner === null ? "playing" : "over";
 };
 
-/** Aplica lo que pide una persona. Devuelve por qué no se puede, o `null` si se ha hecho. */
+/**
+ * Aplica lo que pide una persona. Devuelve por qué no se puede, o `null` si se ha hecho. La semilla
+ * tiene que ser nueva cada vez: de ella salen el reparto y los dados.
+ */
 export function handle(
   room: Room,
   key: string,
   message: ClientMessage,
   now: number,
-  seed: number,
+  seed: Seed,
 ): string | null {
   const seat = seatOf(room, key);
   const phase = phaseOf(room);
@@ -105,7 +115,12 @@ export function handle(
       const wanted = room.seats.find((other) => other.faction === message.faction);
       if (!wanted || phase === "over") return "La partida ha terminado.";
       if (wanted.key !== null && wanted !== seat) return "Ese demonio ya tiene dueño.";
-      if (phase === "playing" && seat && wanted !== seat) return "Ya llevas otro demonio.";
+      if (phase === "playing") {
+        const owner = room.owners.find((other) => other.key === key);
+        if (owner && owner.faction !== wanted.faction)
+          return "En esta partida llevas otro demonio.";
+        if (!owner) room.owners.push({ key, faction: wanted.faction });
+      }
       if (seat && wanted !== seat) Object.assign(seat, emptySeat(seat.faction));
       // Quien releva a la IA en mitad de un turno tiene al menos el tiempo de quien vuelve.
       if (wanted.key === null) wanted.away = true;
@@ -116,8 +131,8 @@ export function handle(
     }
     case "leave":
       if (!seat || phase === "over") return null;
+      if (room.state && room.seats[decider(room.state)] === seat && !seat.away) room.movedAt = now;
       Object.assign(seat, emptySeat(seat.faction));
-      room.movedAt = now;
       checkEmpty(room, now);
       return null;
     case "skill":
@@ -127,9 +142,11 @@ export function handle(
     case "start": {
       if (!seat) return "Elige antes un demonio.";
       if (phase !== "lobby") return "La partida ya ha empezado.";
-      const factions = shuffle({ rng: seed }, FACTION_IDS);
+      const random = { rng: seed };
+      const factions = shuffle(random, FACTION_IDS);
       room.seats.sort((a, b) => factions.indexOf(a.faction) - factions.indexOf(b.faction));
-      room.state = createGame({ seed, factions });
+      room.state = createGame({ seed: random.rng, factions });
+      for (const { key, faction } of room.seats) if (key) room.owners.push({ key, faction });
       room.movedAt = now;
       room.deadline = now + TIMES.turn;
       return null;
@@ -138,7 +155,7 @@ export function handle(
       if (!room.state || !seat) return "No juegas en esta partida.";
       if (room.seats[decider(room.state)] !== seat) return "No es tu turno.";
       if (message.move !== room.move) return "La partida ya había avanzado.";
-      const problem = apply(room, message.action, now);
+      const problem = apply(room, message.action, now, seed);
       if (problem === null) comeBack(room, seat, now);
       return problem;
     }
@@ -163,14 +180,14 @@ export function dueAt(room: Room): number | null {
 }
 
 /** Hace lo que toca por la hora: mover la IA, quitar el mando a quien no está o dar la sala por perdida. */
-export function tick(room: Room, now: number): "nothing" | "changed" | "forgotten" {
+export function tick(room: Room, now: number, seed: Seed): "nothing" | "changed" | "forgotten" {
   const due = dueAt(room);
   if (due === null || now < due) return "nothing";
   if (room.emptySince !== null) return "forgotten";
   const state = room.state as GameState;
   const player = decider(state);
   const seat = room.seats[player];
-  if (byAi(seat)) apply(room, chooseAction(viewFor(state, player), room.skill), now);
+  if (byAi(seat)) apply(room, chooseAction(viewFor(state, player), room.skill), now, seed);
   else {
     seat.away = true;
     room.movedAt = now;
@@ -200,8 +217,9 @@ export function roomView(room: Room, key: string, now: number): RoomView {
   };
 }
 
-function apply(room: Room, action: Action, now: number): string | null {
-  const before = room.state as GameState;
+function apply(room: Room, action: Action, now: number, seed: Seed): string | null {
+  // Azar nuevo en cada acción: lo que ya ha salido no dice nada de lo que saldrá.
+  const before = { ...(room.state as GameState), rng: seed };
   const result = applyAction(before, action);
   if (!result.ok) return result.reason;
   let { state } = result;
@@ -219,6 +237,7 @@ function apply(room: Room, action: Action, now: number): string | null {
   if (state.round !== before.round || state.active !== before.active) {
     room.deadline = now + TIMES.turn;
     room.turnLeft = null;
+    room.extended = [];
   } else if (defending && room.turnLeft === null) {
     room.turnLeft = room.deadline - now;
     room.deadline = now + TIMES.defense;
@@ -239,14 +258,23 @@ function comeBack(room: Room, seat: Seat, now: number): void {
     room.emptySince = null;
   }
   seat.leftAt = null;
-  if (!seat.away) return;
-  seat.away = false;
-  if (!room.state) return;
-  if (room.seats[decider(room.state)] === seat)
-    room.deadline = Math.max(room.deadline, now + TIMES.comeback);
-  // Vuelve mientras el rival se defiende: su turno está parado.
-  else if (room.turnLeft !== null && room.seats[room.state.active] === seat)
-    room.turnLeft = Math.max(room.turnLeft, TIMES.comeback);
+  if (seat.away && hasTime(room, room.seats.indexOf(seat), now)) seat.away = false;
+}
+
+/** Si a quien vuelve le queda tiempo. La primera vez en cada turno se le asegura un mínimo. */
+function hasTime(room: Room, player: number, now: number): boolean {
+  if (!room.state) return true;
+  const deciding = decider(room.state) === player;
+  // Su turno está parado mientras el rival se defiende.
+  const paused = !deciding && room.state.active === player && room.turnLeft !== null;
+  if (!deciding && !paused) return true;
+  const left = deciding ? room.deadline - now : (room.turnLeft as number);
+  if (left >= TIMES.comeback) return true;
+  if (room.extended.includes(player)) return left > 0;
+  room.extended.push(player);
+  if (deciding) room.deadline = now + TIMES.comeback;
+  else room.turnLeft = TIMES.comeback;
+  return true;
 }
 
 function checkEmpty(room: Room, now: number): void {

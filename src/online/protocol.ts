@@ -88,10 +88,12 @@ export function parseMessage(text: unknown): ClientMessage | null {
       return typeof data.key === "string" && /^[\w-]{20,64}$/.test(data.key)
         ? { type: "hello", key: data.key }
         : null;
-    case "sit":
-      return isOneOf(FACTION_IDS, data.faction) && typeof data.name === "string"
-        ? { type: "sit", faction: data.faction, name: cleanName(data.name) }
+    case "sit": {
+      const name = typeof data.name === "string" ? cleanName(data.name) : "";
+      return name && isOneOf(FACTION_IDS, data.faction)
+        ? { type: "sit", faction: data.faction, name }
         : null;
+    }
     case "skill":
       return isOneOf(SKILLS, data.skill) ? { type: "skill", skill: data.skill } : null;
     case "act": {

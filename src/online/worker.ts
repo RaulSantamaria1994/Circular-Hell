@@ -1,6 +1,6 @@
 // El servidor en Cloudflare: reparte las salas y pone la red, el reloj y el disco a `room.ts`.
 import { DurableObject } from "cloudflare:workers";
-import { STATE_VERSION } from "../engine/index.ts";
+import { type Seed, STATE_VERSION } from "../engine/index.ts";
 import { CLOSE_FULL, CLOSE_GONE, parseMessage, type ServerMessage } from "./protocol.ts";
 import { createRoom, disconnect, dueAt, handle, type Room, roomView, tick } from "./room.ts";
 
@@ -12,6 +12,10 @@ interface Env {
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const CODE_LENGTH = 12;
 const MAX_SOCKETS = 16;
+/** Cada cuánto se mira una sala sin nada pendiente, por si se quedó vacía sin avisar. */
+const CHECKUP = 24 * 3600 * 1000;
+
+const newSeed = () => [...crypto.getRandomValues(new Uint32Array(4))] as Seed;
 
 /** Descarta los valores que harían unas letras más probables que otras. */
 function newCode(): string {
@@ -85,12 +89,14 @@ export class RoomObject extends DurableObject<Env> {
     const key = keyOf(socket);
     if (!key) return send(socket, { type: "error", reason: "Falta la presentación." });
 
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    const reason = handle(this.room, key, message, Date.now(), seed);
+    const before = JSON.stringify(this.room);
+    const reason = handle(this.room, key, message, Date.now(), newSeed());
     if (reason) {
       send(socket, { type: "error", reason });
       return this.show(socket);
     }
+    // Repetir un mensaje no gasta disco ni molesta a los demás.
+    if (JSON.stringify(this.room) === before) return this.show(socket);
     await this.save();
     this.showAll();
   }
@@ -106,7 +112,7 @@ export class RoomObject extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     if (!this.room) return this.forget();
-    const result = tick(this.room, Date.now());
+    const result = tick(this.room, Date.now(), newSeed());
     if (result === "forgotten") return this.forget();
     await this.save();
     if (result === "changed") this.showAll();
@@ -131,10 +137,9 @@ export class RoomObject extends DurableObject<Env> {
 
   private async save(): Promise<void> {
     if (!this.room) return;
-    const due = dueAt(this.room);
     await Promise.all([
       this.ctx.storage.put("room", this.room),
-      due === null ? this.ctx.storage.deleteAlarm() : this.ctx.storage.setAlarm(due),
+      this.ctx.storage.setAlarm(dueAt(this.room) ?? Date.now() + CHECKUP),
     ]);
   }
 
