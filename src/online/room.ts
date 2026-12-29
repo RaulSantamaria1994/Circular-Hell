@@ -43,6 +43,8 @@ interface Seat {
   leftAt: number | null;
   /** Se fue o agotó su tiempo: juega la IA hasta que vuelva. */
   away: boolean;
+  /** Ha vuelto sin margen: recupera el mando cuando acabe este turno. */
+  returning: boolean;
 }
 
 export interface Room {
@@ -83,6 +85,7 @@ const emptySeat = (faction: FactionId): Seat => ({
   name: "",
   leftAt: null,
   away: false,
+  returning: false,
 });
 
 const seatOf = (room: Room, key: string) => room.seats.find((seat) => seat.key === key);
@@ -167,6 +170,7 @@ export function disconnect(room: Room, key: string, now: number): void {
   const seat = seatOf(room, key);
   if (!seat || seat.leftAt !== null) return;
   seat.leftAt = now;
+  seat.returning = false;
   checkEmpty(room, now);
 }
 
@@ -209,6 +213,7 @@ export function roomView(room: Room, key: string, now: number): RoomView {
       name: seat.key === null ? null : seat.name,
       online: isHere(seat),
       away: seat.away,
+      returning: seat.returning,
     })),
     you,
     move,
@@ -238,6 +243,10 @@ function apply(room: Room, action: Action, now: number, seed: Seed): string | nu
     room.deadline = now + TIMES.turn;
     room.turnLeft = null;
     room.extended = [];
+    for (const seat of room.seats) {
+      if (seat.returning) seat.away = false;
+      seat.returning = false;
+    }
   } else if (defending && room.turnLeft === null) {
     room.turnLeft = room.deadline - now;
     room.deadline = now + TIMES.defense;
@@ -258,7 +267,9 @@ function comeBack(room: Room, seat: Seat, now: number): void {
     room.emptySince = null;
   }
   seat.leftAt = null;
-  if (seat.away && hasTime(room, room.seats.indexOf(seat), now)) seat.away = false;
+  if (!seat.away) return;
+  seat.away = !hasTime(room, room.seats.indexOf(seat), now);
+  seat.returning = seat.away;
 }
 
 /** Si a quien vuelve le queda tiempo. La primera vez en cada turno se le asegura un mínimo. */

@@ -20,6 +20,16 @@ Abre la dirección que muestra la terminal. Para jugar desde un móvil de la mis
 
 La portada ofrece una partida guiada para aprender a jugar.
 
+## Jugar a distancia
+
+```bash
+npm run online
+```
+
+Abre `http://localhost:8787`, pulsa «Jugar a distancia» y abre el enlace de la sala en otro navegador. Una ventana privada cuenta como otra persona; dos pestañas de la misma ventana, no.
+
+Para entrar desde otros dispositivos de la misma red, arranca con `npm run online -- --ip 0.0.0.0` y abre en ellos la dirección del ordenador, con el puerto 8787.
+
 ## Comandos
 
 | Comando | Qué hace |

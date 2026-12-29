@@ -306,6 +306,21 @@ describe("el reloj", () => {
     }
   });
 
+  it("quien vuelve sin margen recupera el mando al cambiar el turno", () => {
+    const room = playing();
+    const now = until(room, ANA) + TIMES.turn;
+    tick(room, now);
+    tell(room, ANA, { type: "back" }, now);
+    const late = now + TIMES.comeback;
+    tick(room, late);
+    const mine = () => roomView(room, ANA, late).seats[roomView(room, ANA, late).you as PlayerId];
+    expect(mine()).toMatchObject({ away: true, returning: false });
+    tell(room, ANA, { type: "back" }, late);
+    expect(mine()).toMatchObject({ away: true, returning: true });
+    while (turnOf(room).key === ANA) tick(room, dueAt(room) as number);
+    expect(mine()).toMatchObject({ away: false, returning: false });
+  });
+
   it("en el turno siguiente vuelve a haber margen", () => {
     const room = playing();
     let now = until(room, ANA) + TIMES.turn;

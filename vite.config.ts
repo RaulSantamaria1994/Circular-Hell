@@ -6,5 +6,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: [react(), ...(mode === "single" ? [viteSingleFile()] : [])],
+  // `npm run dev` usa el servidor de salas si está en marcha.
+  server: { proxy: { "/api": { target: "http://localhost:8787", ws: true } } },
   build: { outDir: mode === "single" ? "dist-single" : "dist" },
 }));

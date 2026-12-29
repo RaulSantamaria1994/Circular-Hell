@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Action, decider, type GameView, legalActions } from "../engine/index.ts";
+import type { ClientMessage, RoomView, SeatView } from "../online/protocol.ts";
+import { type Connection, connect, type Link } from "./connection.ts";
+import { play } from "./sound.ts";
+import { deviceKey } from "./storage.ts";
+import { type MatchControls, useNews } from "./useMatch.ts";
+
+/** Con cuánto tiempo por delante suena el aviso de que se acaba. */
+const HURRY = 15_000;
+
+export interface OnlineRoom {
+  /** Lo último que ha dicho el servidor, o `null` si aún no ha contestado. */
+  room: RoomView | null;
+  link: Link;
+  error: string | null;
+  /** Cuándo se le acaba el tiempo a quien decide, en el reloj de este dispositivo. */
+  until: number | null;
+  send: (message: ClientMessage) => void;
+}
+
+export function useRoom(code: string): OnlineRoom {
+  const [link, setLink] = useState<Link>("connecting");
+  const [error, setError] = useState<string | null>(null);
+  const [{ room, until }, setRoom] = useState<Pick<OnlineRoom, "room" | "until">>({
+    room: null,
+    until: null,
+  });
+  const connection = useRef<Connection | null>(null);
+
+  useEffect(() => {
+    let move = 0;
+    const current = connect(code, deviceKey(), {
+      link: setLink,
+      error: setError,
+      room: (next) => {
+        // Lo que salió mal en una jugada deja de importar en la siguiente.
+        if (next.move !== move) setError(null);
+        move = next.move;
+        setRoom({ room: next, until: next.left === null ? null : Date.now() + next.left });
+      },
+    });
+    connection.current = current;
+    return () => current.close();
+  }, [code]);
+
+  const send = useCallback((message: ClientMessage) => {
+    const sent = connection.current?.send(message);
+    setError(sent ? null : "Sin conexión. Espera un momento.");
+  }, []);
+
+  return { room, link, error, until, send };
+}
+
+/** Lo que dice la partida de quién lleva un demonio, y de si está. */
+export const seatText = ({ name, online, away }: SeatView): [who: string, state?: string] => {
+  if (name === null) return ["IA"];
+  if (away) return [name, "juega la IA"];
+  return online ? [name] : [name, "sin conexión"];
+};
+
+/** Lleva una partida que está en el servidor: envía acciones y recibe vistas. */
+export function useOnlineMatch(
+  { room, link, error, until, send }: OnlineRoom & { room: RoomView },
+  view: GameView,
+): MatchControls {
+  const { seats, skill, move } = room;
+  const you = view.viewer;
+  const turnOf = decider(view);
+  const over = view.winner !== null;
+  const { away, returning } = seats[you];
+  const myTurn = !over && turnOf === you && !away;
+
+  const mine = useMemo(() => seats.map((_, id) => id === you), [seats, you]);
+  const [battle, closeBattle] = useNews(view.events, mine, you, move === 0);
+  const choosing = myTurn && view.battle !== null;
+  const attacked = choosing && view.battle?.step === "defender" && legalActions(view).length > 1;
+  useEffect(() => {
+    if (attacked) play(["attacked"]);
+  }, [attacked]);
+
+  useEffect(() => {
+    if (!myTurn || until === null) return;
+    const wait = until - HURRY - Date.now();
+    if (wait < 0) return;
+    const timer = setTimeout(() => play(["hurry"]), wait);
+    return () => clearTimeout(timer);
+  }, [myTurn, until]);
+
+  useEffect(() => {
+    if (!myTurn) return;
+    const { title } = document;
+    document.title = `Tu turno. ${title}`;
+    return () => {
+      document.title = title;
+    };
+  }, [myTurn]);
+  useAwakeScreen(!over);
+
+  // Tocar dos veces no envía dos acciones: hay que esperar a la respuesta.
+  const sent = useRef<RoomView | null>(null);
+  const dispatch = (action: Action) => {
+    if (sent.current === room) return;
+    sent.current = room;
+    send({ type: "act", move, action });
+  };
+
+  return {
+    view,
+    humans: seats.map((seat) => seat.name !== null),
+    skill,
+    turnOf,
+    over,
+    handoff: null,
+    // El reloj corre: elegir carta va antes que leer el resultado de otra batalla.
+    battle: choosing ? null : battle,
+    error,
+    myTurn,
+    takeDevice: () => undefined,
+    closeBattle,
+    dispatch,
+    guide: undefined,
+    read: () => undefined,
+    stopGuide: () => undefined,
+    online: {
+      seats,
+      until,
+      away,
+      returning,
+      lost: link !== "open",
+      back: () => send({ type: "back" }),
+    },
+  };
+}
+
+/** Los turnos de los demás son largos, y un móvil dormido pierde la conexión. */
+function useAwakeScreen(needed: boolean): void {
+  useEffect(() => {
+    if (!needed) return;
+    let lock: WakeLockSentinel | undefined;
+    let done = false;
+    const request = async () => {
+      if (document.hidden) return;
+      try {
+        lock = await navigator.wakeLock?.request("screen");
+        if (done) lock?.release();
+      } catch {
+        // Sin batería o sin permiso, la pantalla se apaga como siempre.
+      }
+    };
+    request();
+    document.addEventListener("visibilitychange", request);
+    return () => {
+      done = true;
+      document.removeEventListener("visibilitychange", request);
+      lock?.release();
+    };
+  }, [needed]);
+}

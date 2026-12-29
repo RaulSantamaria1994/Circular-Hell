@@ -91,10 +91,7 @@ export class RoomObject extends DurableObject<Env> {
 
     const before = JSON.stringify(this.room);
     const reason = handle(this.room, key, message, Date.now(), newSeed());
-    if (reason) {
-      send(socket, { type: "error", reason });
-      return this.show(socket);
-    }
+    if (reason) send(socket, { type: "error", reason });
     // Repetir un mensaje no gasta disco ni molesta a los demás.
     if (JSON.stringify(this.room) === before) return this.show(socket);
     await this.save();

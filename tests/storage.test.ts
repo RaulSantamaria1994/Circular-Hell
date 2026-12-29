@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createGame } from "../src/engine/index.ts";
-import { type Match, parseMatch } from "../src/ui/storage.ts";
+import { forgetRoom, lastRoom, type Match, parseMatch, rememberRoom } from "../src/ui/storage.ts";
 
 const saved = (): Match => ({
   state: createGame({ seed: 3 }),
@@ -49,4 +49,19 @@ describe("partida guardada", () => {
     finished.state.winner = 0;
     expect(parseMatch(JSON.stringify(finished))).toBeNull();
   });
+});
+
+it("mirar otra sala no hace olvidar la tuya", () => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => kept.set(key, value),
+    removeItem: (key: string) => kept.delete(key),
+  });
+  rememberRoom("abcdefgh2345");
+  forgetRoom("zzzzzzzz2345");
+  expect(lastRoom()).toBe("abcdefgh2345");
+  forgetRoom("abcdefgh2345");
+  expect(lastRoom()).toBeNull();
+  vi.unstubAllGlobals();
 });

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   alliesOf,
   type BattleCardId,
@@ -16,6 +17,7 @@ import { Die, Icon } from "./icons.tsx";
 import { percent } from "./plan.ts";
 import {
   CARD_TEXT,
+  LOST_TEXT,
   playerName,
   plural,
   resourceText,
@@ -27,9 +29,14 @@ import {
 /** Elección de carta de un bando antes de tirar los dados. */
 export function BattleChoice({
   view,
+  clock,
+  lost = false,
   onChoose,
 }: {
   view: GameView;
+  clock?: ReactNode;
+  /** Sin conexión, la carta no llegaría al servidor. */
+  lost?: boolean;
   onChoose: (card: BattleCardId | null) => void;
 }) {
   const { battle, viewer } = view;
@@ -63,8 +70,10 @@ export function BattleChoice({
         <b>{attacking ? defense : attack}</b>, y cada bando suma un dado.
         {battle.defender !== null && " El rival elige su carta sin ver la tuya."}
       </p>
+      {clock && <p>Te quedan {clock}</p>}
+      {lost && <p role="alert">{LOST_TEXT}</p>}
       <div className="choices">
-        <button type="button" onClick={() => onChoose(null)}>
+        <button type="button" disabled={lost} onClick={() => onChoose(null)}>
           <span>
             <b>Sin carta</b>
           </span>
@@ -74,7 +83,7 @@ export function BattleChoice({
           <button
             key={card}
             type="button"
-            disabled={whyNot(view, { type: "battleCard", card }) !== null}
+            disabled={lost || whyNot(view, { type: "battleCard", card }) !== null}
             onClick={() => onChoose(card)}
           >
             <span>

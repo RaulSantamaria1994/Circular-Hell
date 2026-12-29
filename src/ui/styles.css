@@ -143,8 +143,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font-size: 21px;
   color: var(--bone-dim);
 }
-.masthead button {
-  min-height: 52px;
+.masthead .start {
   margin-top: 16px;
 }
 .menu fieldset {
@@ -226,8 +225,15 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   .menu fieldset ~ fieldset {
     grid-row: 4;
   }
-  .start {
+  .menu > .start {
     grid-row: 5;
+  }
+  .lobby {
+    grid-template: none / minmax(0, 640px);
+    justify-content: center;
+  }
+  .lobby > * {
+    grid-row: auto !important;
   }
   .showcase {
     grid-area: 1 / 2 / -1 / 3;
@@ -242,6 +248,82 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   .menu h1 {
     font-size: 104px;
   }
+}
+
+/* Sala */
+.lobby h1 {
+  font-size: clamp(48px, 13vw, 84px);
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--basalt-1);
+  border-radius: 4px;
+  background: var(--deep);
+  color: var(--bone);
+  /* Con menos de 16 px el iPhone amplía la página al escribir. */
+  font: 400 18px var(--text);
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--sulphur);
+}
+.share input {
+  color: var(--bone-dim);
+  text-overflow: ellipsis;
+}
+.problem,
+.field small {
+  color: var(--sulphur);
+}
+.problem:empty {
+  display: none;
+}
+.start .problem {
+  flex-basis: 100%;
+}
+.lobby .demon:disabled {
+  opacity: 0.75;
+}
+.lobby .demon em {
+  max-width: 88px;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.clock {
+  font-variant-numeric: tabular-nums;
+}
+.clock.late {
+  color: #b3001b;
+}
+.purse .clock {
+  margin-inline-start: 8px;
+}
+.battle .clock {
+  font-weight: 700;
+}
+.battle .clock.late {
+  color: var(--sulphur);
+}
+.notice {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--deep);
+  box-shadow: 0 -2px 0 var(--sulphur);
+}
+/* El aviso no tapa lo último de la pantalla. */
+.game:has(> .notice) {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 
 /* Partida */
@@ -301,6 +383,12 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .wheel .icon {
   color: var(--sulphur);
+}
+.rivals.named li small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .stage {
   display: grid;
@@ -867,6 +955,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   background: color-mix(in srgb, var(--own) 22%, var(--deep));
   text-align: start;
 }
+.podium small {
+  display: block;
+  font-weight: 400;
+}
 .podium strong {
   font: 700 30px / 1 var(--title);
   text-align: end;
@@ -900,7 +992,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 
 @media (min-width: 900px) {
   .game {
-    grid-template-columns: 250px minmax(0, 1fr) 360px;
+    grid-template: minmax(0, 1fr) / 250px minmax(0, 1fr) 360px;
     height: 100dvh;
     gap: 0;
     padding: 0;
@@ -931,6 +1023,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     display: inline;
     margin-inline-start: 6px;
   }
+  .rivals.named li small {
+    margin: 2px 0 0;
+  }
   .rivals .detail {
     display: flex;
     flex-wrap: wrap;
@@ -955,7 +1050,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     font-size: 19px;
   }
   .desk {
-    height: 100dvh;
     padding: 0 16px 16px;
     overflow-y: auto;
     align-content: start;

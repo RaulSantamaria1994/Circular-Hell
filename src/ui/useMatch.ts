@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chooseAction } from "../ai/ai.ts";
+import type { Skill } from "../ai/skill.ts";
 import {
   type Action,
   applyAction,
   decider,
   type GameEvent,
+  type GameView,
   legalActions,
   type PlayerId,
   viewFor,
 } from "../engine/index.ts";
+import type { SeatView } from "../online/protocol.ts";
 import { type LessonId, learn } from "./guide.ts";
 import { cuesOf, play } from "./sound.ts";
 import { type Match, saveMatch } from "./storage.ts";
@@ -17,17 +20,75 @@ type BattleEvent = Extract<GameEvent, { type: "battle" }>;
 export const AI_DELAY = { normal: 750, fast: 160 } as const;
 export type Pace = keyof typeof AI_DELAY;
 
-/** Lleva la partida: aplica acciones, mueve la IA y decide quién mira la pantalla. */
-export function useMatch(initial: Match, pace: Pace) {
+/** Lo que la pantalla sabe de una partida y puede pedirle, se juegue donde se juegue. */
+export interface MatchControls {
+  view: GameView;
+  /** Qué demonios llevan personas. */
+  humans: boolean[];
+  skill: Skill;
+  turnOf: PlayerId;
+  over: boolean;
+  /** A quién hay que pasarle el dispositivo. */
+  handoff: PlayerId | null;
+  battle: BattleEvent | null;
+  error: string | null;
+  myTurn: boolean;
+  takeDevice: () => void;
+  closeBattle: () => void;
+  dispatch: (action: Action) => void;
+  guide: LessonId[] | undefined;
+  /** Da por leída una lección. */
+  read: (id: LessonId) => void;
+  stopGuide: () => void;
+  /** Solo en una partida a distancia. */
+  online?: {
+    seats: SeatView[];
+    until: number | null;
+    /** La IA juega por ti. */
+    away: boolean;
+    /** Has pedido volver sin tiempo: te toca en el turno siguiente. */
+    returning: boolean;
+    lost: boolean;
+    back: () => void;
+  };
+}
+
+/**
+ * Hace sonar los sucesos nuevos y guarda la última batalla de estas personas hasta que se cierra.
+ * Lo que ya había al llegar no es nuevo, salvo que la partida acabe de empezar.
+ */
+export function useNews(
+  events: GameEvent[],
+  people: boolean[],
+  holder: PlayerId | null,
+  fromStart = false,
+): [BattleEvent | null, () => void] {
+  const [battle, setBattle] = useState<BattleEvent | null>(null);
+  const seen = useRef(fromStart ? 0 : (events.at(-1)?.id ?? 0));
+  useEffect(() => {
+    const fresh = events.filter((event) => event.id > seen.current);
+    seen.current = events.at(-1)?.id ?? 0;
+    play(cuesOf(fresh, people, holder));
+    const shown = fresh.findLast(
+      (event): event is BattleEvent =>
+        event.type === "battle" &&
+        [event.attack.player, event.defense.player].some((id) => id !== null && people[id]),
+    );
+    if (shown) setBattle(shown);
+  }, [events, people, holder]);
+  return [battle, useCallback(() => setBattle(null), [])];
+}
+
+/** Lleva una partida local: aplica acciones, mueve la IA y decide quién mira la pantalla. */
+export function useMatch(initial: Match, pace: Pace): MatchControls {
   const [match, setMatch] = useState(initial);
   const { state, humans, skill } = match;
   const severalHumans = humans.filter(Boolean).length > 1;
   const onlyHuman = Math.max(0, humans.indexOf(true)) as PlayerId;
   /** Quién tiene el dispositivo; `null` obliga a pasar por la pantalla de relevo. */
   const [holder, setHolder] = useState<PlayerId | null>(severalHumans ? null : onlyHuman);
-  const [battle, setBattle] = useState<BattleEvent | null>(null);
+  const [battle, closeBattle] = useNews(state.events, humans, holder);
   const [error, setError] = useState<string | null>(null);
-  const seenEvent = useRef(initial.state.nextEvent - 1);
 
   const turnOf = decider(state);
   const over = state.winner !== null;
@@ -53,18 +114,6 @@ export function useMatch(initial: Match, pace: Pace) {
   }, []);
 
   useEffect(() => saveMatch(over ? null : match), [match, over]);
-
-  useEffect(() => {
-    const fresh = state.events.filter((event) => event.id > seenEvent.current);
-    seenEvent.current = state.nextEvent - 1;
-    play(cuesOf(fresh, humans, holder));
-    const shown = fresh.findLast(
-      (event): event is BattleEvent =>
-        event.type === "battle" &&
-        [event.attack.player, event.defense.player].some((id) => id !== null && humans[id]),
-    );
-    if (shown) setBattle(shown);
-  }, [state, humans, holder]);
 
   // La partida se para hasta que la persona atacada elige carta, y el motor no lo anota.
   const attacked =
@@ -98,14 +147,11 @@ export function useMatch(initial: Match, pace: Pace) {
     error,
     myTurn: !over && turnOf === viewer && humans[viewer] && handoff === null,
     takeDevice: () => setHolder(turnOf),
-    closeBattle: () => setBattle(null),
+    closeBattle,
     dispatch,
     guide: match.guide,
-    /** Da por leída una lección. */
-    read: (id: LessonId) =>
+    read: (id) =>
       setMatch((current) => ({ ...current, guide: current.guide && [...current.guide, id] })),
     stopGuide: () => setMatch((current) => ({ ...current, guide: undefined })),
   };
 }
-
-export type MatchControls = ReturnType<typeof useMatch>;

@@ -44,7 +44,7 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 
 ## Interfaz
 
-- `useMatch.ts` lleva la partida: aplica acciones, mueve la IA, decide quién mira la pantalla y guarda cada cambio.
+- `useMatch.ts` lleva una partida local: aplica acciones, mueve la IA, decide quién mira la pantalla y guarda cada cambio.
 - `Board.tsx` dibuja el tablero en SVG. Girar un anillo es una transformación de su grupo.
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja.
@@ -57,19 +57,24 @@ Las fuentes van dentro de la aplicación, que no pide nada a otros servidores.
 
 ## Modo online
 
-El servidor de las salas funciona. La interfaz todavía no lo usa: hoy solo juega en local.
+La pantalla de la partida es la misma en local y a distancia. En local la lleva `useMatch.ts`; a distancia, `useRoom.ts`, que envía acciones y recibe vistas. Las dos devuelven lo mismo, `MatchControls`, y `Game.tsx` no sabe cuál tiene detrás.
 
 | Fichero | Qué hace |
 | --- | --- |
 | `src/online/protocol.ts` | Los mensajes entre la pantalla y el servidor, y su comprobación. |
 | `src/online/room.ts` | Las reglas de la sala: asientos, reloj, ausencias y qué ve cada uno. Es código puro, y recibe la hora y el azar como datos. |
 | `src/online/worker.ts` | El servidor en Cloudflare: conexiones, alarma y disco. |
+| `src/ui/connection.ts` | Mantiene la conexión: se presenta, comprueba cada 20 segundos que sigue viva y vuelve a entrar si se corta. |
+| `src/ui/useRoom.ts` | Convierte lo que dice el servidor en una partida que `Game.tsx` puede dibujar. |
+| `src/ui/Online.tsx` | La sala de espera y los avisos de que no se puede entrar. |
+
+La interfaz importa de `src/online` solo los mensajes, y el linter lo comprueba.
 
 Cada sala es un Durable Object, un servidor pequeño con su propio disco. Guarda la sala entera en cada cambio y se duerme entre mensajes, así que una partida sobrevive a un reinicio.
 
 ### Entrar
 
-1. `POST /api/rooms` crea la sala y devuelve su código, de 12 caracteres al azar. Quien tiene el código puede entrar.
+1. `POST /api/rooms` crea la sala y devuelve su código, de 12 caracteres al azar. Quien tiene el código puede entrar. En el enlace va detrás de `#`, así que no llega a los registros de ningún servidor.
 2. El dispositivo abre un WebSocket en `/api/rooms/CÓDIGO` y se presenta con `hello` y una clave aleatoria que inventa él. No hay cuentas: la clave es lo que permite recuperar el demonio al volver, y el servidor no la envía nunca.
 3. Cada persona se sienta con `sit`. Cualquiera sentado empieza la partida con `start`. Un demonio que lleva la IA se puede ocupar también a mitad de partida, pero quien ya ha llevado uno en esa partida solo puede volver al suyo.
 
@@ -83,7 +88,7 @@ El servidor saca una semilla nueva de 128 bits para repartir y otra para cada ac
 
 - Un turno dura 3 minutos. Elegir carta para defenderse, 45 segundos, y mientras tanto el turno del atacante está parado.
 - A quien no tiene cartas de combate que pueda jugar no se le pregunta.
-- La IA juega por quien agota su tiempo o lleva 20 segundos desconectado cuando le toca. Al volver recupera su demonio, con 30 segundos como mínimo si es su turno. Ese mínimo se da una vez por turno: gastado y sin tiempo, sigue la IA hasta el turno siguiente.
+- La IA juega por quien agota su tiempo o lleva 20 segundos desconectado cuando le toca. Al volver recupera su demonio, con 30 segundos como mínimo si es su turno. Ese mínimo se da una vez por turno: gastado y sin tiempo, sigue la IA y la persona recupera el mando en el turno siguiente.
 - Sin nadie conectado el tiempo se para. A los 7 días la sala se borra. Una sala sin nada pendiente se mira una vez al día, por si un reinicio cortó las conexiones sin avisar.
 
 `dueAt` dice cuándo hay que volver a mirar la sala y `tick` hace lo que toque a esa hora. El servidor pone una sola alarma con ese dato y no usa temporizadores, porque al dormirse los perdería.
@@ -98,4 +103,6 @@ Si cambia `STATE_VERSION`, las partidas en curso se borran.
 
 ### Comprobarlo
 
-`npm run online` arranca el servidor en el ordenador, sin cuenta. `npm run online:check` juega contra él una partida entera por la red. Lo que queda es la interfaz: en `useMatch.ts` cambia de dónde salen las vistas y a dónde van las acciones.
+`npm run online` arranca el servidor en el ordenador, sin cuenta. `npm run online:check` juega contra él una partida entera por la red.
+
+El juego en un solo fichero se abre sin servidor, así que no ofrece jugar a distancia.
