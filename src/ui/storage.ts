@@ -77,4 +77,8 @@ export const nickname = () => read(NICKNAME) ?? "";
 export const saveNickname = (name: string) => write(NICKNAME, name);
 /** La última sala en la que te sentaste, para volver desde la portada. */
 export const lastRoom = () => read(ROOM);
-export const rememberRoom = (code: string | null) => write(ROOM, code);
+export const rememberRoom = (code: string) => write(ROOM, code);
+/** Mirar otra sala no hace olvidar la tuya. */
+export const forgetRoom = (code: string) => {
+  if (lastRoom() === code) write(ROOM, null);
+};

@@ -34,6 +34,7 @@ import {
   eventText,
   FACTION_TEXT,
   LEVEL_TEXT,
+  LOST_TEXT,
   playerName,
   RING_TEXT,
   SKILL_TEXT,
@@ -295,6 +296,7 @@ export function Game({
         <BattleChoice
           view={view}
           clock={clock}
+          lost={online?.lost}
           onChoose={(card) => send({ type: "battleCard", card })}
         />
       )}
@@ -336,7 +338,7 @@ export function Game({
         <div className="notice" role="alert">
           <p>
             {online.lost
-              ? "Sin conexión. Volviendo a entrar."
+              ? LOST_TEXT
               : online.returning
                 ? "Se te ha acabado el tiempo. Vuelves en el turno siguiente."
                 : "La IA está jugando por ti."}

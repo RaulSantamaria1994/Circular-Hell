@@ -5,8 +5,8 @@ import { cleanName, MAX_NAME, type RoomView } from "../online/protocol.ts";
 import { hashOf } from "./connection.ts";
 import { Game } from "./Game.tsx";
 import { Icon } from "./icons.tsx";
-import { nickname, rememberRoom, saveNickname } from "./storage.ts";
-import { FACTION_TEXT, plural, SKILL_TEXT } from "./text.ts";
+import { forgetRoom, nickname, rememberRoom, saveNickname } from "./storage.ts";
+import { FACTION_TEXT, LOST_TEXT, plural, SKILL_TEXT } from "./text.ts";
 import { type OnlineRoom, seatText, useOnlineMatch, useRoom } from "./useRoom.ts";
 
 interface Exits {
@@ -22,7 +22,7 @@ export function Online({ code, onExit, onRules }: Exits & { code: string }) {
   const seated = room ? room.you !== null && room.phase !== "over" : null;
   // La portada ofrece volver mientras haya algo a lo que volver.
   useEffect(() => {
-    if (link === "gone" || seated === false) rememberRoom(null);
+    if (link === "gone" || seated === false) forgetRoom(code);
     else if (seated) rememberRoom(code);
   }, [link, seated, code]);
 
@@ -167,7 +167,7 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
         </fieldset>
       )}
       <p className="problem" role="alert">
-        {link === "open" ? error : "Sin conexión. Volviendo a entrar."}
+        {link === "open" ? error : LOST_TEXT}
       </p>
       <div className="start">
         {waiting && (
@@ -184,7 +184,7 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
           type="button"
           onClick={() => {
             if (mine) send({ type: "leave" });
-            rememberRoom(null);
+            forgetRoom(code);
             onExit();
           }}
         >
@@ -200,7 +200,7 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
 
 function Share({ code }: { code: string }) {
   const link = `${location.origin}${location.pathname}${hashOf(code)}`;
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const share = async () => {
     try {
@@ -210,8 +210,12 @@ function Share({ code }: { code: string }) {
         return;
       }
       await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
+      setResult("copied");
+    } catch (error) {
+      // Cerrar el menú de compartir no es un fallo.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      // Sin https el navegador no deja copiar: pasa al jugar en la red de casa.
+      setResult("failed");
       field.current?.select();
     }
   };
@@ -220,8 +224,11 @@ function Share({ code }: { code: string }) {
       <label htmlFor="enlace">Enlace para entrar en la sala</label>
       <input id="enlace" ref={field} readOnly value={link} onFocus={(e) => e.target.select()} />
       <button type="button" onClick={share}>
-        {copied ? "Enlace copiado" : "Compartir enlace"}
+        {result === "copied" ? "Enlace copiado" : "Compartir enlace"}
       </button>
+      {result === "failed" && (
+        <small role="alert">Este navegador no deja copiarlo. Copia el enlace a mano.</small>
+      )}
     </div>
   );
 }

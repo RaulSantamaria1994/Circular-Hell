@@ -538,6 +538,8 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
   }
 }
 
+export const LOST_TEXT = "Sin conexión. Volviendo a entrar.";
+
 /** Las pestañas que se ven sin ningún sector elegido. */
 export const TAB_TEXT = { missions: "Misiones", hand: "Cartas", research: "Tecnología" };
 export type Tab = keyof typeof TAB_TEXT;

@@ -24,7 +24,12 @@ function App() {
   const [room, setRoom] = useState(() => codeOf(location.hash));
   const [rules, setRules] = useState(false);
   useEffect(() => {
-    const follow = () => setRoom(codeOf(location.hash));
+    const follow = () => {
+      const code = codeOf(location.hash);
+      setRoom(code);
+      // La partida local ya está guardada: se continúa desde la portada.
+      if (code) setMatch(null);
+    };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);
