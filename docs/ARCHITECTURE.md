@@ -71,24 +71,28 @@ Cada sala es un Durable Object, un servidor pequeño con su propio disco. Guarda
 
 1. `POST /api/rooms` crea la sala y devuelve su código, de 12 caracteres al azar. Quien tiene el código puede entrar.
 2. El dispositivo abre un WebSocket en `/api/rooms/CÓDIGO` y se presenta con `hello` y una clave aleatoria que inventa él. No hay cuentas: la clave es lo que permite recuperar el demonio al volver, y el servidor no la envía nunca.
-3. Cada persona se sienta con `sit`. Cualquiera sentado empieza la partida con `start`. Un demonio que lleva la IA se puede ocupar también a mitad de partida.
+3. Cada persona se sienta con `sit`. Cualquiera sentado empieza la partida con `start`. Un demonio que lleva la IA se puede ocupar también a mitad de partida, pero quien ya ha llevado uno en esa partida solo puede volver al suyo.
 
 ### Jugar
 
 El servidor es el único que tiene el estado completo. `parseMessage` descarta lo que no entiende y los campos de más. Después `handle` comprueba que actúa quien devuelve `decider` y que la acción se eligió sobre la última jugada, y la pasa a `applyAction`. Tras cada cambio, cada dispositivo recibe la sala y su `viewFor`. Quien no está sentado ve los asientos y no la partida.
 
+El servidor saca una semilla nueva de 128 bits para repartir y otra para cada acción. En local la semilla es un número de 32 bits, que alguien podría averiguar probando todos hasta dar con su propia mano.
+
 ### Reloj y ausencias
 
 - Un turno dura 3 minutos. Elegir carta para defenderse, 45 segundos, y mientras tanto el turno del atacante está parado.
 - A quien no tiene cartas de combate que pueda jugar no se le pregunta.
-- La IA juega por quien agota su tiempo o lleva 20 segundos desconectado cuando le toca. Al volver recupera su demonio, con 30 segundos como mínimo si es su turno.
-- Sin nadie conectado el tiempo se para. A los 7 días la sala se borra.
+- La IA juega por quien agota su tiempo o lleva 20 segundos desconectado cuando le toca. Al volver recupera su demonio, con 30 segundos como mínimo si es su turno. Ese mínimo se da una vez por turno: gastado y sin tiempo, sigue la IA hasta el turno siguiente.
+- Sin nadie conectado el tiempo se para. A los 7 días la sala se borra. Una sala sin nada pendiente se mira una vez al día, por si un reinicio cortó las conexiones sin avisar.
 
 `dueAt` dice cuándo hay que volver a mirar la sala y `tick` hace lo que toque a esa hora. El servidor pone una sola alarma con ese dato y no usa temporizadores, porque al dormirse los perdería.
 
 ### Límites
 
-Un mensaje admite 2 KB y una sala, 16 conexiones. Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 2 ms de media. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma.
+Un mensaje admite 2 KB y una sala, 16 conexiones. Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 2 ms de media. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma. Un mensaje que no cambia nada no gasta ninguna.
+
+Sin cuentas, nada impide que alguien entre con dos navegadores y lleve dos demonios. El juego online está pensado para gente que se conoce.
 
 Si cambia `STATE_VERSION`, las partidas en curso se borran.
 
