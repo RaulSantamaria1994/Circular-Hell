@@ -8,8 +8,8 @@ import {
   viewFor,
 } from "../src/engine/index.ts";
 import { choiceTips, endTip, roundTips } from "../src/ui/battleGuide.ts";
-import { guidedMatch, learn, promptOf } from "../src/ui/guide.ts";
-import { act, place, sectorAt } from "./helpers.ts";
+import { guidedMatch, LESSONS, learn, promptOf } from "../src/ui/guide.ts";
+import { act, army, place, sectorAt } from "./helpers.ts";
 
 const part = (change: Partial<RoundSide>): RoundSide => ({
   tactic: "clash",
@@ -56,8 +56,29 @@ describe("la guía dentro de una batalla", () => {
     const { fight } = atGate(1);
     expect(choiceTips(viewFor(fight, 0), [])).toHaveLength(2);
     expect(choiceTips(viewFor(fight, 0), ["battle"])).toEqual([expect.stringMatching(/3 rondas/)]);
-    expect(learn([], fight, tactic(fight))).toEqual(["battle", "duel"]);
+    expect(learn([], fight, tactic(fight))).toEqual(["duel"]);
     expect(choiceTips(viewFor(fight, 0), ["battle", "duel"])).toEqual([]);
+  });
+
+  it("defenderse de un demonio deja pendiente la lección del guardián", () => {
+    const { fight } = atGate(null);
+    expect(choiceTips(viewFor(fight, 0), ["duel"])).toEqual([
+      expect.stringMatching(/una sola ronda/),
+    ]);
+    expect(learn(["duel"], fight, tactic(fight))).toEqual(["duel", "battle"]);
+  });
+
+  it("para el guardián no lleva contra un rival, ni vale su Bastión vacío", () => {
+    const rival = atGate(1);
+    const { leads } = LESSONS.battle;
+    expect(leads?.(rival.state, rival.march)).toBe(false);
+    const guarded = atGate(null);
+    expect(leads?.(guarded.state, guarded.march)).toBe(true);
+    const target = rival.state.sectors[rival.march.to];
+    Object.assign(target, { units: noUnits(), building: "bastion", level: 1 });
+    const fight = act(rival.state, rival.march);
+    expect(fight.battle?.guards).toBeGreaterThan(0);
+    expect(learn([], fight, tactic(fight))).toEqual([]);
   });
 
   it("a quien atacan también se lo explica", () => {
@@ -110,7 +131,7 @@ describe("la explicación de una ronda", () => {
   });
 
   it("al acabar dice por qué se queda el sector quien se lo queda", () => {
-    const side = { player: 0 as const, units: noUnits(), losses: noUnits() };
+    const side = { player: 0 as const, units: army({ hound: 2 }), losses: army({ hound: 1 }) };
     const end = (attackerWins: boolean, guards: number, mine: "attack" | "defense" = "attack") =>
       endTip({ attack: side, defense: side, attackerWins, guards }, mine);
     expect(end(true, 2)).toMatch(/se va/);
@@ -118,5 +139,19 @@ describe("la explicación de una ronda", () => {
     expect(end(true, 0)).toMatch(/cambia de dueño/);
     expect(end(false, 0)).toMatch(/hay que matar a todos/);
     expect(end(false, 0, "defense")).toMatch(/Has conservado/);
+  });
+
+  it("si no queda nadie atacando, no dice que falten bajas", () => {
+    const alive = { player: 0 as const, units: army({ hound: 2 }), losses: army({ hound: 1 }) };
+    const dead = { ...alive, losses: army({ hound: 2 }) };
+    const end = (defense: typeof alive, guards: number, mine: "attack" | "defense") =>
+      endTip({ attack: dead, defense, attackerWins: false, guards }, mine);
+    for (const mine of ["attack", "defense"] as const) {
+      expect(end(dead, 0, mine)).toMatch(/muerto todos a la vez/);
+      expect(end(alive, 0, mine)).toMatch(/No queda nadie atacando/);
+    }
+    // El guardián no tiene tropas: sus dados perdidos no cuentan como bajas.
+    const guardian = { player: 0 as const, units: noUnits(), losses: noUnits() };
+    expect(end(guardian, 2, "attack")).toMatch(/No queda nadie atacando/);
   });
 });

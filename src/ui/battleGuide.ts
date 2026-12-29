@@ -1,6 +1,7 @@
 import {
   type BattleRound,
   type BattleSide,
+  countUnits,
   type GameView,
   otherSide,
   RULES,
@@ -15,12 +16,13 @@ import { plural } from "./text.ts";
 export function choiceTips({ battle }: GameView, learned: LessonId[]): string[] {
   if (!battle) return [];
   const tips: string[] = [];
-  if (!learned.includes("battle"))
+  if (!learned.includes("battle") && !learned.includes("duel"))
     tips.push(
       "La superioridad es de quien vence con su táctica. Si ninguna vence, de quien saca más cuernos. Con ella, tu táctica hace su efecto.",
     );
   if (battle.guards > 0) {
-    if (tips.length > 0) tips.push("Con un guardián hay una sola ronda, y él elige al azar.");
+    if (!learned.includes("battle"))
+      tips.push("Con un guardián hay una sola ronda, y él elige al azar.");
   } else if (!learned.includes("duel") && battle.rounds.length === 0)
     tips.push(
       `Entre demonios hay hasta ${RULES.battleRounds} rondas, y no puedes repetir táctica: guarda alguna para después.`,
@@ -55,12 +57,18 @@ export function roundTips(round: BattleRound, mine: Side): string[] {
   ];
 }
 
+const isWiped = ({ units, losses }: BattleSide) => countUnits(losses) === countUnits(units);
+
 /** Por qué ha acabado así una batalla. */
 export function endTip(
   battle: { attack: BattleSide; defense: BattleSide; attackerWins: boolean; guards: number },
   mine: Side,
 ): string {
-  const { attackerWins, guards } = battle;
+  const { attack, defense, attackerWins, guards } = battle;
+  if (!attackerWins && isWiped(attack))
+    return guards === 0 && isWiped(defense)
+      ? "Han muerto todos a la vez, así que el sector sigue siendo de quien lo defendía."
+      : "No queda nadie atacando, así que el sector sigue como estaba.";
   if (guards > 0)
     return attackerWins
       ? "Quien guarda el sector se va si pierde todos sus dados, o si pierde más que quien ataca."

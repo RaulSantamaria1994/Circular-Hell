@@ -73,7 +73,10 @@ describe("primera partida guiada", () => {
     }
     expect(learned).toHaveLength(LESSON_IDS.length);
     for (const id of ["march", "build", "recruit", "end"] as const) expect(rounds.get(id)).toBe(1);
-    expect(Math.max(...rounds.values())).toBeLessThanOrEqual(5);
+    // Aunque en la primera ronda la ataque un demonio, la del guardián llega enseguida.
+    expect(rounds.get("battle")).toBeLessThanOrEqual(2);
+    // Investigar espera a juntar azufre, y eso depende de cómo vayan las batallas.
+    expect(Math.max(...rounds.values())).toBeLessThanOrEqual(6);
   });
 
   it("da por aprendido lo que se hace antes de tiempo", () => {

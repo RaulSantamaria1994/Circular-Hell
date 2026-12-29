@@ -4,7 +4,6 @@ import {
   createGame,
   FACTION_IDS,
   type GameView,
-  isDefended,
   legalActions,
   MISSIONS,
   type MissionId,
@@ -78,12 +77,8 @@ const nearestText = ({ view }: Desk) => {
 
 const addTroops = "En Marchar, más abajo, añade tropas con +.";
 
-/** Entrar ahí es pelear. De los sectores ocultos, solo los del borde no tienen guardián. */
-const isBattle = (state: PublicState, to: number) => {
-  const target = state.sectors[to];
-  if (target.owner === state.active) return false;
-  return target.revealed ? isDefended(target, state.active) : target.ring < 3;
-};
+/** Ahí hay un guardián. De los sectores ocultos, solo los del borde no lo tienen. */
+const isGuarded = ({ guardian, revealed, ring }: Sector) => (revealed ? guardian > 0 : ring < 3);
 
 /** La batalla en curso es entre dos demonios con tropas. */
 const isDuel = ({ battle, sectors }: PublicState) =>
@@ -152,10 +147,15 @@ export const LESSONS: Record<LessonId, Lesson> = {
   battle: {
     title: "Pelea",
     text: "Más allá del borde, cada sector oculto tiene un guardián, y entrar es pelear. Cada tropa que llevas es un dado.",
-    wants: ({ battle }, action) => battle !== null && action.type === "tactic",
-    leads: (state, action) => action.type === "march" && isBattle(state, action.to),
+    // Un Bastión rival sin tropas también lucha con dados de guardián, pero tiene dueño.
+    wants: ({ battle, sectors }, action) =>
+      battle !== null &&
+      battle.guards > 0 &&
+      sectors[battle.to].owner === null &&
+      action.type === "tactic",
+    leads: ({ sectors }, action) => action.type === "march" && isGuarded(sectors[action.to]),
     now: pickArmy("Lleva todas las tropas que puedas y toca un sector de dentro."),
-    blocked: "Tus tropas no llegan a ningún enemigo: acércalas al anillo medio.",
+    blocked: "Tus tropas no llegan a ningún guardián: acércalas al anillo medio.",
   },
   cards: {
     title: "Cartas",
