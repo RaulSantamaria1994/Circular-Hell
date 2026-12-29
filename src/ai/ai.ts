@@ -5,17 +5,15 @@ import {
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
-  baseStrength,
-  battleOdds,
   type CardId,
   type CardTarget,
   cardPrice,
   claimLimit,
   costOf,
   countUnits,
-  damageOf,
   EFFECTS,
   type Effect,
+  ELITE_LEVEL,
   FACTIONS,
   type GameView,
   hasTech,
@@ -38,12 +36,14 @@ import {
   spinsOf,
   subtractUnits,
   type TechBranch,
+  UNIT_TYPES,
   UNITS,
   type Units,
-  weakest,
   yieldOf,
 } from "../engine/index.ts";
+import { clashAt, forecast, HIDDEN_GUARDIAN } from "./forecast.ts";
 import { overlooks, type Skill } from "./skill.ts";
+import { chooseTactic } from "./tactics.ts";
 
 /** La IA mide todo en puntos: un Dominio vale 10. */
 const DOMINION = 10;
@@ -53,13 +53,14 @@ const CARD = 4.5;
 const SPENT = CARD * 0.5;
 /** Lo que vale una acción de más si queda con qué aprovecharla. */
 const ACTION = 3;
-/** Fuerza media de un guardián oculto por anillo. */
-const HIDDEN_GUARDIAN = [0, 3.5, 2, 0] as const;
+/** Lo que vale tener una tropa más, sin contar dónde está. */
+const TROOP = 4.8;
 /** Una acción que vale menos que esto no compensa gastarla. */
 const MIN_ACTION_VALUE = 0.4;
 
 /** Elige una acción legal para el jugador de la vista, entre las que su nivel le deja ver. */
 export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
+  if (view.battle) return chooseTactic(view, skill, stakes(view));
   const before = position(view, view.viewer);
   const hope = missionHope(view);
   const options = legalActions(view).filter((action) => !overlooks(view, action, skill));
@@ -136,10 +137,6 @@ function missionValue(view: GameView, action: Action, hope: number): number {
         left[sector.terrain === "souls" ? "souls" : "brimstone"] += RULES.mineYield;
       const change = { building, level: sector.level + 1 };
       return gain(withSector(withMe(view, left), sector.id, change));
-    }
-    case "train": {
-      const brimstone = player.brimstone - (UNITS[action.unit].training ?? 0);
-      return gain(withMe(view, { brimstone, elite: [...player.elite, action.unit] }));
     }
     case "research": {
       const level = player.tech[action.branch];
@@ -248,7 +245,7 @@ function conquer(view: GameView, target: Sector, units: Units): GameView {
       wins: feats.wins + (fought ? 1 : 0),
       centerWins: feats.centerWins + (fought && target.ring < 2 ? 1 : 0),
       upsets: feats.upsets + (fought && players[rival].dominion > players[me].dominion ? 1 : 0),
-      kills: feats.kills + (fought ? Math.ceil(countUnits(target.units) / 2) : 0),
+      kills: feats.kills + (fought ? countUnits(target.units) : 0),
     },
   };
 }
@@ -291,38 +288,41 @@ function sectorValue(view: GameView, sector: Sector): number {
 
 const armyValue = (units: Units) => costOf(units) * RESOURCE * 0.8;
 
-function defenseOf(view: GameView, sector: Sector, units = sector.units): number {
-  if (!sector.revealed) return HIDDEN_GUARDIAN[sector.ring];
-  return baseStrength(view, "defense", sector.owner, units, sector);
-}
-
-/** Ataque más fuerte que un rival puede lanzar ahora contra un sector. */
-function threatTo(view: GameView, sector: Sector, me: PlayerId): number {
-  let threat = 0;
-  for (const other of view.sectors) {
-    if (other.owner === null || other.owner === me || countUnits(other.units) === 0) continue;
-    if (!areAdjacent(view, other, sector)) continue;
-    const strength = baseStrength(view, "attack", other.owner, other.units, sector);
-    threat = Math.max(threat, strength);
-  }
-  return threat;
-}
-
 /** Riesgo de perder un sector propio con la guarnición indicada. */
 function risk(view: GameView, sector: Sector, me: PlayerId, units: Units): number {
   if (sector.home === me || inTruce(view, sector)) return 0;
-  const threat = threatTo(view, sector, me);
-  if (threat === 0) return 0;
+  const threats = view.sectors.filter(
+    (s) =>
+      s.owner !== null && s.owner !== me && countUnits(s.units) > 0 && areAdjacent(view, s, sector),
+  );
+  if (threats.length === 0) return 0;
   if (countUnits(units) === 0 && sector.building !== "bastion") return 0.7;
   const guarded = { ...sector, owner: me, units, guardian: 0 };
-  return 0.7 * battleOdds(threat, baseStrength(view, "defense", me, units, guarded)).win;
+  const odds = threats.map(
+    (s) => forecast(clashAt(view, s.owner as PlayerId, s.units, guarded)).win,
+  );
+  return 0.7 * Math.max(...odds);
 }
 
+/** Si entrar en un sector ajeno provoca una batalla, contando con que uno oculto tenga guardián. */
+const isGuarded = (target: Sector, me: PlayerId) =>
+  target.revealed ? isDefended(target, me) : HIDDEN_GUARDIAN[target.ring] > 0;
+
 /** Probabilidad de quedarse un sector ajeno al entrar en él. */
-function winChance(view: GameView, units: Units, target: Sector, me: PlayerId): number {
-  const hidden = !target.revealed && HIDDEN_GUARDIAN[target.ring] > 0;
-  if (!hidden && !isDefended(target, me)) return 1;
-  return battleOdds(baseStrength(view, "attack", me, units, target), defenseOf(view, target)).win;
+const winChance = (view: GameView, units: Units, target: Sector, me: PlayerId): number =>
+  isGuarded(target, me) ? forecast(clashAt(view, me, units, target)).win : 1;
+
+/** Lo que vale para quien elige táctica el sector por el que se pelea, contado en tropas. */
+function stakes(view: GameView): number {
+  const { battle, viewer } = view;
+  if (!battle) return 0;
+  const target = view.sectors[battle.to];
+  const soldier = armyValue({ ...noUnits(), imp: 1 });
+  const mission =
+    viewer === view.active
+      ? missionHope(conquer(view, target, battle.units)) - missionHope(view)
+      : missionHope(withMe(view, { stands: view.players[viewer].stands + 1 })) - missionHope(view);
+  return (sectorValue(view, target) + Math.max(0, mission)) / soldier;
 }
 
 /** Lo que valen las cartas del Coliseo al vencer a otro demonio: las que caben en la mano. */
@@ -335,26 +335,23 @@ function arenaSpoils(view: GameView, me: PlayerId): number {
 function assault(view: GameView, units: Units, target: Sector, me: PlayerId): number {
   const prize = sectorValue(view, target);
   const denial = target.owner === null ? 0 : sectorValue(view, target) * 0.35;
-  const hidden = !target.revealed && HIDDEN_GUARDIAN[target.ring] > 0;
-  if (!hidden && !isDefended(target, me)) {
-    return (prize + denial) * (1 - risk(view, target, me, units));
-  }
-  const odds = battleOdds(baseStrength(view, "attack", me, units, target), defenseOf(view, target));
-  const fallen = Math.ceil(countUnits(units) / 2);
+  if (!isGuarded(target, me)) return (prize + denial) * (1 - risk(view, target, me, units));
+  const { win, lost } = forecast(clashAt(view, me, units, target));
+  const { faction } = view.players[me];
+  const soldier = armyValue({ ...noUnits(), imp: 1 });
+  const { soulsPerOwnDeath, soulsPerBattle } = FACTIONS.belcebu;
   const devoured =
-    view.players[me].faction === "belcebu" ? FACTIONS.belcebu.soulsPerOwnDeath * RESOURCE : 0;
-  const half = armyValue(weakest(units, fallen)) - fallen * devoured;
-  const kills = armyValue(weakest(target.units, Math.ceil(countUnits(target.units) / 2))) * 0.7;
+    faction === "belcebu" ? Math.min(lost.attack * soulsPerOwnDeath, soulsPerBattle) * RESOURCE : 0;
   const leader = Math.max(...view.players.filter((p) => p.id !== me).map((p) => p.dominion));
   const spite = target.owner !== null && view.players[target.owner].dominion === leader ? 2 : 0;
   const won =
     (prize + denial) * (1 - risk(view, target, me, units)) +
     (target.owner === null ? 0 : arenaSpoils(view, me)) +
-    kills +
     spite +
-    (view.players[me].faction === "baal" ? FACTIONS.baal.plunder * RESOURCE : 0);
-  const pyrrhicCost = countUnits(units) > 1 ? armyValue(weakest(units, 1)) - devoured : 0;
-  return odds.win * won - odds.pyrrhic * pyrrhicCost - (1 - odds.win) * (half + 2);
+    (faction === "baal" ? FACTIONS.baal.plunder * RESOURCE : 0);
+  return (
+    win * won + lost.defense * soldier * 0.7 + devoured - lost.attack * soldier - (1 - win) * 2
+  );
 }
 
 /** Valor de cómo están colocados los ejércitos: oportunidades propias menos riesgos. */
@@ -389,7 +386,7 @@ function actionValue(view: GameView, action: Action, before: number): number {
       const crowd = countUnits(after.sectors[sector.id].units) / RULES.stackLimit;
       const urgency = Math.min(1, roundsLeft(view) / 2);
       return (
-        (damageOf(action.units) * 2.4 * urgency +
+        (countUnits(action.units) * TROOP * urgency +
           (position(after, me) - before) * 0.8 -
           cost * RESOURCE * 0.7) *
         (1.1 - 0.3 * crowd)
@@ -428,15 +425,6 @@ function actionValue(view: GameView, action: Action, before: number): number {
       if (building === "portal") return 2 * rounds * safety - cost;
       const after = withSector(view, sector.id, { level: 2 });
       return (position(after, me) - before) * 1.5 - cost * 0.5;
-    }
-    case "train": {
-      const armies = view.sectors.filter((s) => s.owner === me && s.units[action.unit] > 0);
-      const strength =
-        action.unit === "colossus"
-          ? armies.reduce((sum, s) => sum + s.units.colossus, 0)
-          : armies.length;
-      const rounds = Math.min(roundsLeft(view), 4);
-      return (0.6 + strength) * 1.8 * rounds - (UNITS[action.unit].training ?? 0) * RESOURCE * 0.8;
     }
     case "research":
       return researchValue(view, action.branch);
@@ -481,9 +469,17 @@ function researchValue(view: GameView, branch: TechBranch): number {
     );
     perRound += SPECIAL_WORTH[building] * (site ? 0.6 : 0.2);
   }
-  if (level === 2 && branch !== "industry") perRound += 3;
-  // El primer nivel III abre la unidad propia; todos dejan algo sin coste de acción.
-  if (level === 3) perRound += Math.max(...Object.values(player.tech)) > 2 ? 4 : 10;
+  if (level === ELITE_LEVEL) {
+    const troops = view.sectors
+      .filter((s) => s.owner === me)
+      .reduce((sum, { units }) => {
+        const better = UNIT_TYPES.filter((type) => UNITS[type].elite === branch);
+        return sum + better.reduce((count, type) => count + units[type], 0);
+      }, 0);
+    perRound += 0.7 * (1 + troops);
+  }
+  // El nivel III deja hacer algo sin gastar acción.
+  if (level === 3) perRound += 4;
   return perRound * rounds - RULES.techCost[level - 1] * RESOURCE * 0.8;
 }
 

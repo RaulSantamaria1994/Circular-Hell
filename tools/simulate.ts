@@ -19,7 +19,7 @@ import {
 } from "../src/engine/index.ts";
 
 /** Segundos que tarda una persona en cada cosa. Estimación, no medida. */
-const SECONDS = { turn: 25, action: 22, battle: 25, quick: 8 };
+const SECONDS = { turn: 25, action: 22, round: 20, quick: 8 };
 
 /** Ronda en la que empieza la segunda parte de la partida. */
 const LATE_ROUND = 9;
@@ -63,18 +63,19 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
       bump(totals, `mission:${event.mission}`);
     }
     if (event.type === "turn") seconds += SECONDS.turn;
-    if (["march", "recruit", "build", "train", "research", "swap", "card"].includes(event.type))
+    if (["march", "recruit", "build", "research", "swap", "card"].includes(event.type))
       seconds += SECONDS.action;
     if (event.type === "buy") seconds += SECONDS.quick;
     if (event.type === "card") bump(totals, `card:${event.card}`);
     if (event.type === "battle") {
-      seconds += SECONDS.battle;
+      seconds += event.rounds.length * SECONDS.round;
       bump(totals, "battles");
       if (event.attackerWins) {
         bump(totals, "battlesWon");
       }
       if (event.defense.player !== null) {
         bump(totals, "battlesBetweenPlayers");
+        bump(totals, "rounds", event.rounds.length);
         if (!event.attackerWins) bump(totals, "stands");
       }
     }
@@ -196,7 +197,7 @@ function report(results: Summary[], seed: number, skill: Skill): void {
   for (const key of group("source:"))
     console.log(`  ${key}: ${percent(get(`source:${key}`), dominion)}`);
   console.log(
-    `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}; el demonio atacado resiste: ${percent(get("stands"), get("battlesBetweenPlayers"))}.`,
+    `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}; el demonio atacado resiste: ${percent(get("stands"), get("battlesBetweenPlayers"))}; rondas entre demonios: ${(get("rounds") / get("battlesBetweenPlayers")).toFixed(1)}.`,
   );
   console.log("\nPor jugador y partida (media / ganador):");
   for (const key of group("count:").sort())
