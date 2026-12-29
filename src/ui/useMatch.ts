@@ -10,6 +10,7 @@ import {
   viewFor,
 } from "../engine/index.ts";
 import { type LessonId, learn } from "./guide.ts";
+import { cuesOf, play } from "./sound.ts";
 import { type Match, saveMatch } from "./storage.ts";
 
 type BattleEvent = Extract<GameEvent, { type: "battle" }>;
@@ -56,6 +57,7 @@ export function useMatch(initial: Match, pace: Pace) {
   useEffect(() => {
     const fresh = state.events.filter((event) => event.id > seenEvent.current);
     seenEvent.current = state.nextEvent - 1;
+    play(cuesOf(fresh, humans));
     const shown = fresh.findLast(
       (event): event is BattleEvent =>
         event.type === "battle" &&
