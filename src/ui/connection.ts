@@ -24,12 +24,17 @@ export const hashOf = (code: string) => `#sala=${code}`;
 export const retryDelay = (attempt: number, random: number) =>
   Math.min(10_000, 500 * 2 ** attempt) * (0.5 + random / 2);
 
-/** Crea una sala en el servidor y devuelve su código. */
-export async function createRoom(): Promise<string> {
-  const response = await fetch("/api/rooms", { method: "POST" });
-  if (!response.ok) throw new Error(`El servidor responde ${response.status}.`);
-  const { code } = (await response.json()) as { code: string };
-  return code;
+/** Crea una sala en el servidor. Devuelve su código, o por qué no se ha podido. */
+export async function createRoom(): Promise<{ code: string } | { problem: string }> {
+  try {
+    const response = await fetch("/api/rooms", { method: "POST" });
+    if (response.status === 429)
+      return { problem: "Se han creado muchas salas seguidas. Espera un minuto." };
+    if (response.ok) return (await response.json()) as { code: string };
+  } catch {
+    // Sin red: se cuenta igual que un servidor que falla.
+  }
+  return { problem: "No se ha podido crear la sala. Comprueba la conexión y vuelve a intentarlo." };
 }
 
 export interface Connection {

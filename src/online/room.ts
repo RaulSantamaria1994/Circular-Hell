@@ -34,6 +34,9 @@ export const TIMES = {
   forget: 7 * 24 * 3600 * SECOND,
 };
 
+/** Mensajes que admite una sala. Una partida entera gasta unos 330, y suele durar más de una hora. */
+export const TRAFFIC = { window: 600 * SECOND, messages: 600 };
+
 interface Seat {
   faction: FactionId;
   /** Clave del dispositivo, o `null` si el demonio lo lleva la IA. No sale nunca del servidor. */
@@ -64,6 +67,8 @@ export interface Room {
   owners: { key: string; faction: FactionId }[];
   /** Desde cuándo no hay nadie sentado y conectado, o `null` si hay alguien. */
   emptySince: number | null;
+  /** Mensajes recibidos desde que empezó a contar. */
+  traffic: { since: number; count: number };
 }
 
 export const createRoom = (now: number): Room => ({
@@ -77,6 +82,7 @@ export const createRoom = (now: number): Room => ({
   extended: [],
   owners: [],
   emptySince: now,
+  traffic: { since: now, count: 0 },
 });
 
 const emptySeat = (faction: FactionId): Seat => ({
@@ -95,6 +101,13 @@ const phaseOf = ({ state }: Room): RoomView["phase"] => {
   if (!state) return "lobby";
   return state.winner === null ? "playing" : "over";
 };
+
+/** Cuenta un mensaje y dice si la sala lo admite. */
+export function admit({ traffic }: Room, now: number): boolean {
+  if (now - traffic.since >= TRAFFIC.window) Object.assign(traffic, { since: now, count: 0 });
+  traffic.count++;
+  return traffic.count <= TRAFFIC.messages;
+}
 
 /**
  * Aplica lo que pide una persona. Devuelve por qué no se puede, o `null` si se ha hecho. La semilla

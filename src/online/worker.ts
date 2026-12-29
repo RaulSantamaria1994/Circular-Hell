@@ -1,11 +1,20 @@
 // El servidor en Cloudflare: reparte las salas y pone la red, el reloj y el disco a `room.ts`.
 import { DurableObject } from "cloudflare:workers";
 import { type Seed, STATE_VERSION } from "../engine/index.ts";
-import { CLOSE_FULL, CLOSE_GONE, parseMessage, type ServerMessage } from "./protocol.ts";
-import { createRoom, disconnect, dueAt, handle, type Room, roomView, tick } from "./room.ts";
+import {
+  CLOSE_FLOOD,
+  CLOSE_FULL,
+  CLOSE_GONE,
+  parseMessage,
+  type ServerMessage,
+} from "./protocol.ts";
+import { admit, createRoom, disconnect, dueAt, handle, type Room, roomView, tick } from "./room.ts";
 
 interface Env {
   ROOMS: DurableObjectNamespace<RoomObject>;
+  /** Por minuto y conexión a Internet. Los números están en `wrangler.jsonc`. */
+  CREATE_LIMIT: RateLimit;
+  ENTER_LIMIT: RateLimit;
 }
 
 /** Sin letras ni cifras que se confundan. Con 12 hay más de 10^17 códigos. */
@@ -29,8 +38,10 @@ function newCode(): string {
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    const from = { key: request.headers.get("CF-Connecting-IP") ?? "" };
     if (pathname === "/api/rooms") {
       if (request.method !== "POST") return new Response(null, { status: 405 });
+      if (!(await env.CREATE_LIMIT.limit(from)).success) return new Response(null, { status: 429 });
       const code = newCode();
       await env.ROOMS.getByName(code).create();
       return Response.json({ code }, { status: 201 });
@@ -38,6 +49,7 @@ export default {
     const code = pathname.match(/^\/api\/rooms\/([a-z2-9]{12})$/)?.[1];
     if (!code) return new Response(null, { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response(null, { status: 426 });
+    if (!(await env.ENTER_LIMIT.limit(from)).success) return new Response(null, { status: 429 });
     return env.ROOMS.getByName(code).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
@@ -82,6 +94,7 @@ export class RoomObject extends DurableObject<Env> {
 
   override async webSocketMessage(socket: WebSocket, text: string | ArrayBuffer): Promise<void> {
     if (!this.room) return socket.close(CLOSE_GONE);
+    if (!admit(this.room, Date.now())) return socket.close(CLOSE_FLOOD);
     const message = parseMessage(text);
     if (!message) return send(socket, { type: "error", reason: "Mensaje no válido." });
     // Una conexión es de un solo dispositivo.
