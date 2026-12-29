@@ -60,7 +60,7 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `BattleDialogs.tsx` dibuja la batalla: la elección de táctica, el resultado de cada ronda y el final. `battleText.ts` tiene los textos de tácticas y dados.
 - `turn.ts` calcula cómo queda una partida local tras cada acción y al deshacerla.
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida, y deshacer una acción quita lo que enseñó. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja. Dentro de una batalla, los consejos salen de `battleGuide.ts`, que lee la vista y la ronda, y los enseña `BattleDialogs.tsx`.
-- `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. Una batalla de quien mira la pantalla suena ronda a ronda, cuando se enseña cada una, y no al llegar el suceso. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
+- `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. Una batalla de quien mira la pantalla suena ronda a ronda, la primera vez que se enseña cada una, y no al llegar el suceso. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
 - `text.ts` contiene todos los nombres y textos del juego, y toma los números de los datos.
 
 Las fuentes van dentro de la aplicación, que no pide nada a otros servidores.

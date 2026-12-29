@@ -62,6 +62,8 @@ Con el combate por rondas sobraban almas. Por eso una carta cuesta ahora 1 alma 
 | Cartas compradas por partida | 4,6 | 6,9 |
 | Cartas jugadas por partida | 4,1 | 5,6 |
 
+El límite es que sobren 6,5 almas. Empezó en 6, y se aceptó una o dos décimas más para no tocar un reparto de victorias ya parejo.
+
 Las tres formas de pagar una carta, antes de los otros cambios y con 144 partidas cada una:
 
 | Precio | Almas que sobran desde la ronda 9 | Gana quien juega 1.º, 2.º, 3.º y 4.º |
