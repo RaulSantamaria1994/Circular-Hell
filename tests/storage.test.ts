@@ -5,12 +5,18 @@ import { type Match, parseMatch } from "../src/ui/storage.ts";
 const saved = (): Match => ({
   state: createGame({ seed: 3 }),
   humans: [true, false, false, true],
+  skill: "normal",
 });
 
 describe("partida guardada", () => {
   it("vuelve igual que se guardó", () => {
     const match = saved();
     expect(parseMatch(JSON.stringify(match))).toEqual(match);
+  });
+
+  it("una partida de antes de los niveles sigue en el más alto", () => {
+    const { skill, ...old } = saved();
+    expect(parseMatch(JSON.stringify(old))).toEqual({ ...old, skill: "hard" });
   });
 
   it("guarda el nivel de la IA y rechaza uno que no existe", () => {

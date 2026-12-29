@@ -117,6 +117,8 @@ export function Menu({
         {saved && (
           <button type="button" onClick={() => onStart(saved)}>
             Continuar la partida, ronda {saved.state.round}
+            {saved.humans.includes(false) &&
+              `, IA en ${SKILL_TEXT[saved.skill].name.toLowerCase()}`}
           </button>
         )}
         <button type="button" onClick={onRules}>

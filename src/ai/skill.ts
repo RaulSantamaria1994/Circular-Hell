@@ -31,7 +31,10 @@ function chance(text: string): number {
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
 }
 
-/** Si la IA de este nivel no cae en una opción. No cambia de idea hasta el turno siguiente. */
+/**
+ * Si la IA de este nivel no cae en una opción. No cambia de idea hasta que cambian el turno o las
+ * misiones a la vista: al cumplir o cambiar una, vuelve a mirar.
+ */
 export function overlooks(view: GameView, action: Action, skill: Skill): boolean {
   if (BLIND[skill] === 0) return false;
   const { missions } = view.players[view.viewer];

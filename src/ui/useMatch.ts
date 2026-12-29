@@ -19,7 +19,7 @@ export type Pace = keyof typeof AI_DELAY;
 /** Lleva la partida: aplica acciones, mueve la IA y decide quién mira la pantalla. */
 export function useMatch(initial: Match, pace: Pace) {
   const [match, setMatch] = useState(initial);
-  const { state, humans, skill = "hard" } = match;
+  const { state, humans, skill } = match;
   const severalHumans = humans.filter(Boolean).length > 1;
   const onlyHuman = Math.max(0, humans.indexOf(true)) as PlayerId;
   /** Quién tiene el dispositivo; `null` obliga a pasar por la pantalla de relevo. */
