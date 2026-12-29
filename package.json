@@ -10,11 +10,13 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "biome lint . && tsc --noEmit",
+    "lint": "biome lint . && tsc --noEmit && tsc -p tsconfig.worker.json",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
-    "simulate": "node tools/simulate.ts"
+    "simulate": "node tools/simulate.ts",
+    "online": "vite build && wrangler dev",
+    "online:check": "node tools/online-check.ts"
   },
   "dependencies": {
     "@fontsource-variable/grenze-gotisch": "^6.0.1",
@@ -24,6 +26,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@cloudflare/workers-types": "^5.20261225.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -31,6 +34,7 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

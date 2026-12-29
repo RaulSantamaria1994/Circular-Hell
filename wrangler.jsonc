@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "circular-hell",
+  "main": "src/online/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "send_metrics": false,
+  "assets": { "directory": "./dist/", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }]
+}
