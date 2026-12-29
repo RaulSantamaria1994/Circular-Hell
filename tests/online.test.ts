@@ -355,11 +355,18 @@ describe("el reloj", () => {
     const room = createRoom(START);
     tell(room, ANA, { type: "sit", faction: "baal", name: "Ana" });
     const { turnLeft: _, ...old } = room;
-    const saved = JSON.parse(JSON.stringify(old)) as Room;
-    expect(tell(saved, ANA, { type: "start" })).toBeNull();
-    const now = until(saved, ANA);
-    act(saved, ANA, { type: "buy" }, now + 1000);
-    expect(roomView(saved, ANA, now + 1000).left).toBe(TIMES.turn - 1000);
+    const start = (seed: number) => {
+      const saved = JSON.parse(JSON.stringify(old)) as Room;
+      expect(tell(saved, ANA, { type: "start" }, START, seed)).toBeNull();
+      return saved;
+    };
+    // Tiene que empezar ella: al cambiar de turno el dato se corrige solo.
+    const saved = Array.from({ length: 40 }, (_, i) => start(i + 1)).find(
+      (one) => turnOf(one).key === ANA,
+    );
+    if (!saved) throw new Error("Ana no empieza con ninguna de estas semillas.");
+    expect(act(saved, ANA, { type: "buy" }, START + 1000)).toBeNull();
+    expect(roomView(saved, ANA, START + 1000).left).toBe(TIMES.turn - 1000);
   });
 
   it("si quien defiende se cae en mitad de la batalla, la acaba la IA y puede volver", () => {
