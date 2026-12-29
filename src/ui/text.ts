@@ -1,3 +1,4 @@
+import type { Skill } from "../ai/skill.ts";
 import {
   BUILDING_IDS,
   BUILDINGS,
@@ -129,6 +130,12 @@ export const TECH_TEXT: Record<TechBranch, { name: string; free: string }> = {
     name: "Abismo",
     free: "Los cataclismos no gastan acción.",
   },
+};
+
+export const SKILL_TEXT: Record<Skill, { name: string; detail: string }> = {
+  easy: { name: "Fácil", detail: "Pasa por alto más de la mitad de lo que puede hacer." },
+  normal: { name: "Normal", detail: "Pasa por alto casi un tercio de lo que puede hacer." },
+  hard: { name: "Difícil", detail: "No pasa nada por alto." },
 };
 
 export const LEVEL_TEXT = ["", "I", "II", "III"];

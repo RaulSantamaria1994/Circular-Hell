@@ -1,8 +1,10 @@
 // Juega partidas completas entre cuatro IA y resume el equilibrio.
-// Uso: npm run simulate -- [partidas] [semilla]
+// Uso: npm run simulate -- [partidas] [semilla] [nivel]
+// Con un nivel, un demonio juega en el más alto y los otros tres, en ese.
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { chooseAction } from "../src/ai/ai.ts";
+import { SKILLS, type Skill } from "../src/ai/skill.ts";
 import {
   applyAction,
   createGame,
@@ -45,7 +47,7 @@ interface Summary {
   margin: number;
 }
 
-function playGame(seed: number, factions: FactionId[]): Summary {
+function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Skill): Summary {
   let state = createGame({ seed, factions });
   const totals: Table = {};
   const perPlayer: Table[] = [{}, {}, {}, {}];
@@ -96,7 +98,8 @@ function playGame(seed: number, factions: FactionId[]): Summary {
   };
 
   while (state.winner === null) {
-    const action = chooseAction(viewFor(state, decider(state)));
+    const id = decider(state);
+    const action = chooseAction(viewFor(state, id), id === lone ? "hard" : skill);
     if (action.type === "endTurn") {
       const { souls, brimstone } = state.players[state.active];
       const stage = state.round < LATE_ROUND ? "early" : "late";
@@ -117,6 +120,8 @@ function playGame(seed: number, factions: FactionId[]): Summary {
   const [first, second] = ranking(state).map((id) => state.players[id].dominion);
   bump(totals, `win:${state.players[winner].faction}`);
   bump(totals, `seat:${winner}`);
+  if (winner === lone) bump(totals, "lone");
+  bump(totals, "loneDominion", state.players[lone].dominion);
   for (const player of state.players) {
     bump(totals, `dominion:${player.faction}`, player.dominion);
     for (const [key, value] of Object.entries(perPlayer[player.id])) {
@@ -127,14 +132,25 @@ function playGame(seed: number, factions: FactionId[]): Summary {
   return { totals, rounds: state.round, minutes: seconds / 60, margin: first - second };
 }
 
-function runShare(job: { games: number; seed: number; index: number; step: number }): Summary[] {
+interface Job {
+  games: number;
+  seed: number;
+  skill: Skill;
+  index: number;
+  step: number;
+}
+
+function runShare({ games, seed, skill, index, step }: Job): Summary[] {
   const results: Summary[] = [];
-  for (let game = job.index; game < job.games; game += job.step)
-    results.push(playGame(job.seed * 1_000_003 + game, seatings[game % seatings.length]));
+  for (let game = index; game < games; game += step) {
+    // El demonio que juega distinto cambia de asiento al acabar cada vuelta de órdenes de turno.
+    const lone = (Math.floor(game / seatings.length) % 4) as PlayerId;
+    results.push(playGame(seed * 1_000_003 + game, seatings[game % seatings.length], lone, skill));
+  }
   return results;
 }
 
-function report(results: Summary[], seed: number): void {
+function report(results: Summary[], seed: number, skill: Skill): void {
   const games = results.length;
   const t: Table = {};
   for (const { totals } of results)
@@ -153,6 +169,12 @@ function report(results: Summary[], seed: number): void {
   };
 
   console.log(`Partidas: ${games}. Semilla: ${seed}.\n`);
+  if (skill !== "hard") {
+    const rest = FACTION_IDS.reduce((sum, f) => sum + get(`dominion:${f}`), -get("loneDominion"));
+    console.log(
+      `Uno en «hard» contra tres en «${skill}»: gana el ${percent(get("lone"), games)}, con ${(get("loneDominion") / games).toFixed(1)} de Dominio frente a ${(rest / games / 3).toFixed(1)}.\n`,
+    );
+  }
   console.log("Victorias por facción (Dominio medio):");
   for (const f of FACTION_IDS)
     console.log(
@@ -202,6 +224,8 @@ function report(results: Summary[], seed: number): void {
 if (isMainThread) {
   const games = Number(process.argv[2] ?? 480);
   const seed = Number(process.argv[3] ?? 1);
+  const skill = SKILLS.find((id) => id === (process.argv[4] ?? "hard"));
+  if (!skill) throw new Error(`El nivel tiene que ser uno de estos: ${SKILLS.join(", ")}.`);
   const step = Math.min(availableParallelism(), games);
   const shares = await Promise.all(
     Array.from(
@@ -209,14 +233,14 @@ if (isMainThread) {
       (_, index) =>
         new Promise<Summary[]>((resolve, reject) => {
           const worker = new Worker(new URL(import.meta.url), {
-            workerData: { games, seed, index, step },
+            workerData: { games, seed, skill, index, step },
           });
           worker.once("message", resolve);
           worker.once("error", reject);
         }),
     ),
   );
-  report(shares.flat(), seed);
+  report(shares.flat(), seed, skill);
 } else {
   parentPort?.postMessage(runShare(workerData));
 }

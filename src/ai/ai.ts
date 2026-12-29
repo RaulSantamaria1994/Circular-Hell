@@ -43,6 +43,7 @@ import {
   weakest,
   yieldOf,
 } from "../engine/index.ts";
+import { overlooks, type Skill } from "./skill.ts";
 
 /** La IA mide todo en puntos: un Dominio vale 10. */
 const DOMINION = 10;
@@ -55,12 +56,12 @@ const HIDDEN_GUARDIAN = [0, 3.5, 2, 0] as const;
 /** Una acción que vale menos que esto no compensa gastarla. */
 const MIN_ACTION_VALUE = 0.4;
 
-/** Elige una acción legal para el jugador de la vista. */
-export function chooseAction(view: GameView): Action {
-  if (view.battle) return chooseBattleCard(view);
+/** Elige una acción legal para el jugador de la vista, entre las que su nivel le deja ver. */
+export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
+  if (view.battle) return chooseBattleCard(view, skill);
   const before = position(view, view.viewer);
   const hope = missionHope(view);
-  const options = legalActions(view);
+  const options = legalActions(view).filter((action) => !overlooks(view, action, skill));
   let best: Action | null = null;
   let bestValue = MIN_ACTION_VALUE;
   for (const action of options) {
@@ -598,7 +599,7 @@ function withMe(view: GameView, change: Partial<Player>): GameView {
   };
 }
 
-function chooseBattleCard(view: GameView): Action {
+function chooseBattleCard(view: GameView, skill: Skill): Action {
   const { battle, viewer } = view;
   if (!battle) return { type: "endTurn" };
   const target = view.sectors[battle.to];
@@ -629,6 +630,7 @@ function chooseBattleCard(view: GameView): Action {
   for (const action of legalActions(view)) {
     if (action.type !== "battleCard") continue;
     const { card } = action;
+    if (card && overlooks(view, action, skill)) continue;
     const odds = attacking
       ? battleOdds(attack, defense, card, null, armies)
       : battleOdds(attack, defense, null, card, armies);

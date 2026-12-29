@@ -37,7 +37,8 @@ const lessonMove = (state: GameState, id: LessonId) =>
 
 describe("primera partida guiada", () => {
   it("empieza Baal, con un pozo y un filón al lado y sin guardián", () => {
-    const { state, humans } = guidedMatch();
+    const { state, humans, skill } = guidedMatch();
+    expect(skill).toBe("easy");
     expect([state.active, state.players[0].faction, humans]).toEqual([
       0,
       "baal",
@@ -61,7 +62,7 @@ describe("primera partida guiada", () => {
         continue;
       }
       const move = mine && !state.battle ? lessonMove(state, lesson) : undefined;
-      const action = move ?? chooseAction(viewFor(state, decider(state)));
+      const action = move ?? chooseAction(viewFor(state, decider(state)), mine ? "hard" : "easy");
       if (mine) learned = learn(learned, state, action);
       for (const id of learned) if (!rounds.has(id)) rounds.set(id, state.round);
       state = act(state, action);
