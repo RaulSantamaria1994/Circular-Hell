@@ -1,9 +1,9 @@
-import { countUnits, neighbors, SLOTS, slotsOf } from "./board.ts";
+import { type Board, countUnits, neighbors, SLOTS, slotsOf } from "./board.ts";
 import { levelsOf } from "./combat.ts";
 import { BUILDINGS, MISSIONS, RULES, TECH_BRANCHES, type UNITS } from "./data.ts";
 import type { MissionId, Player, PlayerId, PublicState, Requirement, Terrain } from "./types.ts";
 
-type Board = Pick<PublicState, "sectors" | "players" | "rotation" | "feats" | "active">;
+type Table = Board & Pick<PublicState, "players" | "feats" | "active">;
 
 /** Si un jugador tiene la tecnología que pide un edificio o una tropa. */
 export function hasTech(player: Player, need: Requirement | null): boolean {
@@ -21,7 +21,7 @@ export const secretLimit = (state: Pick<PublicState, "sectors">, player: PlayerI
   RULES.secretMissions + levelsOf(state, player, "altar") * RULES.altarMissions;
 
 /** Lo que lleva hecho un jugador de una misión. Se cumple al llegar a `MISSIONS[mission].target`. */
-export function missionProgress(state: Board, id: PlayerId, mission: MissionId): number {
+export function missionProgress(state: Table, id: PlayerId, mission: MissionId): number {
   const player = state.players[id];
   const land = state.sectors.filter((s) => s.owner === id);
   const count = (terrain: Terrain) => land.filter((s) => s.terrain === terrain).length;
@@ -99,7 +99,7 @@ export function missionProgress(state: Board, id: PlayerId, mission: MissionId):
     case "hunter":
       return feat(state.feats.guardians);
     case "chaos":
-      return feat(state.feats.cataclysms);
+      return feat(state.feats.cards);
     case "whirl":
       return feat(state.feats.spins);
     case "holdout":
@@ -107,5 +107,5 @@ export function missionProgress(state: Board, id: PlayerId, mission: MissionId):
   }
 }
 
-export const missionDone = (state: Board, id: PlayerId, mission: MissionId) =>
+export const missionDone = (state: Table, id: PlayerId, mission: MissionId) =>
   missionProgress(state, id, mission) >= MISSIONS[mission].target;

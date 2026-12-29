@@ -123,7 +123,7 @@ export function parseAction(data: unknown): Action | null {
   const { type, sector, card } = data;
   switch (type) {
     case "endTurn":
-    case "offering":
+    case "buy":
       return { type };
     case "march": {
       const units = parseUnits(data.units);
@@ -150,22 +150,12 @@ export function parseAction(data: unknown): Action | null {
       return isOneOf(MISSION_IDS, data.mission) ? { type, mission: data.mission } : null;
     case "card": {
       if (!isOneOf(CARD_IDS, card)) return null;
-      if (data.target === undefined) return { type, card };
       const target = parseTarget(data.target);
       return target && { type, card, target };
     }
-    case "burn":
-      return isOneOf(CARD_IDS, card) && isOneOf(["souls", "brimstone"] as const, data.gain)
-        ? { type, card, gain: data.gain }
-        : null;
     case "twist":
       return isOneOf([1, 2, 3] as const, data.ring) && isOneOf([1, -1] as const, data.spin)
         ? { type, ring: data.ring, spin: data.spin }
-        : null;
-    case "battleCard":
-      // El motor comprueba que sea una carta de combate y que esté en la mano.
-      return card === null || isOneOf(CARD_IDS, card)
-        ? ({ type, card } as Extract<Action, { type: "battleCard" }>)
         : null;
     default:
       return null;
@@ -182,7 +172,7 @@ function parseUnits(data: unknown): Units | null {
 
 function parseTarget(data: unknown): CardTarget | null {
   if (!isData(data)) return null;
-  const { ring, steps, sector, sector2 } = data;
+  const { ring, steps, sector, sector2, mission } = data;
   const target: CardTarget = {};
   if (ring !== undefined) {
     if (!isOneOf([1, 2, 3] as const, ring)) return null;
@@ -199,6 +189,10 @@ function parseTarget(data: unknown): CardTarget | null {
   if (sector2 !== undefined) {
     if (!isSector(sector2)) return null;
     target.sector2 = sector2;
+  }
+  if (mission !== undefined) {
+    if (!isOneOf(MISSION_IDS, mission)) return null;
+    target.mission = mission;
   }
   return target;
 }

@@ -63,13 +63,9 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
       bump(totals, `mission:${event.mission}`);
     }
     if (event.type === "turn") seconds += SECONDS.turn;
-    if (
-      ["march", "recruit", "build", "train", "research", "swap", "offering", "card"].includes(
-        event.type,
-      )
-    )
+    if (["march", "recruit", "build", "train", "research", "swap", "card"].includes(event.type))
       seconds += SECONDS.action;
-    if (event.type === "burn") seconds += SECONDS.quick;
+    if (event.type === "buy") seconds += SECONDS.quick;
     if (event.type === "card") bump(totals, `card:${event.card}`);
     if (event.type === "battle") {
       seconds += SECONDS.battle;
@@ -81,8 +77,6 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
         bump(totals, "battlesBetweenPlayers");
         if (!event.attackerWins) bump(totals, "stands");
       }
-      for (const side of [event.attack, event.defense])
-        if (side.card) bump(totals, `card:${side.card}`);
     }
     if (event.type === "rotate" && event.cause === "passive") bump(totals, "count:giro pasivo");
     if ("player" in event && event.player !== null) {

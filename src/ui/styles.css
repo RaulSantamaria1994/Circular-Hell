@@ -304,12 +304,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .purse .clock {
   display: block;
 }
-.battle .clock {
-  font-weight: 700;
-}
-.battle .clock.late {
-  color: var(--sulphur);
-}
 .notice {
   position: fixed;
   z-index: 3;
@@ -715,46 +709,29 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   scroll-snap-align: center;
 }
 .card header {
-  display: flex;
-  justify-content: space-between;
   margin: -10px -10px 0;
   padding: 6px 10px;
   border-radius: 6px 6px 0 0;
-  background: var(--basalt-3);
+  background: #28597a;
   color: var(--bone);
   font-size: 15px;
   font-weight: 700;
 }
-.card.kind-battle header {
-  background: #8f1d1d;
-}
-.card.kind-cataclysm header {
-  background: #28597a;
-}
-.card.kind-turn header {
+.card.lasting header {
   background: #7a5410;
+}
+.card.fresh header {
+  background: var(--sulphur);
+  color: var(--deep);
 }
 .card p {
   flex: 1;
   font-size: 16px;
   line-height: 1.3;
 }
-.card footer {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 4px;
-}
-.card button {
-  padding-inline: 8px;
-  background: #e4cdb2;
-  color: var(--deep);
-}
 .card button.primary {
   background: var(--deep);
   color: var(--bone);
-}
-.card button:hover:not(:disabled) {
-  background: #d3b797;
 }
 .card button.primary:hover:not(:disabled) {
   background: var(--raised);
@@ -884,6 +861,45 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font-size: 36px;
 }
 
+/* Cartas en curso. No se tocan: el dedo llega al sector que hay debajo. */
+.effects {
+  pointer-events: none;
+}
+.effects .link {
+  stroke: var(--deep);
+  stroke-width: 22;
+  stroke-linecap: round;
+}
+.effects .link + .link {
+  stroke: var(--bone);
+  stroke-width: 12;
+}
+.effects .chain .link + .link {
+  stroke-dasharray: 1 20;
+}
+.effects .hold {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 6;
+  stroke-dasharray: 26 14;
+}
+.effects .shade {
+  fill: none;
+  stroke: rgb(20 2 6 / 0.45);
+}
+.effects .badge circle {
+  fill: var(--deep);
+  stroke: var(--own);
+  stroke-width: 6;
+}
+.effects .badge path {
+  fill: var(--bone);
+}
+.panel .effect {
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--sulphur);
+}
+
 /* Diálogos */
 .dialog {
   width: min(520px, 100vw - 24px);
@@ -926,13 +942,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .side output {
   font: 700 64px / 0.9 var(--title);
 }
-.side .played {
-  font-weight: 700;
-}
-.dice {
-  display: flex;
-  gap: 6px;
-}
 .die {
   width: 48px;
   fill: var(--deep);
@@ -940,9 +949,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .die rect {
   fill: var(--bone);
-}
-.die.muted {
-  opacity: 0.35;
 }
 @keyframes roll {
   from {

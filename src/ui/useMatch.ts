@@ -7,7 +7,6 @@ import {
   decider,
   type GameEvent,
   type GameView,
-  legalActions,
   type PlayerId,
   viewFor,
 } from "../engine/index.ts";
@@ -113,25 +112,13 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
 
   useEffect(() => saveMatch(over ? null : match), [match, over]);
 
-  // La partida se para hasta que la persona atacada elige carta, y el motor no lo anota.
-  const attacked =
-    state.battle?.step === "defender" && humans[turnOf] && legalActions(state).length > 1;
   useEffect(() => {
-    if (attacked) play(["attacked"]);
-  }, [attacked]);
-
-  useEffect(() => {
-    if (over || battle) return;
-    if (!humans[turnOf]) {
-      const timer = setTimeout(
-        () => dispatch(chooseAction(viewFor(state, turnOf), skill)),
-        AI_DELAY[pace],
-      );
-      return () => clearTimeout(timer);
-    }
-    // Sin carta de combate jugable no hay nada que decidir.
-    if (state.battle && legalActions(state).length === 1)
-      dispatch({ type: "battleCard", card: null });
+    if (over || battle || humans[turnOf]) return;
+    const timer = setTimeout(
+      () => dispatch(chooseAction(viewFor(state, turnOf), skill)),
+      AI_DELAY[pace],
+    );
+    return () => clearTimeout(timer);
   }, [state, humans, skill, turnOf, over, battle, pace, dispatch]);
 
   const myTurn = !over && turnOf === viewer && humans[viewer] && handoff === null;

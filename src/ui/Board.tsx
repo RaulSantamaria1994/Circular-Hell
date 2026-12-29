@@ -1,6 +1,7 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import {
   countUnits,
+  type Effect,
   type GameView,
   type Player,
   RING_SIZES,
@@ -9,7 +10,7 @@ import {
   UNIT_TYPES,
 } from "../engine/index.ts";
 import { type IconName, iconPath, unitIcon } from "./icons.tsx";
-import { BUILDING_TEXT, LEVEL_TEXT, playerName, sectorName, unitsText } from "./text.ts";
+import { BUILDING_TEXT, effectsOn, LEVEL_TEXT, playerName, sectorName, unitsText } from "./text.ts";
 
 /** Radios interior y exterior de cada anillo, en unidades del dibujo. */
 const RADII: Record<Ring, [number, number]> = {
@@ -171,6 +172,77 @@ function SectorContent({
   );
 }
 
+const effectKey = (effect: Effect) =>
+  `${effect.card}-${"ring" in effect ? effect.ring : "sector" in effect ? effect.sector : effect.sectors.join("-")}-${effect.player}`;
+
+/** Lo que una carta en curso cambia en el tablero, con el color de quien la jugó. */
+function EffectMark({ view, effect }: { view: GameView; effect: Effect }) {
+  const heading = (sector: Sector) => {
+    const [start, end] = arcOf(sector);
+    return (start + end) / 2 + view.rotation[sector.ring] * 45;
+  };
+  const badge = ([x, y]: readonly [number, number]) => (
+    <g
+      className={`badge of-${view.players[effect.player].faction}`}
+      transform={`translate(${x} ${y})`}
+    >
+      <circle r="27" />
+      <Glyph name={effect.card} x={0} y={0} size={34} />
+    </g>
+  );
+  if ("ring" in effect) {
+    const [inner, outer] = RADII[effect.ring];
+    const middle = (inner + outer) / 2;
+    return (
+      <>
+        {effect.card === "anchor" ? (
+          [inner, outer].map((radius) => <circle key={radius} className="hold" r={radius} />)
+        ) : (
+          <circle className="shade" r={middle} strokeWidth={outer - inner} />
+        )}
+        {/* Entre dos sectores, y cada carta en un lado del anillo para que no se tapen. */}
+        {badge(
+          point(
+            middle,
+            (effect.card === "anchor" ? 22.5 : 202.5) + view.rotation[effect.ring] * 45,
+          ),
+        )}
+      </>
+    );
+  }
+  if ("sector" in effect) {
+    const sector = view.sectors[effect.sector];
+    if (sector.ring === 0) return badge([0, -62]);
+    // En la esquina interior, donde no hay ni números ni tropas.
+    const radius = RADII[sector.ring][0] + 30;
+    const half = 180 / RING_SIZES[sector.ring];
+    return badge(point(radius, heading(sector) - half + 2000 / radius));
+  }
+  const ends = effect.sectors.map((id) => {
+    const sector = view.sectors[id];
+    const [inner, outer] = RADII[sector.ring];
+    return sector.ring === 0 ? ([0, 0] as const) : point((inner + outer) / 2, heading(sector));
+  });
+  const [[ax, ay], [bx, by]] = ends;
+  const [x, y] = [(ax + bx) / 2, (ay + by) / 2];
+  // La línea no llega al centro de los sectores, para no tapar lo que hay en ellos.
+  const length = Math.hypot(bx - ax, by - ay);
+  const reach = 1 - Math.min(120, length * 0.6) / length;
+  const line = {
+    x1: x + (ax - x) * reach,
+    y1: y + (ay - y) * reach,
+    x2: x + (bx - x) * reach,
+    y2: y + (by - y) * reach,
+  };
+  return (
+    <g className={effect.card}>
+      <line className="link" {...line} />
+      <line className="link" {...line} />
+      {badge([x, y])}
+    </g>
+  );
+}
+
 export interface BoardProps {
   view: GameView;
   selected: number | null;
@@ -195,6 +267,7 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
         unitsText(sector.units, sector.owner === null ? null : view.players[sector.owner].faction),
       );
     if (sector.guardian > 0) parts.push(`guardián de fuerza ${sector.guardian}`);
+    parts.push(...effectsOn(view, sector).map((text) => text.replace(/\.$/, "")));
     const target = targets.get(sector.id);
     if (target !== undefined) parts.push(target ? `atacar, ${target}` : "destino posible");
     return parts.join(", ");
@@ -280,6 +353,11 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
           </g>
         );
       })}
+      <g className="effects">
+        {view.effects.map((effect) => (
+          <EffectMark key={effectKey(effect)} view={view} effect={effect} />
+        ))}
+      </g>
     </svg>
   );
 }

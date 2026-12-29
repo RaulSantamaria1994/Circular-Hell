@@ -29,14 +29,16 @@ El linter rechaza que una capa importe de las que tiene a su izquierda, y que `e
 | `undo(state, to)` | Vuelve a uno de esos estados y lo anota en la crónica. |
 | `legalActions(state)` | Enumera lo que puede hacer quien tiene que decidir. |
 | `whyNot(state, action)` | Dice por qué una acción es ilegal, o `null`. |
-| `decider(state)` | Dice a quién le toca decidir, también en mitad de una batalla. |
+| `decider(state)` | Dice a quién le toca decidir. |
 | `viewFor(state, viewer)` | Recorta el estado a lo que ve un demonio. |
 
 El estado es JSON: se guarda, se envía y se recupera sin pérdida. La semilla del azar vive dentro, así que la misma lista de acciones produce siempre la misma partida.
 
-`viewFor` quita las manos y las misiones secretas de los rivales, los mazos, la semilla, los giros futuros de la bolsa, el contenido de los sectores ocultos y la carta que ha elegido quien ataca.
+`viewFor` quita las manos y las misiones secretas de los rivales, los mazos, la semilla, los giros futuros de la bolsa y el contenido de los sectores ocultos. Comprar una carta anota en la crónica quién compra, no qué carta es.
 
-Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si queda una batalla pendiente, o cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
+Los efectos que duran están en `state.effects`, cada uno con quien lo jugó, y se borran al empezar su turno. `areAdjacent` tiene en cuenta Cadena y Puente, así que el resto del motor, la IA y la interfaz no los miran aparte.
+
+Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
 
 Los números del juego están en `src/engine/data.ts`. Un test comprueba que [REGLAS.md](REGLAS.md) dice lo mismo.
 
@@ -53,7 +55,7 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
 - `turn.ts` calcula cómo queda una partida local tras cada acción y al deshacerla.
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida, y deshacer una acción quita lo que enseñó. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja.
-- `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. El aviso de que te atacan lo pide `useMatch.ts`, porque el motor no anota que espera tu carta. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
+- `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
 - `text.ts` contiene todos los nombres y textos del juego, y toma los números de los datos.
 
 Las fuentes van dentro de la aplicación, que no pide nada a otros servidores.
@@ -93,8 +95,7 @@ Los estados a los que se puede volver están en la sala, y cada dispositivo sabe
 
 ### Reloj y ausencias
 
-- Un turno dura 3 minutos. Elegir carta para defenderse, 45 segundos, y mientras tanto el turno del atacante está parado.
-- A quien no tiene cartas de combate que pueda jugar no se le pregunta.
+- Un turno dura 3 minutos.
 - La IA juega por quien agota su tiempo o lleva 20 segundos desconectado cuando le toca. Al volver recupera su demonio, con 30 segundos como mínimo si es su turno. Ese mínimo se da una vez por turno: gastado y sin tiempo, sigue la IA y la persona recupera el mando en el turno siguiente.
 - Sin nadie conectado el tiempo se para. A los 7 días la sala se borra. Una sala sin nada pendiente se mira una vez al día, por si un reinicio cortó las conexiones sin avisar.
 

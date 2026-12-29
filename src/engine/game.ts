@@ -1,51 +1,41 @@
 import {
   addUnits,
   countUnits,
+  isAnchored,
   neighbors,
   noUnits,
   RING_SIZES,
+  spinsOf,
   subtractUnits,
   weakest,
 } from "./board.ts";
-import {
-  alliesOf,
-  baseStrength,
-  cardStrength,
-  effectiveCard,
-  isDefended,
-  levelsOf,
-  revengeKills,
-  type Side,
-  yieldOf,
-} from "./combat.ts";
+import { baseStrength, isDefended, levelsOf, type Side, yieldOf } from "./combat.ts";
 import {
   BUILDINGS,
-  burnGain,
   CARD_IDS,
   CARDS,
   CHAMPIONS,
+  cardPrice,
   EFFECTS,
   FACTION_IDS,
   FACTIONS,
-  isBattleCard,
   MISSION_IDS,
   MISSIONS,
   REAVER_KILLS,
   RULES,
-  spinsOf,
   TILES,
   UNITS,
 } from "./data.ts";
-import { actionCost, recruitCost, richestHand, whyNot } from "./legal.ts";
+import { actionCost, recruitCost, whyNot } from "./legal.ts";
 import { secretLimit } from "./missions.ts";
-import { nextRandom, rollDie, shuffle } from "./rng.ts";
+import { rollDie, shuffle } from "./rng.ts";
 import type {
   Action,
-  BattleCardId,
   BattleSide,
   BuildingId,
   CardId,
   CardTarget,
+  Effect,
   FactionId,
   Feats,
   GameState,
@@ -53,6 +43,7 @@ import type {
   NewEvent,
   Player,
   PlayerId,
+  PublicState,
   Result,
   Ring,
   Sector,
@@ -62,7 +53,7 @@ import type {
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 const EVENT_MEMORY = 80;
 
 const noFeats = (): Feats => ({
@@ -73,7 +64,7 @@ const noFeats = (): Feats => ({
   raids: 0,
   captures: 0,
   guardians: 0,
-  cataclysms: 0,
+  cards: 0,
   spins: 0,
 });
 
@@ -121,7 +112,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     discard: [],
     missionDeck: shuffle(rng, MISSION_IDS),
     missionDiscard: [],
-    battle: null,
+    effects: [],
     events: [],
     nextEvent: 1,
     winner: null,
@@ -197,7 +188,7 @@ const unknowns = ({ active, round, winner, rng, sectors, ...rest }: GameState) =
  * más reciente. Si ha salido algo que no se sabía, ninguno: deshacer no sirve para probar suerte.
  */
 export function remember(past: GameState[], before: GameState, after: GameState): GameState[] {
-  if (after.battle || unknowns(before) !== unknowns(after)) return [];
+  if (unknowns(before) !== unknowns(after)) return [];
   return [...past, { ...before, events: [] }];
 }
 
@@ -257,27 +248,17 @@ function perform(state: GameState, action: Action): void {
       emit(state, { type: "swap", player: player.id });
       return;
     case "card":
-      playCard(state, player, action.card, action.target ?? {});
+      playCard(state, player, action.card, action.target);
       return;
-    case "offering":
-      emit(state, {
-        type: "offering",
-        player: player.id,
-        cards: draw(state, player, RULES.offeringCards),
-      });
-      return;
-    case "burn":
-      discardCard(state, player, action.card);
-      player[action.gain] += burnGain(player.faction);
-      emit(state, { type: "burn", player: player.id, card: action.card, gain: action.gain });
+    case "buy":
+      player.brimstone -= cardPrice(player.faction);
+      draw(state, player, 1);
+      emit(state, { type: "buy", player: player.id });
       return;
     case "twist":
       player.souls += FACTIONS.leviatan.twistSouls;
       state.passiveUsed = true;
       rotate(state, action.ring, action.spin, player.id, "passive");
-      return;
-    case "battleCard":
-      chooseBattleCard(state, action.card);
       return;
     case "endTurn":
       endTurn(state);
@@ -326,15 +307,6 @@ function draw(state: GameState, player: Player, count: number): number {
     drawn++;
   }
   return drawn;
-}
-
-function removeFromHand(player: Player, card: CardId): void {
-  player.hand.splice(player.hand.indexOf(card), 1);
-}
-
-function discardCard(state: GameState, player: Player, card: CardId): void {
-  removeFromHand(player, card);
-  state.discard.push(card);
 }
 
 // --- Misiones ---
@@ -395,9 +367,9 @@ function drawWheel(state: GameState): WheelFace {
 }
 
 /** Lo que da la cosecha de un jugador con el tablero como está. */
-export function harvestOf(state: Pick<GameState, "sectors" | "players">, id: PlayerId) {
+export function harvestOf(state: Pick<GameState, "sectors" | "players" | "effects">, id: PlayerId) {
   const player = state.players[id];
-  const gain = { souls: 0, brimstone: 0, cards: 1, dominion: 0 };
+  const gain = { souls: 0, brimstone: 0, cards: 0, dominion: 0 };
   for (const sector of state.sectors) {
     if (sector.owner !== id) continue;
     if (sector.terrain === "citadel") {
@@ -407,7 +379,10 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players">, id: Pla
     if (sector.terrain === "throne") gain.dominion += RULES.throneDominion;
     if (sector.terrain === "ruins") gain.cards += sector.yield;
     const mined = yieldOf(sector);
-    if (sector.terrain === "souls" || sector.terrain === "bones") gain.souls += mined;
+    const dark = state.effects.some(
+      (effect) => effect.card === "eclipse" && effect.ring === sector.ring,
+    );
+    if (sector.terrain === "bones" || (sector.terrain === "souls" && !dark)) gain.souls += mined;
     if (sector.terrain === "brimstone" || sector.terrain === "crater") gain.brimstone += mined;
     if (player.faction === "mammon") gain.souls += sector.units.champion * CHAMPIONS.mammonSouls;
   }
@@ -415,8 +390,16 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players">, id: Pla
   return gain;
 }
 
+/** Lo que dará la próxima cosecha de un jugador: algunos efectos habrán acabado para entonces. */
+export function nextHarvest(state: PublicState, id: PlayerId) {
+  const wait = (player: PlayerId) => (player - state.active + 3) % 4;
+  const effects = state.effects.filter((effect) => wait(effect.player) > wait(id));
+  return harvestOf({ ...state, effects }, id);
+}
+
 function startTurn(state: GameState): void {
   const player = state.players[state.active];
+  state.effects = state.effects.filter((effect) => effect.player !== player.id);
   const gain = harvestOf(state, player.id);
   state.actionsLeft = RULES.actionsPerTurn;
   if (levelsOf(state, player.id, "pandemonium") > 0) state.actionsLeft += RULES.pandemoniumActions;
@@ -454,7 +437,9 @@ function endTurn(state: GameState): void {
     startTurn(state);
     return;
   }
-  rotate(state, state.wheel.ring, state.wheel.spin, null, "wheel");
+  const { ring, spin } = state.wheel;
+  if (isAnchored(state, ring)) emit(state, { type: "held", ring });
+  else rotate(state, ring, spin, null, "wheel");
   state.wheel = drawWheel(state);
   if (!state.publicClaimed) {
     const [mission] = state.missions;
@@ -502,66 +487,22 @@ function rotate(
 // --- Cartas ---
 
 function playCard(state: GameState, player: Player, card: CardId, target: CardTarget): void {
-  const spec = CARDS[card];
-  player[spec.resource] -= spec.cost;
-  if (spec.kind === "cataclysm") state.feats.cataclysms++;
+  state.feats.cards++;
   emit(state, { type: "card", player: player.id, card });
-
-  discardCard(state, player, card);
+  player.hand.splice(player.hand.indexOf(card), 1);
+  state.discard.push(card);
 
   const sector = state.sectors[target.sector ?? 0];
   const other = state.sectors[target.sector2 ?? 0];
+  const ring = target.ring as SpinRing;
+  const last = (effect: Effect) => {
+    state.effects.push(effect);
+    emit(state, { type: "effect", player: player.id, effect });
+  };
   switch (card) {
-    case "frenzy":
-      state.actionsLeft++;
-      return;
-    case "tithe":
-      for (const rival of state.players) {
-        if (rival.id === player.id) continue;
-        const taken = Math.min(EFFECTS.tithePerRival, rival.souls);
-        rival.souls -= taken;
-        player.souls += taken;
-      }
-      return;
-    case "alchemy":
-      player.brimstone += EFFECTS.alchemyBrimstone;
-      return;
-    case "eye":
-      draw(state, player, EFFECTS.eyeCards);
-      return;
-    case "thief": {
-      const from = richestHand(state);
-      if (from === null) return;
-      const { hand } = state.players[from];
-      const [stolen] = hand.splice(Math.floor(nextRandom(state) * hand.length), 1);
-      player.hand.push(stolen);
-      emit(state, { type: "steal", player: player.id, from });
-      return;
-    }
-    case "bribe":
-      sector.revealed = true;
-      sector.guardian = 0;
-      emit(state, { type: "bribe", player: player.id, sector: sector.id });
-      return;
-    case "horde": {
-      const units = { ...noUnits(), imp: EFFECTS.hordeImps };
-      sector.units = addUnits(sector.units, units);
-      emit(state, { type: "recruit", player: player.id, sector: sector.id, units });
-      return;
-    }
-    case "plague": {
-      const victim = sector.owner;
-      if (victim === null) return;
-      const units = weakest(sector.units, 1);
-      sector.units = subtractUnits(sector.units, units);
-      mourn(state, victim, units);
-      state.feats.kills += countUnits(units);
-      emit(state, { type: "plague", player: player.id, sector: sector.id, victim, units });
-      return;
-    }
     case "clock":
       state.wheel = {
-        ring: target.ring as SpinRing,
+        ring,
         spin: (target.steps as number) > 0 ? 1 : -1,
       };
       emit(state, { type: "wheel", player: player.id, ...state.wheel });
@@ -587,8 +528,8 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
     case "vortex":
     case "surge":
     case "maelstrom":
-      for (const [ring, steps] of spinsOf(card, target.ring as SpinRing, target.steps as number))
-        rotate(state, ring, steps, player.id, "card");
+      for (const [each, steps] of spinsOf(state, card, ring, target.steps as number))
+        rotate(state, each, steps, player.id, "card");
       if (card === "surge") state.actionsLeft += EFFECTS.surgeActions;
       return;
     case "quake": {
@@ -606,11 +547,29 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
       return;
     }
     case "fault":
+    case "exchange":
+      [sector.ring, other.ring] = [other.ring, sector.ring];
       [sector.index, other.index] = [other.index, sector.index];
-      emit(state, { type: "fault", player: player.id, sectors: [sector.id, other.id] });
+      emit(state, { type: card, player: player.id, sectors: [sector.id, other.id] });
       return;
     case "rift":
       enter(state, sector.id, other.id, { ...sector.units });
+      return;
+    case "edict":
+      if (!target.mission) return;
+      replacePublic(state, target.mission);
+      emit(state, { type: "edict", player: player.id, mission: target.mission });
+      return;
+    case "chain":
+    case "bridge":
+      last({ player: player.id, card, sectors: [sector.id, other.id] });
+      return;
+    case "anchor":
+    case "eclipse":
+      last({ player: player.id, card, ring });
+      return;
+    case "truce":
+      last({ player: player.id, card, sector: sector.id });
   }
 }
 
@@ -630,17 +589,7 @@ function enter(state: GameState, fromId: number, toId: number, units: Units): vo
     occupy(state, to, attacker, units);
     return;
   }
-  const defender = to.owner;
-  state.battle = {
-    attacker,
-    defender,
-    from: fromId,
-    to: toId,
-    units,
-    step: "attacker",
-    attackCard: null,
-  };
-  if (!state.players[attacker].hand.some(isBattleCard)) chooseBattleCard(state, null);
+  fight(state, from, to, units);
 }
 
 function occupy(state: GameState, sector: Sector, player: PlayerId, units: Units): void {
@@ -654,89 +603,25 @@ function occupy(state: GameState, sector: Sector, player: PlayerId, units: Units
   emit(state, { type: "capture", player, sector: sector.id, previous });
 }
 
-function chooseBattleCard(state: GameState, card: BattleCardId | null): void {
-  const { battle } = state;
-  if (!battle) return;
-  if (battle.step === "attacker") {
-    battle.attackCard = card;
-    if (battle.defender !== null && state.players[battle.defender].hand.length > 0) {
-      battle.step = "defender";
-      return;
-    }
-    resolveBattle(state, null);
-    return;
-  }
-  resolveBattle(state, card);
-}
-
-function rollFor(state: GameState, own: BattleCardId | null, rival: BattleCardId | null) {
-  const dice = own === "loaded" ? [rollDie(state), rollDie(state)] : [rollDie(state)];
-  return { dice, die: rival === "curse" ? 1 : Math.max(...dice) };
-}
-
-function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void {
-  const { battle } = state;
-  if (!battle) return;
-  state.battle = null;
-  const { attacker, defender, attackCard, units } = battle;
-  const from = state.sectors[battle.from];
-  const to = state.sectors[battle.to];
-
-  for (const [id, card] of [
-    [attacker, attackCard],
-    [defender, defenseCard],
-  ] as const) {
-    if (id === null || card === null) continue;
-    state.players[id].souls -= CARDS[card].cost;
-    discardCard(state, state.players[id], card);
-  }
-
-  const attackEffect = effectiveCard(attackCard, defenseCard);
-  const defenseEffect = effectiveCard(defenseCard, attackCard);
-  const allies = alliesOf(state, to);
-  const side = (
-    stance: Side,
-    player: PlayerId | null,
-    army: Units,
-    card: BattleCardId | null,
-    own: BattleCardId | null,
-    rival: BattleCardId | null,
-  ): BattleSide => {
-    const { dice, die } = rollFor(state, own, rival);
+function fight(state: GameState, from: Sector, to: Sector, units: Units): void {
+  const attacker = state.active;
+  const defender = to.owner;
+  const side = (stance: Side, player: PlayerId | null, army: Units): BattleSide => {
     const base = baseStrength(state, stance, player, army, to);
-    return {
-      player,
-      units: { ...army },
-      base,
-      dice,
-      die,
-      card,
-      total: base + die + cardStrength(own, stance, army, allies),
-      losses: noUnits(),
-    };
+    const die = rollDie(state);
+    return { player, units: { ...army }, base, die, total: base + die, losses: noUnits() };
   };
-  const attack = side("attack", attacker, units, attackCard, attackEffect, defenseEffect);
-  const defense = side("defense", defender, to.units, defenseCard, defenseEffect, attackEffect);
+  const attack = side("attack", attacker, units);
+  const defense = side("defense", defender, to.units);
 
   const attackerWins = attack.total > defense.total;
   const [winner, loser] = attackerWins ? [attack, defense] : [defense, attack];
-  const [winnerCard, loserCard] = attackerWins
-    ? [attackEffect, defenseEffect]
-    : [defenseEffect, attackEffect];
   const pyrrhic = Math.abs(attack.total - defense.total) <= RULES.pyrrhicMargin;
-  if (pyrrhic && winnerCard !== "fodder" && countUnits(winner.units) > 1)
-    winner.losses = weakest(winner.units, 1);
-  // Sustituye a la baja por ganar por poco: no se suman.
-  if (attackerWins && defenseEffect === "revenge" && winnerCard !== "fodder")
-    winner.losses = weakest(winner.units, revengeKills(countUnits(winner.units)));
-  if (loserCard !== "fodder")
-    loser.losses =
-      winnerCard === "carnage"
-        ? { ...loser.units }
-        : weakest(
-            loser.units,
-            Math.ceil(countUnits(loser.units) / 2) + (winner.units.reaver > 0 ? REAVER_KILLS : 0),
-          );
+  if (pyrrhic && countUnits(winner.units) > 1) winner.losses = weakest(winner.units, 1);
+  loser.losses = weakest(
+    loser.units,
+    Math.ceil(countUnits(loser.units) / 2) + (winner.units.reaver > 0 ? REAVER_KILLS : 0),
+  );
 
   let retreat: number | null = null;
   if (attackerWins) {
@@ -771,8 +656,8 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
   if (!attackerWins && defender !== null) state.players[defender].stands++;
   if (defender !== null) state.feats.kills += countUnits(defense.losses);
 
-  let spoils = winnerCard === "spoils" ? EFFECTS.spoilsSouls : 0;
-  if (attackerWins && state.players[attacker].faction === "baal") spoils += FACTIONS.baal.plunder;
+  const spoils =
+    attackerWins && state.players[attacker].faction === "baal" ? FACTIONS.baal.plunder : 0;
   let cards = 0;
   if (winner.player !== null) {
     const victor = state.players[winner.player];

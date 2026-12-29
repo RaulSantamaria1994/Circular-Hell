@@ -48,6 +48,15 @@ const PATHS = {
   spin: "M12 3a9 9 0 0 1 8.500 6H24l-5 6.500L14 9h3.200A6 6 0 1 0 18 14h3.200A9.200 9.200 0 1 1 12 3z",
   undo: "M10 3 2.500 9.500 10 16v-4.500h4a3 3 0 0 1 0 6H6.500V21H14a6.500 6.500 0 0 0 0-13h-4z",
   dominion: "M12 1l3 7.500 8 .5-6.200 5L19 22l-7-4.300L5 22l2.200-8L1 9l8-.5z",
+  chain:
+    "M7 7.500h4V10H7a2 2 0 0 0 0 4h4v2.500H7a4.500 4.500 0 0 1 0-9zM13 7.500h4a4.500 4.500 0 0 1 0 9h-4V14h4a2 2 0 0 0 0-4h-4zM10.700 2h2.600v4h-2.600zM10.700 18h2.600v4h-2.600z",
+  bridge:
+    "M1.500 8h21v3h-21zM3 11h3.500v8H3zM17.500 11H21v8h-3.500zM6.500 19a5.500 5.500 0 0 1 11 0v-8h-11z",
+  anchor:
+    "M12 1.500a3 3 0 0 1 1.500 5.600V9H17v2.500h-3.500V19c2.500-.4 4.300-1.800 5-4l-2 .5 2.700-4.500 2.800 4.500-1.500-.2C19.800 19.500 16.500 22 12 22.500 7.500 22 4.200 19.500 3.500 15.300L2 15.500 4.800 11l2.700 4.500-2-.5c.7 2.200 2.500 3.600 5 4v-7.500H7V9h3.500V7.100A3 3 0 0 1 12 1.500zM12 3.500a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+  eclipse:
+    "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM14 4.500a7.500 7.500 0 1 1 0 15 7.500 7.500 0 1 1 0-15z",
+  truce: "M4 1.500h2.500V3H21l-3.500 5L21 13H6.500v9.500H4z",
   cards: "M8 2h12v16H8zM4 6h2.500v13.500H17V22H4zM11 6v8h6V6z",
 } as const;
 
@@ -109,14 +118,9 @@ const PIPS: Record<number, [number, number][]> = {
   ],
 };
 
-export function Die({ value, muted }: { value: number; muted?: boolean }) {
+export function Die({ value }: { value: number }) {
   return (
-    <svg
-      className={muted ? "die muted" : "die"}
-      viewBox="0 0 24 24"
-      role="img"
-      aria-label={`Dado: ${value}${muted ? ", descartado" : ""}`}
-    >
+    <svg className="die" viewBox="0 0 24 24" role="img" aria-label={`Dado: ${value}`}>
       <rect x="1" y="1" width="22" height="22" rx="4" />
       {PIPS[value].map(([x, y]) => (
         <circle key={`${x}-${y}`} cx={x} cy={y} r="2.300" />

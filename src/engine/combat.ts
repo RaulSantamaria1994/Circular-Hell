@@ -1,9 +1,8 @@
-import { areAdjacent, countUnits, damageOf, neighbors, noUnits } from "./board.ts";
+import { areAdjacent, type Board, countUnits, damageOf } from "./board.ts";
 import { CHAMPIONS, EFFECTS, FACTIONS, RULES } from "./data.ts";
-import type { BattleCardId, BuildingId, PlayerId, PublicState, Sector, Units } from "./types.ts";
+import type { BuildingId, PlayerId, PublicState, Sector, Units } from "./types.ts";
 
 export type Side = "attack" | "defense";
-type Board = Pick<PublicState, "sectors" | "rotation">;
 
 export const buildingsOf = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
   state.sectors.filter((s) => s.owner === player && s.building !== null);
@@ -26,14 +25,7 @@ export const reachOf = (state: Board, sector: Sector) =>
     0,
   );
 
-/** Ejércitos vecinos del dueño de un sector, que acuden con Refuerzos. */
-export const alliesOf = (state: Board, sector: Sector) =>
-  sector.owner === null
-    ? 0
-    : neighbors(state, sector).filter((s) => s.owner === sector.owner && countUnits(s.units) > 0)
-        .length;
-
-/** Daño fijo de un bando: tropas, mejoras, facción, edificios y guardián. Sin dado ni carta. */
+/** Daño fijo de un bando: tropas, mejoras, facción, edificios y guardián. Sin el dado. */
 export function baseStrength(
   state: Board & Pick<PublicState, "players">,
   side: Side,
@@ -59,33 +51,9 @@ export function baseStrength(
   return total;
 }
 
-/** Lo que suma una carta a la fuerza del bando que la juega. `allies` son sus ejércitos vecinos. */
-export function cardStrength(
-  card: BattleCardId | null,
-  side: Side,
-  units: Units,
-  allies: number,
-): number {
-  if (card === "fury") return EFFECTS.fury;
-  if (card === "smash") return EFFECTS.smash;
-  if (card === "carnage") return EFFECTS.carnage;
-  if (card === "ambush") return side === "defense" ? EFFECTS.ambush : 0;
-  if (card === "rescue") return side === "defense" ? allies * EFFECTS.rescuePerArmy : 0;
-  if (card === "stampede") return units.hound * EFFECTS.stampedePerHound;
-  if (card === "swarm") return units.imp * EFFECTS.swarmPerImp;
-  return 0;
-}
-
 /** Lo que produce un sector en cada cosecha, contando su Mina. */
 export const yieldOf = (sector: Sector) =>
   sector.yield + (sector.building === "mine" ? sector.level * RULES.mineYield : 0);
-
-/** Cuántas tropas de un ejército atacante mata Represalia: la mitad, nunca la última. */
-export const revengeKills = (size: number) => Math.min(size - 1, Math.ceil(size / 2));
-
-/** La carta que surte efecto: ninguna si el rival juega Silencio. */
-export const effectiveCard = (own: BattleCardId | null, rival: BattleCardId | null) =>
-  rival === "silence" ? null : own;
 
 /** Si entrar en el sector provoca una batalla. */
 export const isDefended = (sector: Sector, attacker: PlayerId) =>
@@ -94,43 +62,20 @@ export const isDefended = (sector: Sector, attacker: PlayerId) =>
     sector.owner !== attacker &&
     (countUnits(sector.units) > 0 || sector.building === "bastion"));
 
-/** Reparto de resultados del dado de un bando, según su carta y la del rival. */
-function dieOdds(own: BattleCardId | null, rival: BattleCardId | null): number[] {
-  if (rival === "curse") return [1, 0, 0, 0, 0, 0];
-  if (own === "loaded") return [1, 3, 5, 7, 9, 11].map((n) => n / 36);
-  return Array(6).fill(1 / 6);
-}
-
 export interface Odds {
   win: number;
   /** Probabilidad de ganar por poco y perder una tropa. */
   pyrrhic: number;
 }
 
-/** Probabilidades de quien ataca. `armies` hace falta con cartas que cuentan tropas o ejércitos. */
-export function battleOdds(
-  attack: number,
-  defense: number,
-  attackPlay: BattleCardId | null = null,
-  defensePlay: BattleCardId | null = null,
-  armies = { attack: noUnits(), defense: noUnits(), allies: 0 },
-): Odds {
-  const attackCard = effectiveCard(attackPlay, defensePlay);
-  const defenseCard = effectiveCard(defensePlay, attackPlay);
-  const attackDie = dieOdds(attackCard, defenseCard);
-  const defenseDie = dieOdds(defenseCard, attackCard);
-  const lead =
-    attack +
-    cardStrength(attackCard, "attack", armies.attack, 0) -
-    defense -
-    cardStrength(defenseCard, "defense", armies.defense, armies.allies);
+/** Probabilidades de quien ataca, según la fuerza de cada bando. */
+export function battleOdds(attack: number, defense: number): Odds {
   const odds: Odds = { win: 0, pyrrhic: 0 };
   for (let a = 0; a < 6; a++)
     for (let d = 0; d < 6; d++) {
-      const margin = lead + a - d;
-      const chance = attackDie[a] * defenseDie[d];
-      if (margin > 0) odds.win += chance;
-      if (margin > 0 && margin <= RULES.pyrrhicMargin) odds.pyrrhic += chance;
+      const margin = attack + a - defense - d;
+      if (margin > 0) odds.win += 1 / 36;
+      if (margin > 0 && margin <= RULES.pyrrhicMargin) odds.pyrrhic += 1 / 36;
     }
   return odds;
 }

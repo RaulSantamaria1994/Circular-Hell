@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Action, decider, type GameView, legalActions } from "../engine/index.ts";
+import { type Action, decider, type GameView } from "../engine/index.ts";
 import type { ClientMessage, RoomView, SeatView } from "../online/protocol.ts";
 import { type Connection, connect, type Link } from "./connection.ts";
 import { play } from "./sound.ts";
@@ -73,11 +73,6 @@ export function useOnlineMatch(
 
   const mine = useMemo(() => seats.map((_, id) => id === you), [seats, you]);
   const [battle, closeBattle] = useNews(view.events, mine, you, move === 0);
-  const choosing = myTurn && view.battle !== null;
-  const attacked = choosing && view.battle?.step === "defender" && legalActions(view).length > 1;
-  useEffect(() => {
-    if (attacked) play(["attacked"]);
-  }, [attacked]);
 
   useEffect(() => {
     if (!myTurn || until === null) return;
@@ -112,8 +107,7 @@ export function useOnlineMatch(
     turnOf,
     over,
     handoff: null,
-    // El reloj corre: elegir carta va antes que leer el resultado de otra batalla.
-    battle: choosing ? null : battle,
+    battle,
     error,
     myTurn,
     takeDevice: () => undefined,

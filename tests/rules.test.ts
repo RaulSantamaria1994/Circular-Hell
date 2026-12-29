@@ -6,16 +6,10 @@ import {
   type BuildingId,
   CARD_IDS,
   CARDS,
-  type CardId,
-  type CardTarget,
-  countUnits,
   createGame,
-  EFFECTS,
-  type GameState,
   harvestOf,
   legalActions,
   RULES,
-  type Sector,
   type Terrain,
   UNITS,
   viewFor,
@@ -55,7 +49,7 @@ describe("turno y ronda", () => {
     expect(base).toEqual({
       souls: RULES.citadelSouls,
       brimstone: RULES.citadelBrimstone,
-      cards: 1,
+      cards: 0,
       dominion: 0,
     });
     Object.assign(sectorAt(state, 2, 0), {
@@ -76,7 +70,7 @@ describe("turno y ronda", () => {
     expect(harvestOf(state, 0)).toEqual({
       souls: base.souls + 3 + RULES.mineYield,
       brimstone: base.brimstone,
-      cards: 2,
+      cards: 1,
       dominion: RULES.throneDominion,
     });
     for (const sector of state.sectors) if (sector.building) sector.level = 2;
@@ -87,13 +81,16 @@ describe("turno y ronda", () => {
     });
   });
 
-  it("solo hay tres acciones por turno, y Frenesí da una más", () => {
+  it("solo hay tres acciones por turno", () => {
     let state = openGame();
-    state.players[0].hand = ["frenzy"];
-    for (let i = 0; i < 3; i++) state = act(state, { type: "offering" });
-    expect(reasonFor(state, { type: "offering" })).toMatch(/acciones/);
-    state = act(state, { type: "card", card: "frenzy" });
-    expect(reasonFor(state, { type: "offering" })).toBeNull();
+    const recruit = {
+      type: "recruit",
+      sector: sectorAt(state, 3, 1).id,
+      units: army({ imp: 1 }),
+    } as const;
+    Object.assign(state.sectors[recruit.sector], { owner: 0, building: "portal", level: 1 });
+    for (let i = 0; i < RULES.actionsPerTurn; i++) state = act(state, recruit);
+    expect(reasonFor(state, recruit)).toMatch(/acciones/);
   });
 
   it("acaba al cerrar la ronda en que alguien llega a la meta, no antes", () => {
@@ -134,7 +131,6 @@ describe("acciones", () => {
       { type: "build", sector: home.id, building: "bastion" },
       { type: "card", card: "gear", target: { ring: 1, steps: 1 } },
       { type: "twist", ring: 1, spin: 1 },
-      { type: "battleCard", card: null },
     ];
     for (const action of illegal)
       expect(reasonFor(state, action), JSON.stringify(action)).toBeTruthy();
@@ -294,193 +290,6 @@ describe("mejoras y edificios especiales", () => {
   });
 });
 
-describe("cartas", () => {
-  /** Juega una carta con el tablero abierto y devuelve el estado de antes y el de después. */
-  const playCard = (
-    card: CardId,
-    target?: CardTarget,
-    prepare: (state: GameState) => void = () => {},
-  ) => {
-    const before = openGame();
-    before.players[0].hand = [card];
-    prepare(before);
-    return { before, after: act(before, { type: "card", card, target }) };
-  };
-  const middle = (state: GameState) => sectorAt(state, 2, 0);
-  const middleId = middle(openGame()).id;
-  const own = (change: Partial<Sector>) => (state: GameState) =>
-    void Object.assign(middle(state), { owner: 0, ...change });
-
-  it("ninguna carta que no sea de combate da Dominio al jugarla", () => {
-    for (const card of CARD_IDS.filter((id) => CARDS[id].kind !== "battle")) {
-      const state = openGame();
-      state.players[0].hand = [card];
-      state.players[1].hand = ["gear"];
-      Object.assign(middle(state), { owner: 0, terrain: "souls", yield: 2 });
-      Object.assign(sectorAt(state, 2, 3), { owner: 1, building: "mine", level: 1 });
-      sectorAt(state, 2, 1).guardian = 2;
-      const options = legalActions(state).filter((a) => a.type === "card");
-      expect(options.length, card).toBeGreaterThan(0);
-      for (const action of options)
-        expect(act(state, action).players.map((p) => p.dominion)).toEqual([0, 0, 0, 0]);
-    }
-  });
-
-  it("Alquimia da azufre y Ojo del abismo roba", () => {
-    const alchemy = playCard("alchemy").after.players[0];
-    expect([alchemy.souls, alchemy.brimstone]).toEqual([19, 23]);
-    expect(playCard("eye").after.players[0].hand).toHaveLength(2);
-  });
-
-  it("Ladrón roba al que más cartas tiene sin decir cuál", () => {
-    const { after } = playCard("thief", undefined, (state) => {
-      state.players[1].hand = ["gear"];
-      state.players[2].hand = ["fury", "fury"];
-    });
-    expect(after.players[0].hand).toEqual(["fury"]);
-    expect(after.players[2].hand).toHaveLength(1);
-    expect(lastEvent(after, "steal")).toEqual({
-      type: "steal",
-      id: expect.any(Number),
-      player: 0,
-      from: 2,
-    });
-    expect(viewFor(after, 1).players[0].hand).toEqual([null]);
-    const alone = openGame();
-    alone.players[0].hand = ["thief"];
-    expect(reasonFor(alone, { type: "card", card: "thief" })).toMatch(/Ningún rival/);
-  });
-
-  it("Soborno descubre un sector vecino y echa a su guardián, salvo en el Trono", () => {
-    const hide = (state: GameState) =>
-      void Object.assign(middle(state), { revealed: false, guardian: 3 });
-    const { after } = playCard("bribe", { sector: middleId }, hide);
-    expect(after.sectors[middleId]).toMatchObject({ revealed: true, guardian: 0, owner: null });
-    const throne = openGame();
-    throne.players[0].hand = ["bribe"];
-    throne.sectors[0].guardian = 7;
-    sectorAt(throne, 1, 0).owner = 0;
-    expect(reasonFor(throne, { type: "card", card: "bribe", target: { sector: 0 } })).toBeTruthy();
-  });
-
-  it("Horda añade dos Diablillos si caben", () => {
-    const { after } = playCard("horde", { sector: middleId }, own({ units: army({ hound: 3 }) }));
-    expect(after.sectors[middleId].units).toEqual(army({ imp: 2, hound: 3 }));
-    expect(after.actionsLeft).toBe(RULES.actionsPerTurn);
-    expect(
-      reasonFor(
-        { ...after, players: after.players.map((p) => ({ ...p, hand: ["horde"] })) },
-        { type: "card", card: "horde", target: { sector: middleId } },
-      ),
-    ).toMatch(/sitio/);
-  });
-
-  it("Peste mata la tropa más débil, y Belcebú cobra por ella", () => {
-    const { after } = playCard("plague", { sector: middleId }, (state) =>
-      place(middle(state), 2, { imp: 1, colossus: 1 }),
-    );
-    expect(after.sectors[middleId].units).toEqual(army({ colossus: 1 }));
-    expect(after.players[2].souls).toBe(21);
-  });
-
-  it("Rueda trucada cambia el giro anunciado sin girar todavía", () => {
-    const { after } = playCard("clock", { ring: 3, steps: -1 });
-    expect(after.wheel).toEqual({ ring: 3, spin: -1 });
-    expect(after.rotation).toEqual([0, 0, 0, 0]);
-    expect(endRound(after).rotation).toEqual([0, 0, 0, -1]);
-  });
-
-  it("Rueda trucada roba cartas además de cambiar la rueda", () => {
-    const { after } = playCard("clock", { ring: 3, steps: -1 });
-    expect(after.players[0].hand).toHaveLength(EFFECTS.clockCards);
-  });
-
-  it("Torbellino gira los tres anillos hacia donde se elige", () => {
-    expect(playCard("maelstrom", { steps: 1 }).after.rotation).toEqual([0, 1, -1, 1]);
-    expect(playCard("maelstrom", { steps: -1 }).after.rotation).toEqual([0, -1, 1, -1]);
-    const state = openGame();
-    state.players[0].hand = ["maelstrom"];
-    for (const target of [undefined, { steps: 2 }])
-      expect(reasonFor(state, { type: "card", card: "maelstrom", target })).toMatch(/hacia dónde/);
-  });
-
-  it("Inercia gira un anillo y devuelve la acción", () => {
-    const { after } = playCard("surge", { ring: 2, steps: -1 });
-    expect(after.rotation).toEqual([0, 0, -1, 0]);
-    expect(after.actionsLeft).toBe(RULES.actionsPerTurn - 1 + EFFECTS.surgeActions);
-  });
-
-  it("Erupción aumenta lo que da un pozo o un filón propio", () => {
-    const { after } = playCard(
-      "eruption",
-      { sector: middleId },
-      own({ terrain: "souls", yield: 2 }),
-    );
-    expect(after.sectors[middleId].yield).toBe(3);
-  });
-
-  it("Profanación crea ruinas donde ya cabe un Altar", () => {
-    let { after } = playCard("defile", { sector: middleId }, (state) => {
-      own({ terrain: "souls", yield: 3 })(state);
-      state.players[0].tech.abyss = 1;
-    });
-    expect(after.sectors[middleId]).toMatchObject({ terrain: "ruins", yield: 1 });
-    after = act(after, { type: "build", sector: middleId, building: "altar" });
-    expect(after.sectors[middleId].building).toBe("altar");
-  });
-
-  it("Despertar quita el dueño y pone un guardián, pero no sobre tropas ni edificios", () => {
-    const target = { sector: middleId };
-    const { after } = playCard("awaken", target, own({ owner: 1 }));
-    expect(after.sectors[middleId]).toMatchObject({ owner: null, guardian: 3 });
-    const guarded = openGame();
-    guarded.players[0].hand = ["awaken"];
-    place(middle(guarded), 1, { imp: 1 });
-    expect(reasonFor(guarded, { type: "card", card: "awaken", target })).toBeTruthy();
-    place(middle(guarded), 1, {}).building = "mine";
-    expect(reasonFor(guarded, { type: "card", card: "awaken", target })).toBeTruthy();
-  });
-
-  it("Seísmo quita niveles, Falla intercambia y Grieta traslada un ejército", () => {
-    let state = openGame();
-    state.players[0].hand = ["quake", "fault", "rift"];
-    const [a, b] = [sectorAt(state, 2, 1), sectorAt(state, 2, 5)];
-    Object.assign(a, { building: "bastion", level: 2 });
-    state.players[0].hand.push("quake");
-    state.actionsLeft = 4;
-    state = act(state, { type: "card", card: "quake", target: { sector: a.id } });
-    expect(state.sectors[a.id]).toMatchObject({ building: "bastion", level: 1 });
-    state = act(state, { type: "card", card: "quake", target: { sector: a.id } });
-    expect(state.sectors[a.id]).toMatchObject({ building: null, level: 0 });
-    state = act(state, { type: "card", card: "fault", target: { sector: a.id, sector2: b.id } });
-    expect([state.sectors[a.id].index, state.sectors[b.id].index]).toEqual([5, 1]);
-    const home = sectorAt(state, 3, 0);
-    const far = sectorAt(state, 3, 3);
-    state = act(state, {
-      type: "card",
-      card: "rift",
-      target: { sector: home.id, sector2: far.id },
-    });
-    expect(state.sectors[far.id]).toMatchObject({ owner: 0, units: { imp: 2, hound: 1 } });
-    expect(countUnits(state.sectors[home.id].units)).toBe(0);
-  });
-
-  it("baraja los descartes al agotarse el mazo y respeta el límite de mano", () => {
-    let state = openGame();
-    Object.assign(state, { deck: ["gear"], discard: ["fury", "smash"] });
-    state = act(state, { type: "offering" });
-    expect(state.players[0].hand).toHaveLength(2);
-    expect(state.discard).toEqual([]);
-    Object.assign(state, { deck: [], discard: [] });
-    state = act(state, { type: "offering" });
-    expect(state.players[0].hand).toHaveLength(2);
-    state.deck = Array(9).fill("gear");
-    state.players[0].hand = Array(5).fill("fury");
-    state = act(state, { type: "offering" });
-    expect(state.players[0].hand).toHaveLength(RULES.handLimit);
-  });
-});
-
 describe("vista y determinismo", () => {
   it("la vista esconde manos, misiones secretas, mazos, semilla y sectores ocultos", () => {
     const state = createGame({ seed: 3 });
@@ -496,18 +305,6 @@ describe("vista y determinismo", () => {
     for (const sector of view.sectors.filter((s) => !s.revealed))
       expect(sector).toMatchObject({ terrain: null, yield: 0, guardian: 0 });
     expect(view.sectors.some((s) => !s.revealed)).toBe(true);
-  });
-
-  it("no se puede inferir el azar de una carta de ataque sin resolver", () => {
-    let state = openGame();
-    const home = sectorAt(state, 3, 0);
-    const middle = place(sectorAt(state, 2, 0), 1, { imp: 1 });
-    state.players[0].hand = ["fury"];
-    state.players[1].hand = ["gear"];
-    state = act(state, { type: "march", from: home.id, to: middle.id, units: army({ hound: 1 }) });
-    state = act(state, { type: "battleCard", card: "fury" });
-    expect(viewFor(state, 0).battle?.attackCard).toBe("fury");
-    expect(viewFor(state, 1).battle?.attackCard).toBeNull();
   });
 
   it("la misma semilla y las mismas acciones dan el mismo estado, también tras pasar por JSON", () => {
