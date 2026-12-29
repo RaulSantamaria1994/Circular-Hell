@@ -36,7 +36,7 @@ El estado es JSON: se guarda, se envía y se recupera sin pérdida. La semilla d
 
 `viewFor` quita las manos y las misiones secretas de los rivales, los mazos, la semilla, los giros futuros de la bolsa, el contenido de los sectores ocultos y la carta que ha elegido quien ataca.
 
-Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
+Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si queda una batalla pendiente, o cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
 
 Los números del juego están en `src/engine/data.ts`. Un test comprueba que [REGLAS.md](REGLAS.md) dice lo mismo.
 
@@ -51,7 +51,8 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `useMatch.ts` lleva una partida local: aplica acciones, mueve la IA, decide quién mira la pantalla y guarda cada cambio.
 - `Board.tsx` dibuja el tablero en SVG. Girar un anillo es una transformación de su grupo.
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
-- `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja.
+- `turn.ts` calcula cómo queda una partida local tras cada acción y al deshacerla.
+- `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida, y deshacer una acción quita lo que enseñó. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja.
 - `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. El aviso de que te atacan lo pide `useMatch.ts`, porque el motor no anota que espera tu carta. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
 - `text.ts` contiene todos los nombres y textos del juego, y toma los números de los datos.
 
