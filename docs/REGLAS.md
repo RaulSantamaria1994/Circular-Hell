@@ -151,6 +151,8 @@ Hay batalla cuando entras en un sector con guardián, con tropas rivales o con u
 
 Cada bando tira un dado y suma el daño de sus tropas, sus mejoras y sus Forjas. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Si el sector tiene otro edificio y tropas, suma +2 por nivel de ese edificio. Un guardián suma su fuerza.
 
+Las caras del dado llevan de 1 a 6 símbolos, y cada uno suma 1: tridentes para quien ataca y escudos para quien defiende.
+
 Gana la suma mayor. El empate es de quien defiende.
 
 Las bajas son estas, y mueren primero las tropas más débiles:

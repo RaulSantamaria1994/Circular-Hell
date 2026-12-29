@@ -943,11 +943,11 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font: 700 64px / 0.9 var(--title);
 }
 .die {
-  width: 48px;
+  width: 76px;
   fill: var(--deep);
   animation: roll 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2);
 }
-.die rect {
+.die .body {
   fill: var(--bone);
 }
 @keyframes roll {

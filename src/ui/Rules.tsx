@@ -79,8 +79,8 @@ export function Rules({ onClose }: { onClose: () => void }) {
       </p>
       <h3>Batalla</h3>
       <p>
-        Cada bando suma el daño de sus tropas y un dado. Gana la suma mayor; el empate es de quien
-        defiende.
+        Cada bando suma el daño de sus tropas y un dado: cada tridente o escudo de la cara suma 1.
+        Gana la suma mayor; el empate es de quien defiende.
       </p>
       <ul>
         <li>

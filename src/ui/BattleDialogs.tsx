@@ -1,9 +1,9 @@
 import { type BattleSide, countUnits, type GameEvent, type GameView } from "../engine/index.ts";
 import { Dialog } from "./Dialog.tsx";
-import { Die, Icon } from "./icons.tsx";
+import { Die, type DieMark, Icon } from "./icons.tsx";
 import { playerName, plural, resourceText, unitsText } from "./text.ts";
 
-function Side({ view, side, stance }: { view: GameView; side: BattleSide; stance: string }) {
+function Side({ view, side, mark }: { view: GameView; side: BattleSide; mark: DieMark }) {
   const faction = side.player === null ? null : view.players[side.player].faction;
   return (
     <section className={`side ${faction ? `of-${faction}` : ""}`}>
@@ -11,8 +11,8 @@ function Side({ view, side, stance }: { view: GameView; side: BattleSide; stance
         <Icon name={faction ?? "guardian"} size={22} />{" "}
         {side.player === null ? "Guardián" : playerName(view, side.player)}
       </h3>
-      <p>{stance}</p>
-      <Die value={side.die} />
+      <p>{mark === "trident" ? "Ataca" : "Defiende"}</p>
+      <Die value={side.die} mark={mark} />
       <output>{side.total}</output>
       <p>
         {side.base} de fuerza y {side.die} del dado
@@ -42,8 +42,8 @@ export function BattleReport({
       className="battle report"
     >
       <div className="sides">
-        <Side view={view} side={attack} stance="Ataca" />
-        <Side view={view} side={defense} stance="Defiende" />
+        <Side view={view} side={attack} mark="trident" />
+        <Side view={view} side={defense} mark="shield" />
       </div>
       <p>
         {attack.total === defense.total && "Empate: gana quien defiende. "}
