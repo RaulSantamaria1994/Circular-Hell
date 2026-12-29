@@ -128,6 +128,8 @@ export function BattleChoice({
   whole,
   clock,
   lost = false,
+  seen,
+  onSeen,
   onChoose,
 }: {
   view: GameView;
@@ -138,10 +140,12 @@ export function BattleChoice({
   clock?: ReactNode;
   /** Sin conexión, la elección no llegaría al servidor. */
   lost?: boolean;
+  /** Rondas cuyo resultado ya ha mirado. */
+  seen: number;
+  onSeen: (rounds: number) => void;
   onChoose: (tactics: TacticId[]) => void;
 }) {
   const { battle, viewer, active } = view;
-  const [seen, setSeen] = useState(0);
   const [picks, setPicks] = useState<TacticId[]>([]);
   const mine = sideOf(view, viewer);
   if (!battle || !mine) return null;
@@ -168,7 +172,7 @@ export function BattleChoice({
         <Round view={view} round={last} who={who} />
         {time}
         {/* biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo. */}
-        <button type="button" className="primary" onClick={() => setSeen(rounds.length)} autoFocus>
+        <button type="button" className="primary" onClick={() => onSeen(rounds.length)} autoFocus>
           Siguiente ronda
         </button>
       </Dialog>
@@ -281,17 +285,17 @@ function Outcome({ view, side }: { view: GameView; side: BattleSide }) {
 export function BattleReport({
   view,
   battle,
-  fromStart,
+  seen,
   onClose,
 }: {
   view: GameView;
   battle: Extract<GameEvent, { type: "battle" }>;
-  /** Quien mira no ha visto las rondas anteriores: se empieza por la primera. */
-  fromStart: boolean;
+  /** Rondas que ya ha visto quien mira: se empieza por la siguiente. */
+  seen: number;
   onClose: () => void;
 }) {
   const { attack, defense, attackerWins, rounds, spoils, cards } = battle;
-  const [shown, setShown] = useState(fromStart ? 0 : rounds.length - 1);
+  const [shown, setShown] = useState(Math.min(seen, rounds.length - 1));
   const winner = attackerWins ? attack : defense;
   const name = capital(playerName(view, winner.player));
   const ended = shown >= rounds.length - 1;

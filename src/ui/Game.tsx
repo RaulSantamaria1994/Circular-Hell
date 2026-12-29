@@ -31,6 +31,7 @@ import { Hand } from "./Hand.tsx";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
 import {
+  battleId,
   cardLabels,
   type Intent,
   marchLabels,
@@ -87,6 +88,9 @@ export function Game({
   const [tab, setTab] = useState<Tab>("missions");
   const [sound, setSoundState] = useState(soundOn);
   const [chronicle, setChronicle] = useState(false);
+  /** Las rondas que se han mirado de una batalla. La última puede jugarse sola, sin haberla visto. */
+  const [watched, setWatched] = useState({ battle: 0, rounds: 0 });
+  const seenOf = (id: number) => (watched.battle === id ? watched.rounds : 0);
   // La portada y la sala son más largas que la pantalla: la partida se abre por el tablero.
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -339,18 +343,20 @@ export function Game({
           key={battle.id}
           view={view}
           battle={battle}
-          fromStart={bothPeople(game, battle)}
+          seen={seenOf(battle.id)}
           onClose={game.closeBattle}
         />
       )}
       {view.battle && game.fighting && (
         <BattleChoice
-          key={`${view.round}-${view.battle.from}-${view.battle.to}`}
+          key={battleId(view)}
           view={view}
           deciding={myTurn}
           whole={game.whole}
           clock={clock}
           lost={online?.lost}
+          seen={seenOf(battleId(view))}
+          onSeen={(rounds) => setWatched({ battle: battleId(view), rounds })}
           onChoose={(tactics) => send({ type: "tactic", tactics })}
         />
       )}
@@ -415,12 +421,6 @@ const isHeld = (view: MatchControls["view"], card: CardId | null, ring: SpinRing
 /** El primer anillo que se puede elegir. */
 const looseRing = (view: MatchControls["view"], card: CardId | null): SpinRing =>
   SPIN_RINGS.find((ring) => !isHeld(view, card, ring)) ?? 2;
-
-/** En un dispositivo compartido, las rondas se juegan de golpe y nadie las ha visto. */
-const bothPeople = (
-  { humans, online }: MatchControls,
-  { attack, defense }: NonNullable<MatchControls["battle"]>,
-) => !online && [attack, defense].every(({ player }) => player !== null && humans[player]);
 
 function Rivals({ game }: { game: MatchControls }) {
   const { view, humans, skill, turnOf, online } = game;

@@ -19,6 +19,7 @@ import {
   viewFor,
   wallsOf,
 } from "../src/engine/index.ts";
+import { battleId } from "../src/ui/plan.ts";
 import { isShared } from "../src/ui/useMatch.ts";
 import {
   act,
@@ -100,6 +101,17 @@ describe("una batalla entre demonios", () => {
     // Ni entrar en batalla ni lo que pasa en ella se puede deshacer.
     expect(remember([], state, next)).toEqual([]);
     expect(remember([state], next, act(next, tactic(a)))).toEqual([]);
+  });
+
+  it("una batalla en curso ya se conoce por el número que tendrá en la crónica", () => {
+    const { state, march } = siege({ colossus: 3 }, { colossus: 3 });
+    let next = act(state, march);
+    const ids = new Set<number>();
+    while (next.battle) {
+      ids.add(battleId(viewFor(next, 0)));
+      next = act(next, tactic(handOf(next, decider(next) === 0 ? "attack" : "defense")[0]));
+    }
+    expect([...ids]).toEqual([lastEvent(next, "battle").id]);
   });
 
   it("con una sola táctica por jugar, se juega sin preguntar", () => {

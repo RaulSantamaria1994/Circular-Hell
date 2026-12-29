@@ -41,6 +41,9 @@ export function oddsOf(view: GameView, to: number, units: Units): number | null 
   return forecast(clashAt(view, view.active, units, target), PRECISE).win;
 }
 
+/** Qué batalla se está jugando: el número que tendrá en la crónica cuando acabe. */
+export const battleId = ({ events }: Pick<GameView, "events">) => (events.at(-1)?.id ?? 0) + 1;
+
 export const percent = (value: number) => `${Math.round(value * 100)} %`;
 
 /** El rótulo de un destino: la probabilidad de ganar, o nada si no hay batalla a la vista. */
