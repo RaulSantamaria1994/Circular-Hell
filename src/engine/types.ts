@@ -194,6 +194,8 @@ export type GameEvent = { id: number } & (
       retreat: number | null;
       /** Almas que gana quien vence. */
       spoils: number;
+      /** Cartas que roba quien vence, por sus Coliseos. */
+      cards: number;
     }
   | { type: "recruit"; player: PlayerId; sector: number; units: Units }
   | { type: "build"; player: PlayerId; sector: number; building: BuildingId; level: number }

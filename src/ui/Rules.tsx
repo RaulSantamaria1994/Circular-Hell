@@ -88,7 +88,8 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </li>
         <li>
           Quien defiende suma el Bastión del sector y los de sus sectores vecinos. Si un giro los
-          separa, pierde esa protección. En un sector vacío y sin Bastión se entra sin batalla.
+          separa, pierde esa protección. Otro edificio del sector suma +{RULES.buildingDefense} por
+          nivel si hay tropas. En un sector vacío y sin Bastión se entra sin batalla.
         </li>
         <li>Quien gana por {RULES.pyrrhicMargin} o menos pierde una tropa, nunca la última.</li>
       </ul>
@@ -166,8 +167,10 @@ export function Rules({ onClose }: { onClose: () => void }) {
       </ul>
       <h3>Edificios</h3>
       <p>
-        Mejorar un edificio cuesta lo mismo que construirlo. Los especiales solo se levantan en su
-        terreno. En el tablero, el nivel II se ve en amarillo.
+        Un edificio hace efecto en cuanto lo construyes. Además, salvo el Bastión, suma +
+        {RULES.buildingDefense} por nivel al ejército que defiende su sector. Mejorarlo cuesta lo
+        mismo que construirlo. Los especiales solo se levantan en su terreno. En el tablero, el
+        nivel II se ve en amarillo.
       </p>
       <ul className="plain">
         {(Object.keys(BUILDING_TEXT) as (keyof typeof BUILDING_TEXT)[]).map((id) => (

@@ -38,8 +38,12 @@ export const RULES = {
   altarMissions: 1,
   /** Acciones de más por turno con un Pandemónium. */
   pandemoniumActions: 1,
-  /** Almas por nivel de Coliseo en cada victoria al atacar a otro demonio. */
-  arenaSouls: 3,
+  /** Lo que cada nivel de Mina suma a la producción del sector. */
+  mineYield: 2,
+  /** Cartas por nivel de Coliseo en cada victoria contra otro demonio, al atacar o al defender. */
+  arenaCards: 1,
+  /** Lo que suma cada nivel de un edificio que no sea Bastión al ejército que defiende su sector. */
+  buildingDefense: 2,
   /** Fuerza mínima del guardián que cuenta para una misión. */
   strongGuardian: 3,
   offeringCards: 2,
@@ -84,14 +88,14 @@ export const BUILDINGS: Record<
   BuildingId,
   { cost: number; terrains: Terrain[] | null; special: boolean; tech: Requirement | null }
 > = {
-  mine: { cost: 3, terrains: ["souls", "brimstone"], special: false, tech: null },
+  mine: { cost: 2, terrains: ["souls", "brimstone"], special: false, tech: null },
   bastion: { cost: 2, terrains: null, special: false, tech: null },
   portal: { cost: 2, terrains: null, special: false, tech: null },
-  altar: { cost: 3, terrains: ["ruins"], special: true, tech: { branch: "abyss", level: 1 } },
-  arena: { cost: 3, terrains: ["bones"], special: true, tech: { branch: "war", level: 1 } },
-  forge: { cost: 3, terrains: ["crater"], special: true, tech: { branch: "industry", level: 1 } },
+  altar: { cost: 2, terrains: ["ruins"], special: true, tech: { branch: "abyss", level: 1 } },
+  arena: { cost: 2, terrains: ["bones"], special: true, tech: { branch: "war", level: 1 } },
+  forge: { cost: 2, terrains: ["crater"], special: true, tech: { branch: "industry", level: 1 } },
   pandemonium: {
-    cost: 4,
+    cost: 3,
     terrains: ["throne"],
     special: true,
     tech: { branch: "industry", level: 2 },

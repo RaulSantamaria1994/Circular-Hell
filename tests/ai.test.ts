@@ -12,6 +12,7 @@ import {
   type GameState,
   legalActions,
   MISSION_IDS,
+  MISSIONS,
   type MissionId,
   RULES,
   UNIT_TYPES,
@@ -120,6 +121,27 @@ describe("la IA con Grieta", () => {
     const state = riftGame(["host"], 3);
     place(sectorAt(state, 2, 4), 0, { imp: 2 });
     expect(choose(state)).toMatchObject({ type: "card", card: "rift" });
+  });
+});
+
+describe("la IA al construir", () => {
+  /** Baal, con una acción, un filón y la misión Tributo de fuego. */
+  function mineGame(brimstone: number) {
+    const state = openGame();
+    for (const player of state.players) Object.assign(player, { missions: [], hand: [] });
+    state.missions = ["wells", "chaos", "rampart"];
+    state.players[0].missions = ["fireTribute"];
+    Object.assign(state.players[0], { souls: 0, brimstone });
+    Object.assign(state, { actionsLeft: 1, round: 5 });
+    for (const sector of state.sectors) if (sector.home === 0) place(sector, 0, {});
+    const vein = place(sectorAt(state, 2, 0), 0, {});
+    Object.assign(vein, { terrain: "brimstone", yield: 1 });
+    return { vein, action: chooseAction(viewFor(state, 0)) };
+  }
+
+  it("cuenta lo que da la Mina al momento: no le quita un Tributo que ya podía pagar", () => {
+    const { vein, action } = mineGame(MISSIONS.fireTribute.target);
+    expect(action).toEqual({ type: "build", sector: vein.id, building: "mine" });
   });
 });
 

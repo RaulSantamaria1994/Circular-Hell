@@ -150,7 +150,7 @@ Hay batalla cuando entras en un sector con guardián, con tropas rivales o con u
 
 1. Quien ataca elige una carta de combate, o ninguna, sin enseñarla.
 2. Quien defiende elige la suya, o ninguna. Los guardianes no juegan cartas.
-3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Un guardián suma su fuerza.
+3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Si el sector tiene otro edificio y tropas, suma +2 por nivel de ese edificio. Un guardián suma su fuerza.
 
 Gana la suma mayor. El empate es de quien defiende.
 
@@ -226,13 +226,15 @@ Solo se mejoran Diablillos, Cerberos y Colosos. Mejorar un tipo gasta una acció
 
 ## Edificios
 
-Un edificio empieza en nivel I. Mejorarlo a nivel II gasta una acción y cuesta lo mismo que construirlo.
+Un edificio empieza en nivel I y hace efecto en cuanto lo construyes: la Mina da al momento lo que suma, el Altar su misión y el Pandemónium su acción. Mejorarlo a nivel II gasta una acción, cuesta lo mismo que construirlo y también se nota al momento.
+
+Todo edificio ayuda a conservar su sector: suma +2 por nivel al ejército que lo defiende. El Bastión tiene sus propios valores, y es el único que defiende sin tropas.
 
 ### Edificios comunes
 
 | Edificio | Terreno | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- |
-| Mina | Pozo de almas o filón de azufre | 3 azufre | El sector da el doble. | El sector da el triple. |
+| Mina | Pozo de almas o filón de azufre | 2 azufre | El sector da 2 más en cada cosecha. | El sector da 4 más en cada cosecha. |
 | Bastión | Cualquiera | 2 azufre | Suma +4 al defender y defiende aunque no haya tropas. Tus ejércitos en sectores vecinos defienden con +2. | Suma +6 al defender, y tus ejércitos en sectores vecinos, +3. |
 | Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos, salvo los Diablillos. |
 
@@ -246,10 +248,10 @@ Cada uno pide una tecnología y se levanta solo en su terreno. Quien conquista e
 
 | Edificio | Terreno | Tecnología | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- | --- |
-| Altar | Ruinas | Abismo I | 3 azufre | Tienes 1 misión secreta más, que robas en tu cosecha. | Tienes 2 misiones secretas más. |
-| Coliseo | Osario | Guerra I | 3 azufre | Ganas 3 almas cada vez que vences al atacar a otro demonio. | Ganas 6 almas. |
-| Forja | Cráter | Industria I | 3 azufre | Todos tus ejércitos suman +1. | Todos tus ejércitos suman +2. |
-| Pandemónium | Trono | Industria II | 4 azufre | Empiezas tu turno con 1 acción más. | Además, puedes cumplir 2 misiones por turno. |
+| Altar | Ruinas | Abismo I | 2 azufre | Tienes 1 misión secreta más. | Tienes 2 misiones secretas más. |
+| Coliseo | Osario | Guerra I | 2 azufre | Robas 1 carta cada vez que vences a otro demonio, al atacar o al defender. | Robas 2 cartas. |
+| Forja | Cráter | Industria I | 2 azufre | Todos tus ejércitos suman +1. | Todos tus ejércitos suman +2. |
+| Pandemónium | Trono | Industria II | 3 azufre | Empiezas tu turno con 1 acción más. | Además, puedes cumplir 2 misiones por turno. |
 
 Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 

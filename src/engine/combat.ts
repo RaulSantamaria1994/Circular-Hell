@@ -52,6 +52,8 @@ export function baseStrength(
     total += FACTIONS.baal.attack + units.champion * CHAMPIONS.baalAttack;
   if (side === "defense") {
     if (sector.building === "bastion") total += RULES.bastionDefense[sector.level];
+    else if (sector.building && countUnits(units) > 0)
+      total += RULES.buildingDefense * sector.level;
     total += reachOf(state, sector);
   }
   return total;
@@ -73,6 +75,10 @@ export function cardStrength(
   if (card === "swarm") return units.imp * EFFECTS.swarmPerImp;
   return 0;
 }
+
+/** Lo que produce un sector en cada cosecha, contando su Mina. */
+export const yieldOf = (sector: Sector) =>
+  sector.yield + (sector.building === "mine" ? sector.level * RULES.mineYield : 0);
 
 /** Cuántas tropas de un ejército atacante mata Represalia: la mitad, nunca la última. */
 export const revengeKills = (size: number) => Math.min(size - 1, Math.ceil(size / 2));

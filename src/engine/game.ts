@@ -16,6 +16,7 @@ import {
   levelsOf,
   revengeKills,
   type Side,
+  yieldOf,
 } from "./combat.ts";
 import {
   BUILDINGS,
@@ -258,7 +259,7 @@ function perform(state: GameState, action: Action): void {
   }
 }
 
-/** Levanta un edificio o le sube un nivel: cuesta lo mismo. */
+/** Levanta un edificio o le sube un nivel: cuesta lo mismo y hace efecto al momento. */
 function raise(state: GameState, player: Player, sector: Sector, building: BuildingId): void {
   player.brimstone -= BUILDINGS[building].cost;
   sector.building = building;
@@ -270,6 +271,16 @@ function raise(state: GameState, player: Player, sector: Sector, building: Build
     building,
     level: sector.level,
   });
+  if (building === "mine")
+    player[sector.terrain === "souls" ? "souls" : "brimstone"] += RULES.mineYield;
+  if (building === "pandemonium" && sector.level === 1)
+    state.actionsLeft += RULES.pandemoniumActions;
+  // Solo la misión de este nivel: las cumplidas se reponen en la cosecha.
+  if (building === "altar") {
+    const { missions } = player;
+    const count = Math.min(secretLimit(state, player.id), missions.length + RULES.altarMissions);
+    drawMissions(state, missions, count);
+  }
 }
 
 function emit(state: GameState, event: NewEvent): void {
@@ -370,7 +381,7 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players">, id: Pla
     }
     if (sector.terrain === "throne") gain.dominion += RULES.throneDominion;
     if (sector.terrain === "ruins") gain.cards += sector.yield;
-    const mined = sector.yield * (sector.building === "mine" ? 1 + sector.level : 1);
+    const mined = yieldOf(sector);
     if (sector.terrain === "souls" || sector.terrain === "bones") gain.souls += mined;
     if (sector.terrain === "brimstone" || sector.terrain === "crater") gain.brimstone += mined;
     if (player.faction === "mammon") gain.souls += sector.units.champion * CHAMPIONS.mammonSouls;
@@ -737,10 +748,23 @@ function resolveBattle(state: GameState, defenseCard: BattleCardId | null): void
 
   let spoils = winnerCard === "spoils" ? EFFECTS.spoilsSouls : 0;
   if (attackerWins && state.players[attacker].faction === "baal") spoils += FACTIONS.baal.plunder;
-  if (attackerWins && defender !== null)
-    spoils += levelsOf(state, attacker, "arena") * RULES.arenaSouls;
-  if (winner.player !== null) state.players[winner.player].souls += spoils;
-  emit(state, { type: "battle", sector: to.id, attack, defense, attackerWins, retreat, spoils });
+  let cards = 0;
+  if (winner.player !== null) {
+    const victor = state.players[winner.player];
+    victor.souls += spoils;
+    if (defender !== null)
+      cards = draw(state, victor, levelsOf(state, victor.id, "arena") * RULES.arenaCards);
+  }
+  emit(state, {
+    type: "battle",
+    sector: to.id,
+    attack,
+    defense,
+    attackerWins,
+    retreat,
+    spoils,
+    cards,
+  });
 
   for (const { player, losses } of [attack, defense])
     if (player !== null) mourn(state, player, losses);

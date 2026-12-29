@@ -27,7 +27,8 @@ import {
   type UnitType,
 } from "../engine/index.ts";
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+export const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
 
 export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passive: string }> = {
   baal: {
@@ -200,7 +201,10 @@ export const BUILDING_TEXT: Record<
   mine: {
     name: "Mina",
     place: "Pozo de almas o filón de azufre",
-    effects: ["El sector da el doble.", "El sector da el triple."],
+    effects: [
+      `El sector da ${RULES.mineYield} más en cada cosecha.`,
+      `El sector da ${RULES.mineYield * 2} más en cada cosecha.`,
+    ],
   },
   bastion: {
     name: "Bastión",
@@ -222,7 +226,7 @@ export const BUILDING_TEXT: Record<
     name: "Altar",
     place: "Ruinas",
     effects: [
-      `Tienes ${plural(RULES.altarMissions, "misión secreta", "misiones secretas")} más, que robas en tu cosecha.`,
+      `Tienes ${plural(RULES.altarMissions, "misión secreta", "misiones secretas")} más.`,
       `Tienes ${RULES.altarMissions * 2} misiones secretas más.`,
     ],
   },
@@ -230,8 +234,8 @@ export const BUILDING_TEXT: Record<
     name: "Coliseo",
     place: "Osario",
     effects: [
-      `Ganas ${RULES.arenaSouls} almas cada vez que vences al atacar a otro demonio.`,
-      `Ganas ${RULES.arenaSouls * 2} almas.`,
+      `Robas ${plural(RULES.arenaCards, "carta", "cartas")} cada vez que vences a otro demonio, al atacar o al defender.`,
+      `Robas ${RULES.arenaCards * 2} cartas.`,
     ],
   },
   forge: {

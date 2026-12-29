@@ -93,6 +93,8 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `caben ${RULES.stackLimit} tropas`,
     `caben ${RULES.handLimit} cartas`,
     `${RULES.startingHand} cartas, ${RULES.startingSouls} almas y ${RULES.startingBrimstone} azufre`,
+    `suma +${RULES.buildingDefense} por nivel al ejército que lo defiende`,
+    `suma +${RULES.buildingDefense} por nivel de ese edificio`,
     `gana por ${RULES.pyrrhicMargin} o menos`,
     `El mazo tiene ${deck} cartas de ${CARD_IDS.length} clases`,
   ])

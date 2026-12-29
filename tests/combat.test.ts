@@ -119,16 +119,35 @@ describe("batalla", () => {
     expect(baseStrength(state, "defense", 1, army({}), target)).toBe(RULES.bastionDefense[1]);
   });
 
-  it("el Coliseo da almas en cada ataque ganado a otro demonio, y ninguna batalla da Dominio", () => {
-    const { state, home, march } = siege({ colossus: 3 }, { imp: 1 });
+  it("el Coliseo da cartas al vencer a otro demonio, y ninguna batalla da Dominio", () => {
+    const { state, march } = siege({ colossus: 3 }, { imp: 1 });
     Object.assign(sectorAt(state, 2, 4), { owner: 0, building: "arena", level: 2 });
-    const spoils = 2 * RULES.arenaSouls + FACTIONS.baal.plunder;
-    let next = withDice(state, march, (b) => b.attackerWins);
-    expect(lastEvent(next, "battle").spoils).toBe(spoils);
-    place(next.sectors[home.id], 0, { colossus: 3 });
-    const side = place(sectorAt(next, 3, 1), 1, { imp: 1 });
-    next = withDice(next, { ...march, to: side.id }, (b) => b.attackerWins);
-    expect(next.players[0]).toMatchObject({ souls: 20 + 2 * spoils, dominion: 0 });
+    state.players[0].hand = [];
+    const next = withDice(state, march, (b) => b.attackerWins);
+    const cards = 2 * RULES.arenaCards;
+    expect(lastEvent(next, "battle")).toMatchObject({ cards, spoils: FACTIONS.baal.plunder });
+    expect(next.players[0].hand).toHaveLength(cards);
+    expect(next.players[0].dominion).toBe(0);
+  });
+
+  it("el Coliseo también cuenta al rechazar a otro demonio, y no pasa del límite de la mano", () => {
+    const { state, march } = siege({ imp: 1 }, { colossus: 3 });
+    Object.assign(sectorAt(state, 2, 4), { owner: 1, building: "arena", level: 2 });
+    state.players[1].hand = Array(RULES.handLimit - 1).fill("tithe");
+    const pass = { type: "battleCard", card: null } as const;
+    const next = withDice(act(state, march), pass, (b) => !b.attackerWins);
+    expect(lastEvent(next, "battle").cards).toBe(1);
+    expect(next.players[1].hand).toHaveLength(RULES.handLimit);
+  });
+
+  it("un edificio suma a quien defiende su sector, pero no a un sector vacío", () => {
+    const { state, target, march } = siege({ imp: 1 }, { imp: 1 });
+    Object.assign(target, { building: "mine", level: 2 });
+    const defense = 1 + 2 * RULES.buildingDefense;
+    expect(baseStrength(state, "defense", 1, target.units, target)).toBe(defense);
+    expect(baseStrength(state, "attack", 1, target.units, target)).toBe(1);
+    target.units = army({});
+    expect(act(state, march).sectors[target.id]).toMatchObject({ owner: 0, building: "mine" });
   });
 
   it("un Verdugo vencedor mata una tropa más y Moloch suma +2 solo al atacar", () => {

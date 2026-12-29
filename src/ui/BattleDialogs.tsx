@@ -14,7 +14,15 @@ import {
 import { Dialog } from "./Dialog.tsx";
 import { Die, Icon } from "./icons.tsx";
 import { percent } from "./plan.ts";
-import { CARD_TEXT, playerName, resourceText, sectorName, toPlayer, unitsText } from "./text.ts";
+import {
+  CARD_TEXT,
+  playerName,
+  plural,
+  resourceText,
+  sectorName,
+  toPlayer,
+  unitsText,
+} from "./text.ts";
 
 /** Elección de carta de un bando antes de tirar los dados. */
 export function BattleChoice({
@@ -135,7 +143,7 @@ export function BattleReport({
   battle: Extract<GameEvent, { type: "battle" }>;
   onClose: () => void;
 }) {
-  const { attack, defense, attackerWins, retreat, spoils } = battle;
+  const { attack, defense, attackerWins, retreat, spoils, cards } = battle;
   const winner = attackerWins ? attack : defense;
   return (
     <Dialog
@@ -151,6 +159,8 @@ export function BattleReport({
         {attack.total === defense.total && "Empate: gana quien defiende. "}
         {spoils > 0 &&
           `${playerName(view, winner.player)} se lleva ${resourceText("souls", spoils)}. `}
+        {cards > 0 &&
+          `${playerName(view, winner.player)} roba ${plural(cards, "carta", "cartas")} por su Coliseo. `}
         {retreat !== null && `${playerName(view, defense.player)} se retira a un sector vecino.`}
       </p>
       {/* biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo. */}
