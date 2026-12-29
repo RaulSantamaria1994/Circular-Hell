@@ -1,17 +1,29 @@
 // El servidor en Cloudflare: reparte las salas y pone la red, el reloj y el disco a `room.ts`.
 import { DurableObject } from "cloudflare:workers";
 import { type Seed, STATE_VERSION } from "../engine/index.ts";
-import { CLOSE_FULL, CLOSE_GONE, parseMessage, type ServerMessage } from "./protocol.ts";
-import { createRoom, disconnect, dueAt, handle, type Room, roomView, tick } from "./room.ts";
+import { networkOf } from "./network.ts";
+import {
+  CLOSE_FLOOD,
+  CLOSE_FULL,
+  CLOSE_GONE,
+  parseMessage,
+  type ServerMessage,
+} from "./protocol.ts";
+import { admit, createRoom, disconnect, dueAt, handle, type Room, roomView, tick } from "./room.ts";
 
 interface Env {
   ROOMS: DurableObjectNamespace<RoomObject>;
+  /** Por minuto y conexión a Internet. Los números están en `wrangler.jsonc`. */
+  CREATE_LIMIT: RateLimit;
+  ENTER_LIMIT: RateLimit;
 }
 
 /** Sin letras ni cifras que se confundan. Con 12 hay más de 10^17 códigos. */
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const CODE_LENGTH = 12;
 const MAX_SOCKETS = 16;
+/** Cada cuántos mensajes se guarda la cuenta aunque no cambien nada, para no olvidarla al dormirse. */
+const KEEP_COUNT = 20;
 /** Cada cuánto se mira una sala sin nada pendiente, por si se quedó vacía sin avisar. */
 const CHECKUP = 24 * 3600 * 1000;
 
@@ -29,8 +41,10 @@ function newCode(): string {
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    const from = { key: networkOf(request.headers.get("CF-Connecting-IP") ?? "") };
     if (pathname === "/api/rooms") {
       if (request.method !== "POST") return new Response(null, { status: 405 });
+      if (!(await env.CREATE_LIMIT.limit(from)).success) return new Response(null, { status: 429 });
       const code = newCode();
       await env.ROOMS.getByName(code).create();
       return Response.json({ code }, { status: 201 });
@@ -38,6 +52,7 @@ export default {
     const code = pathname.match(/^\/api\/rooms\/([a-z2-9]{12})$/)?.[1];
     if (!code) return new Response(null, { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response(null, { status: 426 });
+    if (!(await env.ENTER_LIMIT.limit(from)).success) return new Response(null, { status: 429 });
     return env.ROOMS.getByName(code).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
@@ -82,20 +97,31 @@ export class RoomObject extends DurableObject<Env> {
 
   override async webSocketMessage(socket: WebSocket, text: string | ArrayBuffer): Promise<void> {
     if (!this.room) return socket.close(CLOSE_GONE);
+    if (!admit(this.room, Date.now())) return socket.close(CLOSE_FLOOD);
+    const changed = this.hear(this.room, socket, text);
+    if (changed || this.room.traffic.count % KEEP_COUNT === 0) await this.save();
+    if (changed) this.showAll();
+  }
+
+  /** Atiende un mensaje y dice si ha cambiado la sala. Si no, solo contesta a quien lo envía. */
+  private hear(room: Room, socket: WebSocket, text: string | ArrayBuffer): boolean {
+    const refuse = (reason: string) => {
+      send(socket, { type: "error", reason });
+      return false;
+    };
     const message = parseMessage(text);
-    if (!message) return send(socket, { type: "error", reason: "Mensaje no válido." });
+    if (!message) return refuse("Mensaje no válido.");
     // Una conexión es de un solo dispositivo.
     if (message.type === "hello" && !keyOf(socket)) socket.serializeAttachment(message.key);
     const key = keyOf(socket);
-    if (!key) return send(socket, { type: "error", reason: "Falta la presentación." });
+    if (!key) return refuse("Falta la presentación.");
 
-    const before = JSON.stringify(this.room);
-    const reason = handle(this.room, key, message, Date.now(), newSeed());
-    if (reason) send(socket, { type: "error", reason });
-    // Repetir un mensaje no gasta disco ni molesta a los demás.
-    if (JSON.stringify(this.room) === before) return this.show(socket);
-    await this.save();
-    this.showAll();
+    const before = JSON.stringify(room);
+    const reason = handle(room, key, message, Date.now(), newSeed());
+    if (reason) refuse(reason);
+    if (JSON.stringify(room) !== before) return true;
+    this.show(socket);
+    return false;
   }
 
   override async webSocketClose(socket: WebSocket): Promise<void> {

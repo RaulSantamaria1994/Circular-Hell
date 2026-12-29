@@ -4,7 +4,17 @@
   "main": "src/online/worker.ts",
   "compatibility_date": "2026-12-17",
   "send_metrics": false,
+  // Solo se publica la versión de `main`, en circular-hell.<subdominio>.workers.dev.
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": { "directory": "./dist/", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomObject" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }],
+  // Por minuto y conexión a Internet. Son aproximados: Cloudflare cuenta en cada ciudad por separado.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "ENTER_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } }
+  ],
+  // Sin registros: la dirección de cada conexión lleva el código de la sala.
+  "observability": { "enabled": false }
 }

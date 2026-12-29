@@ -140,14 +140,15 @@ export function Menu({
 
 function RoomButtons({ onRoom }: { onRoom: (code: string) => void }) {
   const [last] = useState(lastRoom);
-  const [state, setState] = useState<"idle" | "creating" | "failed">("idle");
+  const [creating, setCreating] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const create = async () => {
-    setState("creating");
-    try {
-      onRoom(await createRoom());
-    } catch {
-      setState("failed");
-    }
+    setCreating(true);
+    setProblem(null);
+    const made = await createRoom();
+    setCreating(false);
+    if ("code" in made) onRoom(made.code);
+    else setProblem(made.problem);
   };
   return (
     <>
@@ -156,12 +157,12 @@ function RoomButtons({ onRoom }: { onRoom: (code: string) => void }) {
           Volver a la partida a distancia
         </button>
       )}
-      <button type="button" disabled={state === "creating"} onClick={create}>
-        {state === "creating" ? "Creando la sala" : "Jugar a distancia"}
+      <button type="button" disabled={creating} onClick={create}>
+        {creating ? "Creando la sala" : "Jugar a distancia"}
       </button>
-      {state === "failed" && (
+      {problem && (
         <p className="problem" role="alert">
-          No se ha podido crear la sala. Comprueba la conexión y vuelve a intentarlo.
+          {problem}
         </p>
       )}
     </>

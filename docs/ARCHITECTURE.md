@@ -74,7 +74,7 @@ Cada sala es un Durable Object, un servidor pequeño con su propio disco. Guarda
 
 ### Entrar
 
-1. `POST /api/rooms` crea la sala y devuelve su código, de 12 caracteres al azar. Quien tiene el código puede entrar. En el enlace va detrás de `#`, así que no llega a los registros de ningún servidor.
+1. `POST /api/rooms` crea la sala y devuelve su código, de 12 caracteres al azar. Quien tiene el código puede entrar. En el enlace va detrás de `#`, que el navegador no envía al abrirlo. La conexión con la sala sí lo lleva en su dirección, y por eso los registros del servidor están apagados.
 2. El dispositivo abre un WebSocket en `/api/rooms/CÓDIGO` y se presenta con `hello` y una clave aleatoria que inventa él. No hay cuentas: la clave es lo que permite recuperar el demonio al volver, y el servidor no la envía nunca.
 3. Cada persona se sienta con `sit`. Cualquiera sentado empieza la partida con `start`. Un demonio que lleva la IA se puede ocupar también a mitad de partida, pero quien ya ha llevado uno en esa partida solo puede volver al suyo.
 
@@ -95,14 +95,28 @@ El servidor saca una semilla nueva de 128 bits para repartir y otra para cada ac
 
 ### Límites
 
-Un mensaje admite 2 KB y una sala, 16 conexiones. Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 2 ms de media. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma. Un mensaje que no cambia nada no gasta ninguna.
+| Qué | Cuánto | Dónde está |
+| --- | --- | --- |
+| Crear salas | 10 por minuto | `wrangler.jsonc` |
+| Entrar en una sala | 40 veces por minuto | `wrangler.jsonc` |
+| Mensajes a una sala | 600 cada 10 minutos | `TRAFFIC`, en `room.ts` |
+| Conexiones a una sala | 16 | `worker.ts` |
+| Tamaño de un mensaje | 2 KB | `protocol.ts` |
 
-Sin cuentas, nada impide que alguien entre con dos navegadores y lleve dos demonios. El juego online está pensado para gente que se conoce.
+Los dos primeros cuentan por conexión a Internet, así que los comparte toda la casa: con IPv6, donde cada dispositivo tiene su dirección, cuentan los cuatro primeros grupos (`network.ts`). Son aproximados: Cloudflare cuenta en cada ciudad por separado. Al pasarse, la portada pide esperar un minuto, y una conexión rechazada se vuelve a intentar sola.
+
+El tercero cuenta los mensajes de todos y se guarda con la sala, para no olvidarse cuando se duerme: en cada cambio y cada 20 mensajes. Una pausa puede perdonar los últimos 19.
+
+Al pasarse, el servidor corta a quien envía. Quien tenga el enlace puede dejar así fuera a los demás, y mientras tanto la IA juega por ellos. El juego online está pensado para gente que se conoce.
+
+Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 2 ms de media. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma. Un mensaje que no cambia nada solo gasta cuando toca guardar la cuenta.
+
+Sin cuentas, nada impide que alguien entre con dos navegadores y lleve dos demonios.
 
 Si cambia `STATE_VERSION`, las partidas en curso se borran.
 
 ### Comprobarlo
 
-`npm run online` arranca el servidor en el ordenador, sin cuenta. `npm run online:check` juega contra él una partida entera por la red.
+`npm run online` arranca el servidor en el ordenador, sin cuenta. `npm run online:check` juega contra él una partida entera por la red. [PUBLICAR.md](PUBLICAR.md) explica cómo ponerlo en Internet.
 
 El juego en un solo fichero se abre sin servidor, así que no ofrece jugar a distancia.

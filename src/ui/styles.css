@@ -284,6 +284,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   display: none;
 }
 .start .problem {
+  color: var(--sulphur);
   flex-basis: 100%;
 }
 .lobby .demon:disabled {

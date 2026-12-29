@@ -9,8 +9,10 @@ import {
   type Seed,
 } from "../src/engine/index.ts";
 import { shuffle } from "../src/engine/rng.ts";
+import { networkOf } from "../src/online/network.ts";
 import { type ClientMessage, cleanName, parseMessage } from "../src/online/protocol.ts";
 import {
+  admit,
   createRoom,
   disconnect,
   dueAt,
@@ -18,6 +20,7 @@ import {
   type Room,
   roomView,
   TIMES,
+  TRAFFIC,
   tick as tickWith,
 } from "../src/online/room.ts";
 
@@ -61,6 +64,16 @@ function until(room: Room, key: string, now = START): number {
 }
 
 describe("la sala", () => {
+  it("admite un número de mensajes cada diez minutos, y lo recuerda al guardarse", () => {
+    const room = createRoom(START);
+    const flood = Array.from({ length: TRAFFIC.messages }, () => admit(room, START));
+    expect(flood.every(Boolean)).toBe(true);
+    const saved: Room = structuredClone(room);
+    expect(admit(saved, START + TRAFFIC.window - 1)).toBe(false);
+    expect(admit(saved, START + TRAFFIC.window)).toBe(true);
+    expect(admit(saved, START + TRAFFIC.window)).toBe(true);
+  });
+
   it("cada persona se sienta en un demonio libre y puede cambiar antes de empezar", () => {
     const room = createRoom(START);
     expect(tell(room, ANA, { type: "start" })).toBe("Elige antes un demonio.");
@@ -462,4 +475,16 @@ it("todos los asientos llegan a jugar una persona", () => {
   for (let seed = 1; seed < 40; seed++)
     seen.add(playing(seed).seats.findIndex((seat) => seat.key === ANA));
   expect([...seen].sort()).toEqual(seats);
+});
+
+it("cuenta juntos los dispositivos de una misma conexión a Internet", () => {
+  expect(networkOf("203.0.113.9")).toBe("203.0.113.9");
+  expect(networkOf("::ffff:203.0.113.9")).not.toBe(networkOf("::ffff:203.0.113.8"));
+  const home = networkOf("2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+  expect(home).toBe("2001:db8:1:2");
+  expect(networkOf("2001:db8:1:2::7")).toBe(home);
+  expect(networkOf("2001:db8:1:3::7")).not.toBe(home);
+  expect(networkOf("2001:db8::7")).toBe("2001:db8:0:0");
+  expect(networkOf("2001:db8::2:3:4:5:6")).toBe("2001:db8:0:2");
+  expect(networkOf("")).toBe("");
 });

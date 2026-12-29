@@ -56,6 +56,8 @@ export type ServerMessage = { type: "room"; room: RoomView } | { type: "error"; 
 
 /** La sala no existe o se ha borrado. */
 export const CLOSE_GONE = 4404;
+/** Demasiados mensajes en poco tiempo. */
+export const CLOSE_FLOOD = 4408;
 export const CLOSE_FULL = 4429;
 export const MAX_MESSAGE = 2048;
 export const MAX_NAME = 16;
