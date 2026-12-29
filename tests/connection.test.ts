@@ -118,6 +118,14 @@ describe("la conexión", () => {
     expect(FakeSocket.all).toHaveLength(2);
   });
 
+  it("salir mientras espera para reconectar no vuelve a entrar", () => {
+    const connection = connect(CODE, "clave", on);
+    last().cut();
+    connection.close();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
   it("una sala borrada no se reintenta", () => {
     connect(CODE, "clave", on);
     last().cut(CLOSE_GONE);
