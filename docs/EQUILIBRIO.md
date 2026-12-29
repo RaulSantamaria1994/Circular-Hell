@@ -6,7 +6,7 @@ El simulador juega partidas completas entre cuatro IA y cuenta quién gana, cuá
 npm run simulate -- 720 3
 ```
 
-El primer número son las partidas y el segundo, la semilla. Las partidas recorren los 24 órdenes de turno posibles para que ninguna facción juegue siempre en el mismo puesto.
+El primer número son las partidas y el segundo, la semilla. Con un nivel detrás, `easy` o `normal`, tres demonios juegan en ese nivel y uno en el más alto; sin él, los cuatro juegan en el más alto. Las partidas recorren los 24 órdenes de turno posibles para que ninguna facción juegue siempre en el mismo puesto.
 
 ## Límites
 
@@ -86,6 +86,20 @@ Parte de la subida viene de que la IA valora más estos edificios. Para medir si
 Construir mucho ya no se penaliza de forma apreciable, pero tampoco da ventaja: pasar de estos edificios sigue siendo una opción igual de buena para la IA.
 
 Con un Coliseo de 2 almas por nivel, desde la ronda 9 sobraban 6,7 almas por turno. Por eso da cartas.
+
+## Niveles de la IA
+
+Un demonio en «Difícil» contra tres del nivel de la fila. Las dos primeras salen de 384 partidas con la semilla 3:
+
+| Los otros tres | Gana el que juega en «Difícil» | Su Dominio | Dominio de los otros | Minutos estimados |
+| --- | --- | --- | --- | --- |
+| Fácil | 88 % | 26,9 | 9,8 | 103 |
+| Normal | 43 % | 22,5 | 17,1 | 109 |
+| Difícil | 25 %, por ser cuatro iguales | | | 100 |
+
+El margen es de unos 5 puntos. En «Fácil» la IA pasa por alto el 60 % de sus opciones en cada turno, y en «Normal», el 30 %. Con el 80 %, el que juega en «Difícil» ganó las 96 partidas de una prueba.
+
+Estos números comparan IA con IA. Cuánto gana una persona en cada nivel no se ha medido.
 
 ## Cómo se estima el tiempo
 
