@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type BattleRound,
   type BattleSide,
@@ -16,6 +16,7 @@ import {
   UNIT_TYPES,
   type Units,
 } from "../engine/index.ts";
+import { choiceTips, endTip, roundTips } from "./battleGuide.ts";
 import {
   BEATS_TEXT,
   improvised,
@@ -27,7 +28,9 @@ import {
   wallsText,
 } from "./battleText.ts";
 import { Dialog } from "./Dialog.tsx";
+import type { LessonId } from "./guide.ts";
 import { Die, Icon } from "./icons.tsx";
+import { type Cue, play, roundCues } from "./sound.ts";
 import {
   LOST_TEXT,
   playerName,
@@ -121,6 +124,41 @@ const Round = ({ view, round, who }: { view: GameView; round: BattleRound; who: 
   </div>
 );
 
+/** Lo que añade la guía de la primera partida. */
+function Tips({ tips, legend = false }: { tips: string[]; legend?: boolean }) {
+  if (tips.length === 0) return null;
+  return (
+    <aside className="tip" aria-label="Guía">
+      {legend && (
+        <ul>
+          <li>
+            <Icon name="trident" size={20} /> Mata una tropa
+          </li>
+          <li>
+            <Icon name="shield" size={20} /> Para un tridente
+          </li>
+          <li>
+            <Icon name="horn" size={20} /> Cuenta para la superioridad
+          </li>
+        </ul>
+      )}
+      {tips.map((tip) => (
+        <p key={tip}>{tip}</p>
+      ))}
+    </aside>
+  );
+}
+
+/** Hace sonar cada ronda la primera vez que se enseña. */
+function useRoundSound(index: number | null, cues: () => Cue[]): void {
+  const heard = useRef(new Set<number>());
+  useEffect(() => {
+    if (index === null || heard.current.has(index)) return;
+    heard.current.add(index);
+    play(cues());
+  });
+}
+
 /** La batalla en curso de quien mira: el resultado de la última ronda y la elección de táctica. */
 export function BattleChoice({
   view,
@@ -129,6 +167,7 @@ export function BattleChoice({
   clock,
   lost = false,
   seen,
+  learned,
   onSeen,
   onChoose,
 }: {
@@ -142,12 +181,17 @@ export function BattleChoice({
   lost?: boolean;
   /** Rondas cuyo resultado ya ha mirado. */
   seen: number;
+  /** Las lecciones aprendidas, si se sigue la guía. */
+  learned?: LessonId[];
   onSeen: (rounds: number) => void;
   onChoose: (tactics: TacticId[]) => void;
 }) {
   const { battle, viewer, active } = view;
   const [picks, setPicks] = useState<TacticId[]>([]);
   const mine = sideOf(view, viewer);
+  const played = battle?.rounds.length ?? 0;
+  const shown = battle?.rounds.at(-1);
+  useRoundSound(played > seen ? played : null, () => (shown && mine ? roundCues(shown, mine) : []));
   if (!battle || !mine) return null;
 
   const { rounds, guards } = battle;
@@ -170,9 +214,15 @@ export function BattleChoice({
     return (
       <Dialog title={`Ronda ${rounds.length} de ${RULES.battleRounds}`} className="battle">
         <Round view={view} round={last} who={who} />
+        {learned && <Tips tips={roundTips(last, mine)} />}
         {time}
-        {/* biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo. */}
-        <button type="button" className="primary" onClick={() => onSeen(rounds.length)} autoFocus>
+        <button
+          type="button"
+          className="primary sticky"
+          onClick={() => onSeen(rounds.length)}
+          // biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo.
+          autoFocus
+        >
           Siguiente ronda
         </button>
       </Dialog>
@@ -221,6 +271,9 @@ export function BattleChoice({
               : "Elige una táctica en secreto."}{" "}
             <small>{BEATS_TEXT}</small>
           </p>
+          {learned && (
+            <Tips tips={choiceTips(view, learned)} legend={!learned.includes("battle")} />
+          )}
           <div className="choices tactics">
             {hand.map((id) => {
               const { stance, deck } = TACTICS[id];
@@ -286,12 +339,15 @@ export function BattleReport({
   view,
   battle,
   seen,
+  learned,
   onClose,
 }: {
   view: GameView;
   battle: Extract<GameEvent, { type: "battle" }>;
   /** Rondas que ya ha visto quien mira: se empieza por la siguiente. */
   seen: number;
+  /** Las lecciones aprendidas, si se sigue la guía. */
+  learned?: LessonId[];
   onClose: () => void;
 }) {
   const { attack, defense, attackerWins, rounds, spoils, cards } = battle;
@@ -300,6 +356,12 @@ export function BattleReport({
   const name = capital(playerName(view, winner.player));
   const ended = shown >= rounds.length - 1;
   const round = rounds[shown];
+  const mine: Side = defense.player === view.viewer ? "defense" : "attack";
+  useRoundSound(shown, () => {
+    const cues = round ? roundCues(round, mine) : [];
+    if (ended) cues.push(attackerWins === (mine === "attack") ? "battleWon" : "battleLost");
+    return cues;
+  });
   const next = () => (ended ? onClose() : setShown(shown + 1));
   return (
     <Dialog
@@ -333,6 +395,9 @@ export function BattleReport({
             {cards > 0 && `${name} roba ${plural(cards, "carta", "cartas")} por su Coliseo. `}
           </p>
         </>
+      )}
+      {learned && round && (
+        <Tips tips={[...roundTips(round, mine), ...(ended ? [endTip(battle, mine)] : [])]} />
       )}
       <button
         key={shown}

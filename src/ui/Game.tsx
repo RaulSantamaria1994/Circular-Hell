@@ -344,6 +344,7 @@ export function Game({
           view={view}
           battle={battle}
           seen={seenOf(battle.id)}
+          learned={game.guide}
           onClose={game.closeBattle}
         />
       )}
@@ -356,6 +357,7 @@ export function Game({
           clock={clock}
           lost={online?.lost}
           seen={seenOf(battleId(view))}
+          learned={game.guide}
           onSeen={(rounds) => setWatched({ battle: battleId(view), rounds })}
           onChoose={(tactics) => send({ type: "tactic", tactics })}
         />

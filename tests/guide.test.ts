@@ -31,11 +31,11 @@ const desk = (state: GameState, change: Partial<Desk> = {}): Desk => ({
   ...change,
 });
 
-/** Una acción que cumple la lección, si ahora se puede. La primera marcha, como pide, por el borde. */
+/** Una acción que cumple la lección o lleva a ella, si ahora se puede. La primera marcha, como pide, por el borde. */
 const lessonMove = (state: GameState, id: LessonId) =>
   legalActions(viewFor(state, 0)).find(
     (action) =>
-      LESSONS[id].wants?.(state, action) &&
+      (LESSONS[id].wants?.(state, action) || LESSONS[id].leads?.(state, action)) &&
       (id !== "march" || (action.type === "march" && state.sectors[action.to].ring === 3)),
   );
 

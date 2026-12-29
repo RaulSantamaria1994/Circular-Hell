@@ -582,6 +582,28 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   background: none;
 }
 
+/* La guía dentro de una batalla */
+.tip {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 4px;
+  background: var(--bone);
+  color: var(--deep);
+}
+.tip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+.tip .icon {
+  vertical-align: -4px;
+}
+
 /* Misiones y tecnología */
 .ready {
   display: grid;
