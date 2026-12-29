@@ -153,7 +153,7 @@ Entre demonios dura hasta 3 rondas. Contra un guardián, una sola.
 
 ### Tácticas
 
-Al empezar, cada bando roba al azar una táctica por tropa, con un mínimo de 3 y un máximo de 5. Son de las tropas que lleva: una de cada tipo, la cuarta del tipo del que más tiene y la quinta del segundo. Al acabar la batalla se devuelven todas.
+Al empezar, cada bando roba al azar una táctica por tropa, con un mínimo de 3 y un máximo de 5. Son de las tropas que lleva: una de cada tipo, la cuarta del tipo del que más tiene y la quinta del segundo. Si lleva menos de tres tipos, las que falten hasta la tercera son del que más tiene. Al acabar la batalla se devuelven todas.
 
 ### Cada ronda
 
@@ -178,7 +178,7 @@ Nadie se retira antes de tiempo.
 
 Un guardián tira tantos dados de Coloso como su fuerza y juega una táctica al azar. Se va si pierde todos sus dados o si pierde más que tú, siempre que te quede alguna tropa. Si no, se queda con toda su fuerza.
 
-Un Bastión sin tropas lucha igual, con la fuerza de su nivel.
+Un Bastión sin tropas lucha igual, con la fuerza de su nivel, y suma además sus escudos.
 
 ### Edificios en la batalla
 
@@ -239,7 +239,7 @@ Las tres cuestan lo mismo y se pueden invocar desde el principio. Lo que cambia 
 
 En los dados, el tridente es un ataque; el escudo con cuernos, una defensa; el cuerno de guerra, un apoyo, y el hueso roto, un fallo.
 
-El 5 del Diablillo vale a la vez apoyo y defensa. En el 4, una raya separa los dos símbolos, porque solo vale uno: apoyo si ninguna táctica vence a la otra, y defensa si alguna vence.
+El 5 del Diablillo vale a la vez apoyo y defensa, y las tácticas que vuelven a tirar cuernos lo conservan. En el 4, una raya separa los dos símbolos, porque solo vale uno: apoyo si ninguna táctica vence a la otra, y defensa si alguna vence.
 
 ## Tácticas
 
@@ -247,8 +247,8 @@ Hay 15, cinco de cada tropa. Cada una tiene dos versiones, y se juega la primera
 
 | Táctica | Tropa | Clase | Pide | Versión | Efecto |
 | --- | --- | --- | --- | --- | --- |
-| Fuego concentrado | Diablillo | Ofensiva | 1 Diablillo y 1 Coloso | Avance seguro | Vuelves a tirar los dados con cuerno, si el rival no te vence. |
-| Fuego concentrado | Diablillo | Ofensiva | 1 Diablillo y 1 Cerbero | Descarga coordinada | Vuelves a tirar los dados con cuerno, si el rival no te vence. |
+| Fuego concentrado | Diablillo | Ofensiva | 1 Diablillo y 1 Coloso | Avance seguro | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Fuego concentrado | Diablillo | Ofensiva | 1 Diablillo y 1 Cerbero | Descarga coordinada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
 | Volea disuasoria | Diablillo | Defensiva | 2 Diablillos | Cortina de flechas | +1 escudo por cada Diablillo tuyo. |
 | Volea disuasoria | Diablillo | Defensiva | 1 Diablillo | Fuego de cobertura | +1 escudo por cada dos Diablillos, redondeando hacia arriba. |
 | Volea de apoyo | Diablillo | Defensiva | 1 Diablillo y 1 Coloso | Defensa solidaria | Matar a cada tropa tuya cuesta dos ataques. |
@@ -265,14 +265,14 @@ Hay 15, cinco de cada tropa. Cada una tiene dos versiones, y se juega la primera
 | Mantener la línea | Coloso | Defensiva | 1 Coloso | Muro de escudos | Matar a cada Coloso tuyo cuesta dos ataques. |
 | Cerrar filas | Coloso | Defensiva | 1 Diablillo y 1 Coloso | Defensa solidaria | Matar a cada tropa tuya cuesta dos ataques. |
 | Cerrar filas | Coloso | Defensiva | 1 Coloso | Muro de escudos | Matar a cada Coloso tuyo cuesta dos ataques. |
-| Marcha ordenada | Coloso | Maniobra | 1 Diablillo y 1 Coloso | Cebo y acribillar | Vuelves a tirar los dados con cuerno, si el rival no te vence. |
-| Marcha ordenada | Coloso | Maniobra | 1 Coloso y 1 Cerbero | Desviación calculada | Vuelves a tirar los dados con cuerno, si el rival no te vence. |
+| Marcha ordenada | Coloso | Maniobra | 1 Diablillo y 1 Coloso | Cebo y acribillar | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Marcha ordenada | Coloso | Maniobra | 1 Coloso y 1 Cerbero | Desviación calculada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
 | Asalto directo | Cerbero | Ofensiva | 2 Cerberos | Carga arrolladora | +1 tridente por cada Cerbero tuyo. |
 | Asalto directo | Cerbero | Ofensiva | 1 Cerbero | Punta de lanza | +1 tridente. |
 | Asalto relámpago | Cerbero | Ofensiva | 1 Coloso y 1 Cerbero | Martillo y yunque | Se duplican los tridentes de tus Colosos o de tus Cerberos, los que más sumen. |
 | Asalto relámpago | Cerbero | Ofensiva | 1 Cerbero | Primer golpe | Las tropas que matan tus Cerberos caen antes de usar su dado. |
-| Caballería de escolta | Cerbero | Defensiva | 1 Diablillo y 1 Cerbero | Cubrir la retirada | Vuelves a tirar los dados con cuerno, si el rival no te vence. |
-| Caballería de escolta | Cerbero | Defensiva | 1 Coloso y 1 Cerbero | Retirada ordenada | Vuelves a tirar los dados con cuerno, si el rival no te vence. |
+| Caballería de escolta | Cerbero | Defensiva | 1 Diablillo y 1 Cerbero | Cubrir la retirada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
+| Caballería de escolta | Cerbero | Defensiva | 1 Coloso y 1 Cerbero | Retirada ordenada | Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence. |
 | Aprovechar la velocidad | Cerbero | Maniobra | 2 Cerberos | Maniobra de pinza | Tus cuernos cuentan como tridentes, y golpeas primero a la tropa rival más escasa, donde no valen escudos. |
 | Aprovechar la velocidad | Cerbero | Maniobra | 1 Cerbero | Flanqueo veloz | Golpeas primero a la tropa rival más escasa, donde no valen escudos. |
 | Rodeo | Cerbero | Maniobra | 1 Diablillo y 1 Cerbero | Falsa retirada | Le quitas al rival su mejor dado y lo sumas tú. |

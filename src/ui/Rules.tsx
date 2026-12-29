@@ -6,7 +6,6 @@ import {
   faceOf,
   MISSION_IDS,
   MISSIONS,
-  noUnits,
   RULES,
   TACTIC_IDS,
   TACTICS,
@@ -18,8 +17,8 @@ import {
 } from "../engine/index.ts";
 import {
   BEATS_TEXT,
+  killsText,
   needsText,
-  orderText,
   STANCE_TEXT,
   TACTIC_TEXT,
   VERSION_TEXT,
@@ -212,9 +211,10 @@ export function Rules({ onClose }: { onClose: () => void }) {
                   <span key={version.id}>
                     Con {needsText(version)}, {VERSION_TEXT[version.id].name}:{" "}
                     {VERSION_TEXT[version.id].effect}{" "}
+                    {version.order && `${killsText(version.order)} `}
                   </span>
                 ))}
-                {orderText(id, noUnits())}
+                {killsText(TACTICS[id].order)}
               </span>
             </li>
           ))}

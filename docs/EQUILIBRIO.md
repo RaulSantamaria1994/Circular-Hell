@@ -125,7 +125,7 @@ Un demonio en «Difícil» contra tres del nivel de la fila. Las dos primeras sa
 | Los otros tres | Gana el que juega en «Difícil» | Su Dominio | Dominio de los otros | Minutos estimados |
 | --- | --- | --- | --- | --- |
 | Fácil | 95 % | 22,4 | 7,7 | 104 |
-| Normal | 53 % | 18,8 | 13,3, | 112 |
+| Normal | 53 % | 18,8 | 13,3 | 112 |
 | Difícil | 25 %, por ser cuatro iguales | | | 108 |
 
 El margen de «Normal» es de unos 7 puntos. En «Fácil» la IA pasa por alto el 60 % de sus opciones en cada turno, y en «Normal», el 30 %.

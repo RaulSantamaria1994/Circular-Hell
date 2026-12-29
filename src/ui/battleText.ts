@@ -40,7 +40,8 @@ export const TACTIC_TEXT: Record<TacticId, string> = {
   dodge: "Rodeo",
 };
 
-const REROLL = "Vuelves a tirar los dados con cuerno, si el rival no te vence.";
+const REROLL =
+  "Vuelves a tirar los dados con cuerno, salvo los que dan cuerno y escudo a la vez, si el rival no te vence.";
 /** Salvo las que repiten apoyos, todas piden superioridad. */
 export const VERSION_TEXT: Record<VersionId, { name: string; effect: string }> = {
   advance: { name: "Avance seguro", effect: REROLL },
@@ -103,8 +104,9 @@ export const needsText = ({ needs }: TacticVersion) =>
     .join(" y ");
 
 /** En qué orden mueren las tropas del rival. */
-export function orderText(tactic: TacticId, units: Units): string {
-  const order = versionOf(tactic, units)?.order ?? TACTICS[tactic].order;
+export const orderText = (tactic: TacticId, units: Units) =>
+  killsText(versionOf(tactic, units)?.order ?? TACTICS[tactic].order);
+export function killsText(order: UnitType[]): string {
   const [first, ...rest] = [...new Set<UnitType>(order)];
   const twice = order.filter((type) => type === first).length > 1;
   const name = twice ? `dos ${UNIT_TEXT[first].many}` : UNIT_TEXT[first].name;

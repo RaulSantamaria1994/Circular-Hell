@@ -262,6 +262,21 @@ describe("lo que hacen las tácticas", () => {
       }
       return count / 4000;
     };
+    // El 5 de la ligera da apoyo y defensa a la vez: ese dado se queda, y el 4 se repite.
+    const light = (defense: TacticId) => {
+      const holder = { rng: 3 };
+      const forces = { attack: force({ colossus: 1, imp: 1 }), defense: force({ colossus: 1 }) };
+      const faces = { both: 0, either: 0 };
+      for (let i = 0; i < 4000; i++) {
+        const { dice } = playRound(holder, forces, { attack: "barrage", defense }).attack;
+        for (const { unit, face } of dice)
+          if (unit === "imp" && (face === "both" || face === "either")) faces[face]++;
+      }
+      return faces;
+    };
+    const [again, plain] = [light("clash"), light("line")];
+    expect(again.both).toBeGreaterThan(plain.both);
+    expect(again.either).toBeLessThan(plain.either / 3);
     expect(supports("line")).toBeCloseTo(1 / 6, 1);
     expect(supports("clash")).toBeLessThan(0.06);
   });

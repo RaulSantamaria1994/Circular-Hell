@@ -46,6 +46,7 @@ function roll(holder: { rng: Seed }, { units, elite, rerolls }: Force, again: bo
       left--;
       dice[i] = throwOne(unit);
     });
+  // El dado que da apoyo y defensa a la vez se conserva: vale más que casi cualquier otra cara.
   if (again)
     dice.forEach((die, i) => {
       if (die.face === "support" || die.face === "either") dice[i] = throwOne(die.unit);
