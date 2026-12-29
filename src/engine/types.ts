@@ -261,8 +261,11 @@ export interface PublicState {
   winner: PlayerId | null;
 }
 
+/** Un número basta para jugar en local. Con cuatro no se puede adivinar probando. */
+export type Seed = number | [number, number, number, number];
+
 export interface GameState extends PublicState {
-  rng: number;
+  rng: Seed;
   deck: CardId[];
   wheelBag: WheelFace[];
   missionDeck: MissionId[];
