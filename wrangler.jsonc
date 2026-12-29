@@ -15,6 +15,6 @@
     { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "ENTER_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } }
   ],
-  // Guarda los errores, pero no cada petición: su dirección lleva el código de la sala.
-  "observability": { "logs": { "enabled": true, "invocation_logs": false } }
+  // Sin registros: la dirección de cada conexión lleva el código de la sala.
+  "observability": { "enabled": false }
 }

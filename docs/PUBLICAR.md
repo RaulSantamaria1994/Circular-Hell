@@ -54,7 +54,7 @@ Los límites por minuto están en [ARCHITECTURE.md](ARCHITECTURE.md#límites). E
 ## Qué se guarda
 
 - En Cloudflare, por cada sala: los apodos, una clave aleatoria de cada dispositivo y la partida. Se borra a los 7 días de irse la última persona.
-- En los registros de Cloudflare: los errores, sin los códigos de las salas.
+- En los registros de Cloudflare: nada. Están apagados porque llevarían los códigos de las salas. Para investigar un fallo, abre los registros en directo del Worker y repítelo: muestran lo que pasa en ese momento.
 - La dirección de Internet de cada persona sirve para contar los límites, y el juego no la guarda. Cloudflare la ve, como cualquier servidor.
 
 ## Retirarlo
