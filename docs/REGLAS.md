@@ -151,7 +151,7 @@ Hay batalla cuando entras en un sector con guardián, con tropas rivales o con u
 
 Entre demonios dura hasta 3 rondas. Contra un guardián, una sola.
 
-### Tácticas
+### Robar tácticas
 
 Al empezar, cada bando roba al azar una táctica por tropa, con un mínimo de 3 y un máximo de 5. Son de las tropas que lleva: una de cada tipo, la cuarta del tipo del que más tiene y la quinta del segundo. Si lleva menos de tres tipos, las que falten hasta la tercera son del que más tiene. Al acabar la batalla se devuelven todas.
 
