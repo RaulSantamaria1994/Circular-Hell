@@ -34,6 +34,8 @@ export interface SeatView {
   online: boolean;
   /** Es de una persona, pero ahora juega la IA. */
   away: boolean;
+  /** Ha vuelto sin tiempo y recupera el mando en el turno siguiente. */
+  returning: boolean;
 }
 
 export interface RoomView {
