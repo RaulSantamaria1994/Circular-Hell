@@ -19,7 +19,7 @@ export type Pace = keyof typeof AI_DELAY;
 /** Lleva la partida: aplica acciones, mueve la IA y decide quién mira la pantalla. */
 export function useMatch(initial: Match, pace: Pace) {
   const [match, setMatch] = useState(initial);
-  const { state, humans } = match;
+  const { state, humans, skill } = match;
   const severalHumans = humans.filter(Boolean).length > 1;
   const onlyHuman = Math.max(0, humans.indexOf(true)) as PlayerId;
   /** Quién tiene el dispositivo; `null` obliga a pasar por la pantalla de relevo. */
@@ -68,7 +68,7 @@ export function useMatch(initial: Match, pace: Pace) {
     if (over || battle) return;
     if (!humans[turnOf]) {
       const timer = setTimeout(
-        () => dispatch(chooseAction(viewFor(state, turnOf))),
+        () => dispatch(chooseAction(viewFor(state, turnOf), skill)),
         AI_DELAY[pace],
       );
       return () => clearTimeout(timer);
@@ -76,11 +76,12 @@ export function useMatch(initial: Match, pace: Pace) {
     // Sin carta de combate jugable no hay nada que decidir.
     if (state.battle && legalActions(state).length === 1)
       dispatch({ type: "battleCard", card: null });
-  }, [state, humans, turnOf, over, battle, pace, dispatch]);
+  }, [state, humans, skill, turnOf, over, battle, pace, dispatch]);
 
   return {
     view,
     humans,
+    skill,
     turnOf,
     over,
     handoff,

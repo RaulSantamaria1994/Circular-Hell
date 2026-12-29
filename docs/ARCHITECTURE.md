@@ -37,7 +37,9 @@ Los números del juego están en `src/engine/data.ts`. Un test comprueba que [RE
 
 ## IA
 
-`chooseAction(view)` puntúa cada acción legal y se queda con la mejor. Recibe una vista y no el estado, así que no puede hacer trampas. No planifica más allá de la acción que elige.
+`chooseAction(view, skill)` puntúa cada acción legal y se queda con la mejor. Recibe una vista y no el estado, así que no puede hacer trampas. No planifica más allá de la acción que elige.
+
+El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte antes de puntuar: el 60 % en «Fácil», el 30 % en «Normal» y ninguna en «Difícil». Lo descartado sale de un cálculo sobre la vista, sin azar, y no cambia hasta que cambian el turno o las misiones a la vista. Las reglas, los dados y los recursos son los mismos en todos los niveles. El nivel se guarda con la partida.
 
 ## Interfaz
 

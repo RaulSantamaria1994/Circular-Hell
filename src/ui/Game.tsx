@@ -35,6 +35,7 @@ import {
   LEVEL_TEXT,
   playerName,
   RING_TEXT,
+  SKILL_TEXT,
   sectorName,
   spinText,
   TAB_TEXT,
@@ -318,7 +319,7 @@ const marchLabel = (
 };
 
 function Rivals({ game }: { game: ReturnType<typeof useMatch> }) {
-  const { view, humans, turnOf } = game;
+  const { view, humans, skill, turnOf } = game;
   return (
     <header className="rivals">
       <ul>
@@ -365,6 +366,7 @@ function Rivals({ game }: { game: ReturnType<typeof useMatch> }) {
         <span>
           <b>
             Ronda {view.round} de {RULES.maxRounds}
+            {humans.includes(false) && `. IA en ${SKILL_TEXT[skill].name.toLowerCase()}`}
           </b>
           <small>
             Al acabar gira el {RING_TEXT[view.wheel.ring]}, {spinText(view.wheel.spin)}. Meta:{" "}

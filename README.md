@@ -1,6 +1,6 @@
 # Circular Hell
 
-Juego de mesa 4X digital para cuatro demonios en un infierno de anillos que giran. Se juega en el navegador, en ordenador y en móvil, de una a cuatro personas en el mismo dispositivo. La IA lleva los demonios que falten.
+Juego de mesa 4X digital para cuatro demonios en un infierno de anillos que giran. Se juega en el navegador, en ordenador y en móvil, de una a cuatro personas en el mismo dispositivo. La IA lleva los demonios que falten, en tres niveles de dificultad.
 
 ## Requisitos
 
@@ -30,6 +30,7 @@ La portada ofrece una partida guiada para aprender a jugar.
 | `npm run lint` | Comprueba el código, los tipos y las fronteras entre capas. |
 | `npm run format:check` | Comprueba el formato. |
 | `npm run simulate -- 720 3` | Juega 720 partidas entre IA con la semilla 3 y resume el equilibrio. |
+| `npm run simulate -- 384 3 easy` | Mide un demonio en el nivel más alto contra tres en `easy` o `normal`. |
 
 ## Documentación
 

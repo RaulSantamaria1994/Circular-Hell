@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { SKILLS, type Skill } from "../ai/skill.ts";
 import { createGame, FACTION_IDS, type FactionId, viewFor } from "../engine/index.ts";
 import { Board } from "./Board.tsx";
 import { guidedMatch } from "./guide.ts";
 import { Icon } from "./icons.tsx";
 import type { Match } from "./storage.ts";
-import { FACTION_TEXT } from "./text.ts";
+import { FACTION_TEXT, SKILL_TEXT } from "./text.ts";
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -34,12 +35,14 @@ export function Menu({
   onRules: () => void;
 }) {
   const [humans, setHumans] = useState<FactionId[]>(["baal"]);
+  const [skill, setSkill] = useState<Skill>("normal");
   const [turns, setTurns] = useState(0);
   const start = () => {
     const factions = shuffled(FACTION_IDS);
     onStart({
       state: createGame({ seed: randomSeed(), factions }),
       humans: factions.map((faction) => humans.includes(faction)),
+      skill,
     });
   };
   const toggle = (faction: FactionId) => {
@@ -90,6 +93,23 @@ export function Menu({
           );
         })}
       </fieldset>
+      {humans.length < FACTION_IDS.length && (
+        <fieldset>
+          <legend>Nivel de la IA. {SKILL_TEXT[skill].detail}</legend>
+          <div className="segments">
+            {SKILLS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === skill}
+                onClick={() => setSkill(id)}
+              >
+                {SKILL_TEXT[id].name}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className="start">
         <button type="button" className="primary" disabled={humans.length === 0} onClick={start}>
           {humans.length === 0 ? "Elige al menos un demonio" : "Empezar partida"}
@@ -97,6 +117,8 @@ export function Menu({
         {saved && (
           <button type="button" onClick={() => onStart(saved)}>
             Continuar la partida, ronda {saved.state.round}
+            {saved.humans.includes(false) &&
+              `, IA en ${SKILL_TEXT[saved.skill].name.toLowerCase()}`}
           </button>
         )}
         <button type="button" onClick={onRules}>

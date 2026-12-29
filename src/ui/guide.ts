@@ -183,6 +183,7 @@ const GUIDE_SEED = 823;
 export const guidedMatch = (): Match => ({
   state: createGame({ seed: GUIDE_SEED, factions: FACTION_IDS }),
   humans: [true, false, false, false],
+  skill: "easy",
   guide: [],
 });
 

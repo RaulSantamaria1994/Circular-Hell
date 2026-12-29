@@ -1,3 +1,4 @@
+import { SKILLS, type Skill } from "../ai/skill.ts";
 import { type GameState, STATE_VERSION } from "../engine/index.ts";
 import type { LessonId } from "./guide.ts";
 
@@ -5,6 +6,8 @@ export interface Match {
   state: GameState;
   /** Qué asientos lleva una persona. */
   humans: boolean[];
+  /** Nivel de la IA. */
+  skill: Skill;
   /** Lo aprendido en una partida guiada. */
   guide?: LessonId[];
 }
@@ -24,7 +27,8 @@ export function saveMatch(match: Match | null): void {
 export function parseMatch(text: string | null): Match | null {
   if (!text) return null;
   try {
-    const match = JSON.parse(text) as Match;
+    // Las partidas guardadas antes de que hubiera niveles se jugaban en el más alto.
+    const match: Match = { skill: "hard", ...JSON.parse(text) };
     const { state, humans } = match;
     const valid =
       state.version === STATE_VERSION &&
@@ -32,6 +36,7 @@ export function parseMatch(text: string | null): Match | null {
       state.sectors.length === 21 &&
       state.players.length === 4 &&
       humans.length === 4 &&
+      SKILLS.includes(match.skill) &&
       (match.guide === undefined || Array.isArray(match.guide));
     return valid ? match : null;
   } catch {
