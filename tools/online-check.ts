@@ -16,6 +16,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 class Client {
   room: RoomView | null = null;
   errors: string[] = [];
+  received = 0;
   closed: number | null = null;
   autoplay = false;
   private played = -1;
@@ -31,6 +32,7 @@ class Client {
     };
     this.socket.onmessage = ({ data }) => {
       const message = JSON.parse(data) as ServerMessage;
+      this.received++;
       if (message.type === "error") this.errors.push(message.reason);
       else {
         this.room = message.room;
@@ -106,6 +108,13 @@ async function comeAndGo() {
   bruno.raw(JSON.stringify({ type: "sit", faction: "baal", name: "Bruno" }));
   await wait(300);
   assert.equal(bruno.errors.length, 3);
+
+  // Lo que no cambia nada solo lo contesta a quien lo envía.
+  const [heard, answered] = [ana.received, bruno.received];
+  for (let i = 0; i < 20; i++) bruno.send({ type: "back" });
+  await wait(300);
+  assert.equal(bruno.received - answered, 20);
+  assert.equal(ana.received - heard, 0);
 
   bruno.autoplay = true;
   ana.send({ type: "start" });

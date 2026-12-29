@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { chooseAction } from "../src/ai/ai.ts";
-import { type Action, decider, legalActions, type PlayerId } from "../src/engine/index.ts";
+import {
+  type Action,
+  decider,
+  type GameState,
+  legalActions,
+  type PlayerId,
+  type Seed,
+} from "../src/engine/index.ts";
+import { shuffle } from "../src/engine/rng.ts";
 import { type ClientMessage, cleanName, parseMessage } from "../src/online/protocol.ts";
 import {
   createRoom,
@@ -10,18 +18,20 @@ import {
   type Room,
   roomView,
   TIMES,
-  tick,
+  tick as tickWith,
 } from "../src/online/room.ts";
 
 const ANA = "clave-de-ana-000000000";
 const BRUNO = "clave-de-bruno-0000000";
 const START = 1_000_000;
 
-const tell = (room: Room, key: string, message: ClientMessage, now = START, seed = 5) =>
-  handle(room, key, message, now, seed);
+// Una semilla distinta en cada jugada, y siempre la misma en cada pasada del test.
+const tell = (room: Room, key: string, message: ClientMessage, now = START, seed?: Seed) =>
+  handle(room, key, message, now, seed ?? room.move);
+const tick = (room: Room, now: number) => tickWith(room, now, room.move);
 
 /** Una sala en juego con Ana de Baal y Bruno de Mammón; la IA lleva los otros dos. */
-function playing(seed = 5): Room {
+function playing(seed: Seed = 5): Room {
   const room = createRoom(START);
   expect(tell(room, ANA, { type: "sit", faction: "baal", name: "Ana" })).toBeNull();
   expect(tell(room, BRUNO, { type: "sit", faction: "mammon", name: "Bruno" })).toBeNull();
@@ -125,6 +135,54 @@ describe("la sala", () => {
   });
 });
 
+describe("lo que no se puede averiguar", () => {
+  it("quien ha llevado un demonio no puede sentarse en otro para mirar su mano", () => {
+    const room = playing();
+    const free = room.seats.find((seat) => seat.key === null);
+    if (!free) throw new Error("Falta un asiento libre.");
+    tell(room, ANA, { type: "leave" });
+    expect(tell(room, ANA, { type: "sit", faction: free.faction, name: "Ana" })).toMatch(/otro/);
+    expect(roomView(room, ANA, START).view).toBeNull();
+    expect(tell(room, ANA, { type: "sit", faction: "baal", name: "Ana" })).toBeNull();
+  });
+
+  it("los cuatro números de la semilla cuentan en el reparto", () => {
+    const base: Seed = [11, 22, 33, 44];
+    const deal = (seed: Seed) => {
+      const { players, deck, sectors } = playing(seed).state ?? {};
+      return JSON.stringify([players, deck, sectors]);
+    };
+    const deals = [base, ...base.map((_, i) => base.with(i, 99) as Seed)].map(deal);
+    expect(new Set(deals).size).toBe(5);
+    expect(deal(base)).toBe(deals[0]);
+  });
+
+  it("cada acción estrena azar, también las de la IA", () => {
+    const room = playing([1, 2, 3, 4]);
+    const now = until(room, ANA);
+    tell(
+      room,
+      ANA,
+      { type: "act", move: room.move, action: { type: "endTurn" } },
+      now,
+      [5, 6, 7, 8],
+    );
+    expect(room.state?.rng).toEqual([5, 6, 7, 8]);
+    while (turnOf(room).key) act(room, turnOf(room).key as string, { type: "endTurn" }, now);
+    tickWith(room, dueAt(room) as number, [9, 9, 9, 1000]);
+    // El último número cuenta los sorteos de la acción.
+    const drawn = (room.state as GameState).rng as number[];
+    expect(drawn[3]).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("el azar de cuatro números reparte por igual", () => {
+    const random = { rng: [1, 2, 3, 4] as Seed };
+    const first = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < 12_000; i++) first[shuffle(random, [0, 1, 2, 3, 4, 5])[0]]++;
+    for (const count of first) expect(Math.abs(count - 2000)).toBeLessThan(200);
+  });
+});
+
 describe("el reloj", () => {
   it("al agotarse el turno juega la IA hasta que la persona vuelve", () => {
     const room = playing();
@@ -220,6 +278,54 @@ describe("el reloj", () => {
     throw new Error("Ninguna partida ha dado el caso.");
   });
 
+  it("el margen de quien vuelve se da una vez por turno", () => {
+    const ways: ((room: Room, now: number) => void)[] = [
+      (room, now) => tell(room, ANA, { type: "back" }, now),
+      (room, now) => {
+        disconnect(room, ANA, now);
+        tell(room, ANA, { type: "hello", key: ANA }, now);
+      },
+      (room, now) => {
+        tell(room, ANA, { type: "leave" }, now);
+        tell(room, ANA, { type: "sit", faction: "baal", name: "Ana" }, now);
+      },
+    ];
+    for (const comeBack of ways) {
+      const room = playing();
+      const start = until(room, ANA);
+      const { move } = room;
+      // Vuelve una y otra vez, siempre antes de que la IA llegue a jugar.
+      let now = start + TIMES.turn - 100;
+      while (room.move === move && now < start + 10 * TIMES.turn) {
+        comeBack(room, now);
+        now += 500;
+        tick(room, now);
+      }
+      expect(now - start).toBeLessThan(TIMES.turn + TIMES.comeback + 2 * TIMES.ai + 1000);
+      expect(now - start).toBeGreaterThan(TIMES.turn);
+    }
+  });
+
+  it("en el turno siguiente vuelve a haber margen", () => {
+    const room = playing();
+    let now = until(room, ANA) + TIMES.turn;
+    for (let turn = 0; turn < 2; turn++) {
+      tick(room, now);
+      tell(room, ANA, { type: "back" }, now);
+      expect(roomView(room, ANA, now).left).toBe(TIMES.comeback);
+      act(room, ANA, { type: "endTurn" }, now);
+      now = until(room, ANA, now) + TIMES.turn;
+    }
+  });
+
+  it("salir de un asiento que no decide no retrasa a la IA", () => {
+    const room = playing();
+    const late = until(room, ANA) + TIMES.turn;
+    tick(room, late);
+    tell(room, BRUNO, { type: "leave" }, late + 500);
+    expect(dueAt(room)).toBe(late + TIMES.ai);
+  });
+
   it("una acción rechazada no devuelve el mando", () => {
     const room = playing();
     const late = until(room, ANA) + TIMES.turn;
@@ -302,6 +408,7 @@ describe("los mensajes", () => {
       expect(parseMessage(text)).toBeNull();
     expect(parse({ type: "hello", key: "corta" })).toBeNull();
     expect(parse({ type: "sit", faction: "nadie", name: "x" })).toBeNull();
+    expect(parse({ type: "sit", faction: "baal", name: " \u200B " })).toBeNull();
     expect(parse({ type: "skill", skill: "imposible" })).toBeNull();
     expect(parse({ type: "act", move: 1.5, action: { type: "endTurn" } })).toBeNull();
     const units = { imp: -1, hound: 0, wraith: 0, reaver: 0, colossus: 0, champion: 0 };
