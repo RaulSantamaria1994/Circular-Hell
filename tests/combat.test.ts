@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   type Action,
-  alliesOf,
-  type BattleCardId,
   baseStrength,
   battleOdds,
-  cardStrength,
   countUnits,
-  EFFECTS,
   FACTIONS,
   type GameState,
   type PlayerId,
@@ -56,45 +52,6 @@ describe("defender", () => {
     target.units = army({});
     expect(act(state, march).sectors[target.id].owner).toBe(0);
   });
-
-  it("Refuerzos suma por cada ejército vecino, y solo al defender", () => {
-    const { state, target } = siege({ imp: 1 }, { imp: 1 });
-    place(sectorAt(state, 2, 1), 1, { imp: 1 });
-    place(sectorAt(state, 2, 7), 1, {});
-    place(sectorAt(state, 1, 0), 2, { imp: 1 });
-    expect(alliesOf(state, target)).toBe(1);
-    const imps = army({ imp: 1 });
-    expect(cardStrength("rescue", "defense", imps, 2)).toBe(2 * EFFECTS.rescuePerArmy);
-    expect(cardStrength("rescue", "attack", imps, 2)).toBe(0);
-  });
-
-  const revenge = (attack: Partial<Units>, attackCard: BattleCardId | null) => {
-    const { state, target, march } = siege(attack, { imp: 1 });
-    state.players[0].hand = attackCard ? [attackCard] : [];
-    state.players[1].hand = ["revenge"];
-    let next = act(state, march);
-    if (attackCard) next = act(next, { type: "battleCard", card: attackCard });
-    next = act(next, { type: "battleCard", card: "revenge" });
-    expect(lastEvent(next, "battle").attackerWins).toBe(true);
-    return next.sectors[target.id].units;
-  };
-
-  it("Represalia sustituye a la baja por ganar por poco", () => {
-    const { state, target, march } = siege({ imp: 4 }, { imp: 1 });
-    state.players[1].hand = ["revenge"];
-    const choice = { type: "battleCard", card: "revenge" } as const;
-    const next = withDice(act(state, march), choice, ({ attack, defense, attackerWins }) => {
-      return attackerWins && attack.total - defense.total <= RULES.pyrrhicMargin;
-    });
-    expect(countUnits(next.sectors[target.id].units)).toBe(2);
-  });
-
-  it("Represalia mata a la mitad de los atacantes si gana quien ataca, nunca al último", () => {
-    expect(revenge({ colossus: 5 }, null)).toEqual(army({ colossus: 2 }));
-    expect(revenge({ champion: 1 }, "smash")).toEqual(army({ champion: 1 }));
-    expect(revenge({ colossus: 5 }, "fodder")).toEqual(army({ colossus: 5 }));
-    expect(revenge({ colossus: 5 }, "silence")).toEqual(army({ colossus: 5 }));
-  });
 });
 
 describe("batalla", () => {
@@ -133,9 +90,8 @@ describe("batalla", () => {
   it("el Coliseo también cuenta al rechazar a otro demonio, y no pasa del límite de la mano", () => {
     const { state, march } = siege({ imp: 1 }, { colossus: 3 });
     Object.assign(sectorAt(state, 2, 4), { owner: 1, building: "arena", level: 2 });
-    state.players[1].hand = Array(RULES.handLimit - 1).fill("tithe");
-    const pass = { type: "battleCard", card: null } as const;
-    const next = withDice(act(state, march), pass, (b) => !b.attackerWins);
+    state.players[1].hand = Array(RULES.handLimit - 1).fill("gear");
+    const next = withDice(state, march, (b) => !b.attackerWins);
     expect(lastEvent(next, "battle").cards).toBe(1);
     expect(next.players[1].hand).toHaveLength(RULES.handLimit);
   });
@@ -245,108 +201,6 @@ describe("batalla", () => {
   });
 });
 
-describe("cartas de combate", () => {
-  const duel = (attackCard: "fury" | "curse" | "loaded" | "fodder" | null, hand: string[]) => {
-    const { state, march } = siege({ imp: 2, hound: 1 }, { imp: 2, hound: 1 });
-    state.players[0].hand = ["fury", "curse", "loaded", "fodder"];
-    state.players[1].hand = hand as GameState["players"][0]["hand"];
-    return act(act(state, march), { type: "battleCard", card: attackCard });
-  };
-
-  it("los dos bandos eligen, primero quien ataca", () => {
-    const waiting = duel("fury", ["smash"]);
-    expect(waiting.battle?.step).toBe("defender");
-    const done = act(waiting, { type: "battleCard", card: "smash" });
-    const { attack, defense } = lastEvent(done, "battle");
-    expect(attack.total).toBe(attack.base + attack.die + 2);
-    expect(defense.total).toBe(defense.base + defense.die + 4);
-    expect(done.players[1].souls).toBe(17);
-    expect(done.discard).toEqual(["fury", "smash"]);
-  });
-
-  it("un defensor sin cartas no detiene la batalla", () => {
-    expect(duel(null, []).battle).toBeNull();
-  });
-
-  it("Maldición fija el dado rival en 1 y Dados cargados se queda el mejor", () => {
-    for (let i = 0; i < 20; i++) {
-      const { state, march } = siege({ hound: 2 }, { hound: 1 });
-      state.rng = i;
-      state.players[0].hand = ["curse", "loaded"];
-      const pending = act(state, march);
-      const cursed = lastEvent(act(pending, { type: "battleCard", card: "curse" }), "battle");
-      expect(cursed.defense.die).toBe(1);
-      const loaded = lastEvent(act(pending, { type: "battleCard", card: "loaded" }), "battle");
-      expect(loaded.attack.dice).toHaveLength(2);
-      expect(loaded.attack.die).toBe(Math.max(...loaded.attack.dice));
-    }
-  });
-
-  it("Carne de cañón evita las bajas propias", () => {
-    const { state, home, march } = siege({ imp: 2 }, { colossus: 3 });
-    state.players[0].hand = ["fodder"];
-    const next = act(act(state, march), { type: "battleCard", card: "fodder" });
-    expect(lastEvent(next, "battle").attackerWins).toBe(false);
-    expect(next.sectors[home.id].units).toEqual(army({ imp: 2 }));
-  });
-});
-
-describe("más cartas de combate", () => {
-  /** Ataca con la carta dada contra un defensor que responde con la suya. */
-  const clash = (
-    attackCard: BattleCardId | null,
-    defenseCard: BattleCardId | null,
-    attack: Partial<Units> = { imp: 2, hound: 1 },
-    defense: Partial<Units> = { imp: 2, hound: 1 },
-    rng = 1,
-  ) => {
-    const { state, march, target } = siege(attack, defense);
-    state.rng = rng;
-    state.players[0].hand = attackCard ? [attackCard] : [];
-    state.players[1].hand = defenseCard ? [defenseCard] : [];
-    let next = act(state, march);
-    if (next.battle?.step === "attacker")
-      next = act(next, { type: "battleCard", card: attackCard });
-    if (next.battle) next = act(next, { type: "battleCard", card: defenseCard });
-    const event = lastEvent(next, "battle");
-    const bonus = (side: typeof event.attack) => side.total - side.base - side.die;
-    return { next, target, event, bonus: [bonus(event.attack), bonus(event.defense)] };
-  };
-
-  it("Emboscada solo suma al defender; Estampida y Enjambre cuentan tropas propias", () => {
-    expect(clash("ambush", "ambush").bonus).toEqual([0, EFFECTS.ambush]);
-    expect(clash("stampede", "swarm").bonus).toEqual([2, 2]);
-  });
-
-  it("Silencio anula la carta rival, y dos Silencios no hacen nada", () => {
-    const one = clash("silence", "smash");
-    expect(one.bonus).toEqual([0, 0]);
-    expect(one.event.defense.card).toBe("smash");
-    expect(one.next.players[1].souls).toBe(17);
-    expect(clash("silence", "silence").bonus).toEqual([0, 0]);
-    expect(battleOdds(0, 0, "silence", "curse").win).toBeCloseTo(battleOdds(0, 0).win);
-  });
-
-  it("Sin cuartel mata a todos los vencidos, salvo con Carne de cañón", () => {
-    const { event } = clash("carnage", null, { colossus: 3 }, { imp: 2, hound: 2 });
-    expect(event.defense.losses).toEqual(army({ imp: 2, hound: 2 }));
-    const saved = clash(null, "fodder", { colossus: 3 }, { imp: 2 });
-    expect(saved.event.attackerWins).toBe(true);
-    const both = siege({ colossus: 3 }, { imp: 2 });
-    both.state.players[0].hand = ["carnage"];
-    both.state.players[1].hand = ["fodder"];
-    const refuge = place(sectorAt(both.state, 2, 1), 1, {});
-    const chosen = act(act(both.state, both.march), { type: "battleCard", card: "carnage" });
-    const done = act(chosen, { type: "battleCard", card: "fodder" });
-    expect(done.sectors[refuge.id].units).toEqual(army({ imp: 2 }));
-  });
-
-  it("Botín paga al ganador, también si defiende", () => {
-    expect(clash(null, "spoils", { imp: 1 }, { colossus: 3 }).next.players[1].souls).toBe(23);
-    expect(clash("spoils", null, { imp: 1 }, { colossus: 3 }).next.players[0].souls).toBe(20);
-  });
-});
-
 describe("probabilidades", () => {
   it("coinciden con las tiradas del motor", () => {
     const { state, march } = siege({ hound: 1 }, { imp: 2 });
@@ -359,14 +213,9 @@ describe("probabilidades", () => {
     expect(odds.win).toBeCloseTo(21 / 36);
   });
 
-  it("suman bien con cartas", () => {
-    expect(battleOdds(0, 0, "smash", null).win).toBeCloseTo(33 / 36);
-    expect(battleOdds(0, 0, "curse", null).win).toBeCloseTo(5 / 6);
-    expect(battleOdds(0, 0, null, "curse").win).toBe(0);
+  it("van de lo imposible a lo seguro", () => {
+    expect(battleOdds(0, 0).win).toBeCloseTo(15 / 36);
+    expect(battleOdds(0, 6).win).toBe(0);
     expect(battleOdds(10, 0).win).toBeCloseTo(1);
-    const armies = { attack: army({ hound: 2 }), defense: army({ imp: 4 }) };
-    expect(battleOdds(0, 0, "stampede", "swarm", { ...armies, allies: 0 }).win).toBeCloseTo(
-      battleOdds(0, 0).win,
-    );
   });
 });

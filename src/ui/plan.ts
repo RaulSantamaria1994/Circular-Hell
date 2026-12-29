@@ -1,9 +1,11 @@
 import {
   type Action,
+  actionCost,
   baseStrength,
   battleOdds,
   CARDS,
   type CardId,
+  cardTargets,
   type GameView,
   isDefended,
   marchTargets,
@@ -18,6 +20,8 @@ export type Intent =
   | { type: "none" }
   | { type: "attack"; action: Action & { type: "march" } }
   | { type: "spin"; card: CardId | null; ring: 1 | 2 | 3; steps: number }
+  | { type: "ring"; card: CardId; ring: SpinRing }
+  | { type: "mission"; card: CardId }
   | { type: "pick"; card: CardId; first: number | null };
 
 export interface Clash {
@@ -28,10 +32,11 @@ export interface Clash {
 }
 
 /** Pasos que giraría cada anillo con lo que se prepara, para enseñarlo antes de confirmar. */
-export function previewOf(intent: Intent): Map<number, number> {
+export function previewOf(view: GameView, intent: Intent): Map<number, number> {
+  if (intent.type === "ring") return new Map([[intent.ring, 0]]);
   if (intent.type !== "spin") return new Map();
   const { card, ring, steps } = intent;
-  return new Map<SpinRing, number>(card ? spinsOf(card, ring, steps) : [[ring, steps]]);
+  return new Map<SpinRing, number>(card ? spinsOf(view, card, ring, steps) : [[ring, steps]]);
 }
 
 /** Fuerzas y probabilidad de un ataque, o `null` si no hay batalla o no se sabe a quién se ataca. */
@@ -77,15 +82,11 @@ export function cardLabels(
   return labels;
 }
 
-/** Si la carta se puede jugar ahora, sin contar todavía a qué apunta. */
+/** Por qué la carta no se puede jugar ahora, o `null` si hay a qué apuntarla. */
 export function cardProblem(view: GameView, card: CardId): string | null {
-  const { aim } = CARDS[card];
-  if (aim === "spin" || aim === "sense")
-    return whyNot(view, { type: "card", card, target: { ring: 1, steps: 1 } });
-  if (aim === "sector" || aim === "pair") {
-    const reason = whyNot(view, { type: "card", card });
-    if (reason && !reason.startsWith("Elige")) return reason;
-    return cardLabels(view, card, null).size > 0 ? null : "Ahora no hay a qué apuntarla.";
-  }
-  return whyNot(view, { type: "card", card });
+  const options = cardTargets(view, card).map((target): Action => ({ type: "card", card, target }));
+  if (options.some((action) => whyNot(view, action) === null)) return null;
+  return view.actionsLeft < actionCost(view, options[0])
+    ? "No te quedan acciones."
+    : "Ahora no hay a qué apuntarla.";
 }

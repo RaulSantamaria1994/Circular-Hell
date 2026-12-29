@@ -181,11 +181,11 @@ describe("lo que cuenta en el turno", () => {
     expect(win(other, sectorAt(other, 1, 0), throne)).toMatchObject({ wins: 1, centerWins: 1 });
   });
 
-  it("dos cataclismos cumplen Caos, y las cartas rápidas no cuentan", () => {
+  it("dos cartas en un turno cumplen Caos, y comprarlas no cuenta", () => {
     let state = deal(openGame(), ["chaos", "lands", "middle"]);
-    state.players[0].hand = ["vortex", "vortex", "alchemy"];
+    state.players[0].hand = ["vortex", "vortex"];
     const vortex = { type: "card", card: "vortex", target: { ring: 1, steps: 1 } } as const;
-    state = act(act(state, { type: "card", card: "alchemy" }), vortex);
+    state = act(act(state, { type: "buy" }), vortex);
     expect(reasonFor(state, claim("chaos"))).toMatch(/Todavía no/);
     expect(act(act(state, vortex), claim("chaos")).players[0].dominion).toBe(
       MISSIONS.chaos.dominion,
@@ -218,14 +218,6 @@ describe("lo que cuenta en el turno", () => {
     const { dominion } = act(state, claim("holdout")).players[1];
     expect(dominion).toBe(MISSIONS.holdout.dominion);
     expect(missionProgress(pass(state), 1, "holdout")).toBe(0);
-  });
-
-  it("la tropa que mata Peste cuenta para Matanza", () => {
-    const state = openGame();
-    state.players[0].hand = ["plague"];
-    const { id } = place(sectorAt(state, 2, 0), 1, { imp: 2 });
-    const next = act(state, { type: "card", card: "plague", target: { sector: id } });
-    expect(missionProgress(next, 0, "slaughter")).toBe(1);
   });
 });
 
@@ -295,17 +287,6 @@ describe("tecnologías", () => {
     Object.assign(state.sectors[0], { owner: 1, building: "pandemonium", level: 2 });
     expect(pass(state).actionsLeft).toBe(RULES.actionsPerTurn + 1);
   });
-});
-
-it("Mammón gana el doble al quemar cartas", () => {
-  const state = pass(openGame());
-  state.players[0].hand = ["fury"];
-  state.players[1].hand = ["fury"];
-  const burn = { type: "burn", card: "fury", gain: "souls" } as const;
-  const gained = (before: GameState, player: 0 | 1) =>
-    act(before, burn).players[player].souls - before.players[player].souls;
-  expect(gained(state, 1)).toBe(2);
-  expect(gained(pass(state, 3), 0)).toBe(1);
 });
 
 describe("tropas especiales", () => {

@@ -27,10 +27,5 @@ export function viewFor(state: GameState, viewer: PlayerId): GameView {
       units: { ...sector.units },
       ...(sector.revealed ? {} : { terrain: null, yield: 0, guardian: 0 }),
     })),
-    battle: state.battle && {
-      ...state.battle,
-      units: { ...state.battle.units },
-      attackCard: state.battle.attacker === viewer ? state.battle.attackCard : null,
-    },
   };
 }

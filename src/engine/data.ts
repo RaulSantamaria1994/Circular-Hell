@@ -1,16 +1,12 @@
 import type {
-  BattleCardId,
   BuildingId,
   CardId,
-  CataclysmId,
   FactionId,
   MissionId,
   Requirement,
   Resource,
-  SpinRing,
   TechBranch,
   Terrain,
-  TurnCardId,
   UnitType,
 } from "./types.ts";
 
@@ -21,7 +17,7 @@ export const RULES = {
   actionsPerTurn: 3,
   stackLimit: 5,
   handLimit: 6,
-  startingHand: 3,
+  startingHand: 1,
   startingSouls: 3,
   startingBrimstone: 3,
   /** Almas extra según el orden de turno, para compensar a quien juega después. */
@@ -46,8 +42,8 @@ export const RULES = {
   buildingDefense: 2,
   /** Fuerza mínima del guardián que cuenta para una misión. */
   strongGuardian: 3,
-  offeringCards: 2,
-  burnGain: 1,
+  /** Azufre que cuesta comprar una carta. */
+  cardCost: 2,
   bastionDefense: [0, 4, 6],
   /** Lo que suma cada Bastión, por nivel, al defender los sectores vecinos de su dueño. */
   bastionReach: [0, 2, 3],
@@ -152,7 +148,7 @@ export const MISSION_IDS = Object.keys(MISSIONS) as MissionId[];
 export const FACTION_IDS: FactionId[] = ["baal", "mammon", "belcebu", "leviatan"];
 export const FACTIONS = {
   baal: { attack: 1, plunder: 1 },
-  mammon: { brimstone: 1, burn: 1 },
+  mammon: { brimstone: 1, cardDiscount: 1 },
   belcebu: { soulsPerOwnDeath: 1 },
   leviatan: { twistSouls: 1 },
 } as const;
@@ -162,93 +158,38 @@ export const CHAMPIONS = { baalAttack: 2, mammonSouls: 3, belcebuImps: 1 } as co
 /** Tropas de más que mata un ejército vencedor con Verdugos. */
 export const REAVER_KILLS = 1;
 
-/** Lo que da quemar una carta. */
-export const burnGain = (faction: FactionId) =>
-  RULES.burnGain + (faction === "mammon" ? FACTIONS.mammon.burn : 0);
+/** El azufre que paga cada demonio por una carta. */
+export const cardPrice = (faction: FactionId) =>
+  RULES.cardCost - (faction === "mammon" ? FACTIONS.mammon.cardDiscount : 0);
 
-export type CardKind = "battle" | "turn" | "cataclysm";
-/** A qué se apunta una carta: nada, un anillo y su giro, solo el sentido, un sector o dos. */
-export type CardAim = "none" | "spin" | "sense" | "sector" | "pair";
-interface CardSpec {
-  kind: CardKind;
-  cost: number;
-  resource: Resource;
-  copies: number;
-  aim: CardAim;
-}
-const battle = (cost: number, copies: number): CardSpec => ({
-  kind: "battle",
-  cost,
-  resource: "souls",
-  copies,
-  aim: "none",
-});
-const turn = (cost: number, copies: number, aim: CardAim = "none"): CardSpec => ({
-  kind: "turn",
-  cost,
-  resource: "souls",
-  copies,
-  aim,
-});
-const cataclysm = (cost: number, copies: number, aim: CardAim): CardSpec => ({
-  kind: "cataclysm",
-  cost,
-  resource: "brimstone",
-  copies,
-  aim,
-});
+/** A qué se apunta una carta: un anillo y su giro, solo el sentido, un anillo, un sector, dos o una misión. */
+export type CardAim = "spin" | "sense" | "ring" | "sector" | "pair" | "mission";
 
-export const CARDS: Record<CardId, CardSpec> = {
-  fury: battle(1, 3),
-  smash: battle(3, 2),
-  loaded: battle(1, 2),
-  fodder: battle(1, 2),
-  curse: battle(2, 2),
-  ambush: battle(1, 2),
-  rescue: battle(1, 2),
-  revenge: battle(1, 2),
-  stampede: battle(1, 2),
-  swarm: battle(1, 2),
-  carnage: battle(1, 2),
-  spoils: battle(0, 2),
-  silence: battle(1, 2),
-  frenzy: turn(2, 2),
-  tithe: turn(0, 2),
-  alchemy: turn(1, 2),
-  eye: turn(1, 2),
-  thief: turn(1, 2),
-  bribe: turn(1, 2, "sector"),
-  horde: turn(1, 2, "sector"),
-  plague: turn(2, 2, "sector"),
-  gear: cataclysm(1, 3, "spin"),
-  vortex: cataclysm(2, 2, "spin"),
-  surge: cataclysm(2, 2, "spin"),
-  quake: cataclysm(2, 2, "sector"),
-  fault: cataclysm(2, 2, "pair"),
-  rift: cataclysm(2, 2, "pair"),
-  clock: cataclysm(1, 2, "spin"),
-  maelstrom: cataclysm(1, 2, "sense"),
-  eruption: cataclysm(2, 2, "sector"),
-  defile: cataclysm(2, 2, "sector"),
-  awaken: cataclysm(1, 2, "sector"),
+export const CARDS: Record<CardId, { copies: number; aim: CardAim }> = {
+  gear: { copies: 3, aim: "spin" },
+  vortex: { copies: 2, aim: "spin" },
+  surge: { copies: 2, aim: "spin" },
+  quake: { copies: 2, aim: "sector" },
+  fault: { copies: 2, aim: "pair" },
+  rift: { copies: 2, aim: "pair" },
+  clock: { copies: 2, aim: "spin" },
+  maelstrom: { copies: 2, aim: "sense" },
+  eruption: { copies: 2, aim: "sector" },
+  defile: { copies: 2, aim: "sector" },
+  awaken: { copies: 2, aim: "sector" },
+  chain: { copies: 2, aim: "pair" },
+  bridge: { copies: 2, aim: "pair" },
+  anchor: { copies: 2, aim: "ring" },
+  edict: { copies: 2, aim: "mission" },
+  eclipse: { copies: 2, aim: "ring" },
+  truce: { copies: 2, aim: "sector" },
+  exchange: { copies: 2, aim: "pair" },
 };
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 
 export const EFFECTS = {
   /** Lo que suma en batalla una tropa de nivel II: por ejército, y por Coloso en su caso. */
   elite: 1,
-  fury: 2,
-  smash: 4,
-  ambush: 4,
-  rescuePerArmy: 3,
-  stampedePerHound: 2,
-  swarmPerImp: 1,
-  carnage: 1,
-  spoilsSouls: 3,
-  tithePerRival: 1,
-  alchemyBrimstone: 3,
-  eyeCards: 2,
-  hordeImps: 2,
   vortexSteps: 3,
   surgeActions: 1,
   clockCards: 2,
@@ -257,21 +198,6 @@ export const EFFECTS = {
 
 /** Pasos que puede girar una carta de giro. */
 export const spinLimit = (card: CardId | null) => (card === "vortex" ? EFFECTS.vortexSteps : 1);
-
-/** Lo que gira cada anillo con una carta de giro. */
-export function spinsOf(card: CardId, ring: SpinRing, steps: number): [SpinRing, number][] {
-  if (CARDS[card].aim !== "sense") return [[ring, steps]];
-  return [
-    [1, steps],
-    [2, -steps],
-    [3, steps],
-  ];
-}
-
-export const isBattleCard = (id: CardId | null): id is BattleCardId =>
-  id !== null && CARDS[id].kind === "battle";
-export const isTurnCard = (id: CardId): id is TurnCardId => CARDS[id].kind === "turn";
-export const isCataclysm = (id: CardId): id is CataclysmId => CARDS[id].kind === "cataclysm";
 
 interface Tile {
   terrain: Terrain;

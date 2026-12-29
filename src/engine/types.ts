@@ -74,28 +74,13 @@ export interface Feats {
   captures: number;
   /** Guardianes fuertes vencidos. */
   guardians: number;
-  cataclysms: number;
+  /** Cartas jugadas. */
+  cards: number;
   /** Pasos girados con cartas o con la habilidad de Leviatán. */
   spins: number;
 }
 
-export type BattleCardId =
-  | "fury"
-  | "smash"
-  | "loaded"
-  | "fodder"
-  | "curse"
-  | "ambush"
-  | "rescue"
-  | "revenge"
-  | "stampede"
-  | "swarm"
-  | "carnage"
-  | "spoils"
-  | "silence";
-export type TurnCardId =
-  "frenzy" | "tithe" | "alchemy" | "eye" | "thief" | "bribe" | "horde" | "plague";
-export type CataclysmId =
+export type CardId =
   | "gear"
   | "vortex"
   | "surge"
@@ -106,8 +91,21 @@ export type CataclysmId =
   | "maelstrom"
   | "eruption"
   | "defile"
-  | "awaken";
-export type CardId = BattleCardId | TurnCardId | CataclysmId;
+  | "awaken"
+  | "chain"
+  | "bridge"
+  | "anchor"
+  | "edict"
+  | "eclipse"
+  | "truce"
+  | "exchange";
+
+/** Una carta que sigue haciendo efecto hasta el próximo turno de quien la jugó. */
+export type Effect = { player: PlayerId } & (
+  | { card: "chain" | "bridge"; sectors: [number, number] }
+  | { card: "anchor" | "eclipse"; ring: SpinRing }
+  | { card: "truce"; sector: number }
+);
 
 export interface Sector {
   id: number;
@@ -150,24 +148,11 @@ export interface WheelFace {
   spin: Spin;
 }
 
-export interface Battle {
-  attacker: PlayerId;
-  defender: PlayerId | null;
-  from: number;
-  to: number;
-  units: Units;
-  /** Quién tiene que decidir su carta. */
-  step: "attacker" | "defender";
-  attackCard: BattleCardId | null;
-}
-
 export interface BattleSide {
   player: PlayerId | null;
   units: Units;
   base: number;
-  dice: number[];
   die: number;
-  card: BattleCardId | null;
   total: number;
   losses: Units;
 }
@@ -194,7 +179,7 @@ export type GameEvent = { id: number } & (
       defense: BattleSide;
       attackerWins: boolean;
       retreat: number | null;
-      /** Almas que gana quien vence. */
+      /** Almas que saquea quien ataca, si vence. */
       spoils: number;
       /** Cartas que roba quien vence, por sus Coliseos. */
       cards: number;
@@ -207,16 +192,17 @@ export type GameEvent = { id: number } & (
   | { type: "swap"; player: PlayerId }
   /** Una misión pública que nadie ha cumplido deja sitio a otra. */
   | { type: "expire"; mission: MissionId }
-  | { type: "steal"; player: PlayerId; from: PlayerId }
-  | { type: "bribe"; player: PlayerId; sector: number }
-  | { type: "plague"; player: PlayerId; sector: number; victim: PlayerId; units: Units }
   | { type: "wheel"; player: PlayerId; ring: SpinRing; spin: Spin }
   | { type: "eruption"; player: PlayerId; sector: number }
   | { type: "defile"; player: PlayerId; sector: number }
   | { type: "awaken"; player: PlayerId; sector: number; previous: PlayerId | null }
   | { type: "card"; player: PlayerId; card: CardId }
-  | { type: "burn"; player: PlayerId; card: CardId; gain: Resource }
-  | { type: "offering"; player: PlayerId; cards: number }
+  | { type: "buy"; player: PlayerId }
+  | { type: "effect"; player: PlayerId; effect: Effect }
+  /** Quien jugó Edicto retira una misión pública. */
+  | { type: "edict"; player: PlayerId; mission: MissionId }
+  /** La rueda no mueve el anillo que anunciaba, porque está anclado. */
+  | { type: "held"; ring: SpinRing }
   | {
       type: "rotate";
       ring: SpinRing;
@@ -225,7 +211,7 @@ export type GameEvent = { id: number } & (
       cause: "wheel" | "card" | "passive";
     }
   | { type: "quake"; player: PlayerId; sector: number; building: BuildingId; level: number }
-  | { type: "fault"; player: PlayerId; sectors: [number, number] }
+  | { type: "fault" | "exchange"; player: PlayerId; sectors: [number, number] }
   | { type: "over"; winner: PlayerId }
 );
 
@@ -257,8 +243,8 @@ export interface PublicState {
   /** Pasos de 45° acumulados de cada anillo; el del trono es siempre 0. */
   rotation: [number, number, number, number];
   wheel: WheelFace;
+  effects: Effect[];
   discard: CardId[];
-  battle: Battle | null;
   events: GameEvent[];
   winner: PlayerId | null;
 }
@@ -286,6 +272,7 @@ export interface CardTarget {
   steps?: number;
   sector?: number;
   sector2?: number;
+  mission?: MissionId;
 }
 
 export type Action =
@@ -301,11 +288,10 @@ export type Action =
   | { type: "claim"; mission: MissionId }
   /** Cambia una misión secreta por otra. */
   | { type: "swap"; mission: MissionId }
-  | { type: "card"; card: CardId; target?: CardTarget }
-  | { type: "offering" }
-  | { type: "burn"; card: CardId; gain: Resource }
+  | { type: "card"; card: CardId; target: CardTarget }
+  /** Compra la primera carta del mazo sin saber cuál es. */
+  | { type: "buy" }
   | { type: "twist"; ring: SpinRing; spin: Spin }
-  | { type: "battleCard"; card: BattleCardId | null }
   | { type: "endTurn" };
 
 export type Result = { ok: true; state: GameState } | { ok: false; reason: string };

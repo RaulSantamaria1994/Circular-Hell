@@ -14,9 +14,7 @@ function idea(action: Action): string {
     case "recruit":
       return `recruit ${action.sector}`;
     case "card":
-    case "battleCard":
-    case "burn":
-      return `${action.type} ${action.card}`;
+      return `card ${action.card}`;
     default:
       return JSON.stringify(action);
   }

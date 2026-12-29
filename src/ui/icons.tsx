@@ -1,4 +1,5 @@
 import type { BuildingId, FactionId, Terrain, UnitType } from "../engine/index.ts";
+import { plural } from "./text.ts";
 
 /** Siluetas de 24 × 24. Los huecos salen de la regla `evenodd`. */
 const PATHS = {
@@ -48,6 +49,19 @@ const PATHS = {
   spin: "M12 3a9 9 0 0 1 8.500 6H24l-5 6.500L14 9h3.200A6 6 0 1 0 18 14h3.200A9.200 9.200 0 1 1 12 3z",
   undo: "M10 3 2.500 9.500 10 16v-4.500h4a3 3 0 0 1 0 6H6.500V21H14a6.500 6.500 0 0 0 0-13h-4z",
   dominion: "M12 1l3 7.500 8 .5-6.200 5L19 22l-7-4.300L5 22l2.200-8L1 9l8-.5z",
+  chain:
+    "M7 7.500h4V10H7a2 2 0 0 0 0 4h4v2.500H7a4.500 4.500 0 0 1 0-9zM13 7.500h4a4.500 4.500 0 0 1 0 9h-4V14h4a2 2 0 0 0 0-4h-4zM10.700 2h2.600v4h-2.600zM10.700 18h2.600v4h-2.600z",
+  bridge:
+    "M1.500 8h21v3h-21zM3 11h3.500v8H3zM17.500 11H21v8h-3.500zM6.500 19a5.500 5.500 0 0 1 11 0v-8h-11z",
+  anchor:
+    "M12 1.500a3 3 0 0 1 1.500 5.600V9H17v2.500h-3.500V19c2.500-.4 4.300-1.800 5-4l-2 .5 2.700-4.500 2.800 4.500-1.500-.2C19.800 19.500 16.500 22 12 22.500 7.500 22 4.200 19.500 3.500 15.300L2 15.500 4.800 11l2.700 4.500-2-.5c.7 2.200 2.500 3.600 5 4v-7.500H7V9h3.500V7.100A3 3 0 0 1 12 1.500zM12 3.500a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+  eclipse:
+    "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM14 4.500a7.500 7.500 0 1 1 0 15 7.500 7.500 0 1 1 0-15z",
+  truce: "M4 1.500h2.500V3H21l-3.500 5L21 13H6.500v9.500H4z",
+  trident:
+    "M12 .8l2.500 5-1.200.2v6h2c1.500 0 2.200-.8 2.200-2.300V7l-1.500.3L18.700 2l2.600 5.300L19.900 7v3.300c0 3.100-1.700 4.800-4.600 4.800h-2v8.100h-2.600v-8.100h-2c-2.900 0-4.600-1.700-4.600-4.800V7l-1.400.3L5.300 2 8 7.300 6.500 7v2.700C6.500 11.200 7.200 12 8.700 12h2V6l-1.200-.2z",
+  shield:
+    "M2.800 1.200C3.300 4 4.700 5.300 6.800 5.600 8.700 5.500 10.500 5 12 3.900c1.500 1.100 3.300 1.600 5.200 1.700 2.100-.3 3.500-1.600 4-4.400 1.800 3.600 1.500 6.600-.9 8.600v2.700c0 4.700-3 8.200-8.300 10.700-5.300-2.500-8.300-6-8.300-10.700V9.800C1.300 7.800 1 4.800 2.800 1.200zM12 8.200l-3 4.600 3 5.200 3-5.200z",
   cards: "M8 2h12v16H8zM4 6h2.500v13.500H17V22H4zM11 6v8h6V6z",
 } as const;
 
@@ -75,51 +89,76 @@ export function Icon({ name, size = 20, flip }: { name: Drawable; size?: number;
   );
 }
 
-const PIPS: Record<number, [number, number][]> = {
-  1: [[12, 12]],
-  2: [
-    [7, 7],
-    [17, 17],
-  ],
-  3: [
-    [7, 7],
-    [12, 12],
-    [17, 17],
-  ],
-  4: [
-    [7, 7],
-    [17, 7],
-    [7, 17],
-    [17, 17],
-  ],
-  5: [
-    [7, 7],
-    [17, 7],
-    [12, 12],
-    [7, 17],
-    [17, 17],
-  ],
-  6: [
-    [7, 6],
-    [17, 6],
-    [7, 12],
-    [17, 12],
-    [7, 18],
-    [17, 18],
-  ],
+/** Dónde va cada símbolo en una cara, y cuánto mide. */
+const FACES: Record<number, { size: number; at: [number, number][] }> = {
+  1: { size: 16, at: [[12, 12]] },
+  2: {
+    size: 9.5,
+    at: [
+      [7.5, 7.5],
+      [16.5, 16.5],
+    ],
+  },
+  3: {
+    size: 9,
+    at: [
+      [12, 7],
+      [7, 16.5],
+      [17, 16.5],
+    ],
+  },
+  4: {
+    size: 8.4,
+    at: [
+      [7.3, 7.3],
+      [16.7, 7.3],
+      [7.3, 16.7],
+      [16.7, 16.7],
+    ],
+  },
+  5: {
+    size: 6.8,
+    at: [
+      [6.3, 6.3],
+      [17.7, 6.3],
+      [12, 12],
+      [6.3, 17.7],
+      [17.7, 17.7],
+    ],
+  },
+  6: {
+    size: 6.4,
+    at: [
+      [7.5, 5.6],
+      [16.5, 5.6],
+      [7.5, 12],
+      [16.5, 12],
+      [7.5, 18.4],
+      [16.5, 18.4],
+    ],
+  },
 };
 
-export function Die({ value, muted }: { value: number; muted?: boolean }) {
+/** El símbolo de los dados de quien ataca y de quien defiende. */
+export type DieMark = "trident" | "shield";
+
+/** Un dado de batalla: cada símbolo de la cara suma 1 a su bando. */
+export function Die({ value, mark }: { value: number; mark: DieMark }) {
+  const { size, at } = FACES[value];
+  const symbols =
+    mark === "trident"
+      ? plural(value, "tridente", "tridentes")
+      : plural(value, "escudo", "escudos");
   return (
-    <svg
-      className={muted ? "die muted" : "die"}
-      viewBox="0 0 24 24"
-      role="img"
-      aria-label={`Dado: ${value}${muted ? ", descartado" : ""}`}
-    >
-      <rect x="1" y="1" width="22" height="22" rx="4" />
-      {PIPS[value].map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="2.300" />
+    <svg className="die" viewBox="0 0 24 24" role="img" aria-label={`Dado: ${symbols}`}>
+      <path className="body" d="M4.500 1h15L23 4.500v15L19.500 23h-15L1 19.500v-15z" />
+      {at.map(([x, y]) => (
+        <path
+          key={`${x}-${y}`}
+          d={PATHS[mark]}
+          fillRule="evenodd"
+          transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})`}
+        />
       ))}
     </svg>
   );

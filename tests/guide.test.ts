@@ -56,12 +56,12 @@ describe("primera partida guiada", () => {
       const lesson = lessonOf(learned);
       if (!lesson) break;
       const mine = decider(state) === 0;
-      if (mine && !state.battle && !LESSONS[lesson].wants) {
+      if (mine && !LESSONS[lesson].wants) {
         learned = [...learned, lesson];
         rounds.set(lesson, state.round);
         continue;
       }
-      const move = mine && !state.battle ? lessonMove(state, lesson) : undefined;
+      const move = mine ? lessonMove(state, lesson) : undefined;
       const action = move ?? chooseAction(viewFor(state, decider(state)), mine ? "hard" : "easy");
       if (mine) learned = learn(learned, state, action);
       for (const id of learned) if (!rounds.has(id)) rounds.set(id, state.round);
@@ -78,11 +78,6 @@ describe("primera partida guiada", () => {
     const learned = learn(["goal"], state, action);
     expect(learned).toEqual(["goal", "end"]);
     expect(lessonOf(learned)).toBe("march");
-  });
-
-  it("que te ataquen no enseña a atacar", () => {
-    const { state } = guidedMatch();
-    expect(learn([], state, { type: "battleCard", card: null })).toEqual([]);
   });
 
   it("dice qué tocar e ilumina el sector, y deja de hacerlo al elegirlo", () => {
@@ -143,13 +138,9 @@ describe("primera partida guiada", () => {
       /Acaba el turno/,
       (s: GameState) => Object.assign(sectorAt(s, 3, 0).units, noUnits()),
     ],
-    ["build", /quema una carta/, () => {}],
-    ["recruit", /quema una carta/, (s: GameState) => Object.assign(s.players[0], { souls: 0 })],
-    [
-      "research",
-      /Quema una carta/,
-      (s: GameState) => Object.assign(s.players[0], { brimstone: 0 }),
-    ],
+    ["build", /acaba el turno/, () => {}],
+    ["recruit", /acaba el turno/, (s: GameState) => Object.assign(s.players[0], { souls: 0 })],
+    ["research", /Acaba el turno/, (s: GameState) => Object.assign(s.players[0], { brimstone: 0 })],
     ["claim", /Todavía no.*Llevas/, () => {}],
   ] as const)("si %s no se puede, dice qué hacer", (id, advice, prepare) => {
     const { state } = guidedMatch();

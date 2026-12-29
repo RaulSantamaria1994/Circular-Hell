@@ -3,14 +3,14 @@ import {
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
-  burnGain,
   type CardId,
-  type CardKind,
   CHAMPIONS,
   EFFECTS,
+  type Effect,
   FACTIONS,
   type FactionId,
   type GameEvent,
+  isEclipsed,
   MISSIONS,
   type MissionId,
   type Player,
@@ -40,7 +40,7 @@ export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passiv
   mammon: {
     name: "Mammón",
     sin: "Avaricia",
-    passive: `Cosecha ${FACTIONS.mammon.brimstone} azufre más en cada turno y gana ${FACTIONS.mammon.burn} más al quemar cartas.`,
+    passive: `Cosecha ${FACTIONS.mammon.brimstone} azufre más en cada turno y cada carta le cuesta ${FACTIONS.mammon.cardDiscount} menos.`,
   },
   belcebu: {
     name: "Belcebú",
@@ -128,7 +128,7 @@ export const TECH_TEXT: Record<TechBranch, { name: string; free: string }> = {
   },
   abyss: {
     name: "Abismo",
-    free: "Los cataclismos no gastan acción.",
+    free: "Jugar cartas no gasta acción.",
   },
 };
 
@@ -192,7 +192,7 @@ export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
     name: "Cazador",
     goal: `Vence a un guardián de fuerza ${RULES.strongGuardian} o más.`,
   },
-  chaos: { name: "Caos", goal: `Juega ${target("chaos")} cataclismos en un turno.` },
+  chaos: { name: "Caos", goal: `Juega ${target("chaos")} cartas en un turno.` },
   whirl: { name: "Vértigo", goal: `Gira anillos ${target("whirl")} pasos en un turno.` },
   holdout: {
     name: "Resistencia",
@@ -278,48 +278,6 @@ export function techUnlock(branch: TechBranch, level: 1 | 2 | 3, faction: Factio
 }
 
 export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
-  fury: { name: "Furia", effect: `+${EFFECTS.fury} en esta batalla.` },
-  smash: { name: "Golpe brutal", effect: `+${EFFECTS.smash} en esta batalla.` },
-  loaded: { name: "Dados cargados", effect: "Tiras dos dados y te quedas el mejor." },
-  fodder: { name: "Carne de cañón", effect: "Tu bando no sufre bajas, ganes o pierdas." },
-  curse: { name: "Maldición", effect: "El dado rival vale 1." },
-  ambush: { name: "Emboscada", effect: `+${EFFECTS.ambush} si defiendes.` },
-  rescue: {
-    name: "Refuerzos",
-    effect: `Si defiendes, +${EFFECTS.rescuePerArmy} por cada sector vecino tuyo con tropas.`,
-  },
-  revenge: {
-    name: "Represalia",
-    effect: "Si pierdes al defender, muere la mitad de los atacantes, nunca el último.",
-  },
-  stampede: {
-    name: "Estampida",
-    effect: `+${EFFECTS.stampedePerHound} por cada Cerbero tuyo en la batalla.`,
-  },
-  swarm: {
-    name: "Enjambre",
-    effect: `+${EFFECTS.swarmPerImp} por cada Diablillo tuyo en la batalla.`,
-  },
-  carnage: {
-    name: "Sin cuartel",
-    effect: `+${EFFECTS.carnage} en esta batalla. Si ganas, mueren todas las tropas rivales.`,
-  },
-  spoils: { name: "Botín", effect: `Si ganas, te llevas ${EFFECTS.spoilsSouls} almas.` },
-  silence: { name: "Silencio", effect: "Anula la carta de combate rival." },
-  frenzy: { name: "Frenesí", effect: "Tienes una acción más este turno." },
-  tithe: { name: "Diezmo", effect: `Cada rival te da ${EFFECTS.tithePerRival} alma, si la tiene.` },
-  alchemy: { name: "Alquimia", effect: `Ganas ${EFFECTS.alchemyBrimstone} azufre.` },
-  eye: { name: "Ojo del abismo", effect: `Robas ${EFFECTS.eyeCards} cartas.` },
-  thief: { name: "Ladrón", effect: "Quitas una carta al azar al rival que más tiene." },
-  bribe: {
-    name: "Soborno",
-    effect: "Descubres un sector vecino al tuyo y su guardián se marcha. No vale en el Trono.",
-  },
-  horde: {
-    name: "Horda",
-    effect: `Aparecen ${EFFECTS.hordeImps} Diablillos en un sector tuyo con sitio.`,
-  },
-  plague: { name: "Peste", effect: "Muere la tropa más débil de un ejército rival." },
   gear: { name: "Engranaje", effect: "Gira un anillo un paso." },
   vortex: { name: "Vórtice", effect: `Gira un anillo de uno a ${EFFECTS.vortexSteps} pasos.` },
   surge: {
@@ -355,25 +313,55 @@ export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
     name: "Despertar",
     effect: `Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza ${RULES.awakenedGuardian}. Tiene que estar descubierto y sin guardián, y no vale en el Trono ni en ciudadelas.`,
   },
+  chain: { name: "Cadena", effect: "Dos sectores vecinos dejan de serlo hasta tu próximo turno." },
+  bridge: {
+    name: "Puente",
+    effect: "Dos sectores del mismo anillo son vecinos hasta tu próximo turno.",
+  },
+  anchor: {
+    name: "Ancla",
+    effect: "Un anillo no gira hasta tu próximo turno, ni con la rueda ni con cartas.",
+  },
+  edict: { name: "Edicto", effect: "Retiras una misión pública y sale otra en su lugar." },
+  eclipse: {
+    name: "Eclipse",
+    effect: "Los pozos de un anillo no dan almas a tus rivales hasta tu próximo turno.",
+  },
+  truce: {
+    name: "Tregua",
+    effect:
+      "Hasta tu próximo turno, en un sector solo puede entrar su dueño. No vale en ciudadelas.",
+  },
+  exchange: {
+    name: "Permuta",
+    effect:
+      "Un sector del anillo medio y uno del exterior cambian de sitio. Tienen que estar descubiertos, y las ciudadelas no se mueven.",
+  },
 };
 
-export const KIND_TEXT: Record<CardKind, string> = {
-  battle: "Combate",
-  turn: "Rápida",
-  cataclysm: "Cataclismo",
-};
+/** Lo que dura una carta: o se nota y acaba, o sigue hasta el próximo turno de quien la jugó. */
+const LASTING: CardId[] = ["chain", "bridge", "anchor", "eclipse", "truce"];
+export const cardKind = (card: CardId) => (LASTING.includes(card) ? "lasting" : "instant");
+export const KIND_TEXT = { instant: "Al momento", lasting: "Hasta tu próximo turno" };
 
 /** Qué hay que tocar en el tablero para apuntar una carta. */
 export const AIM_TEXT: Partial<Record<CardId, [string, string?]>> = {
   quake: ["Toca el edificio que pierde un nivel."],
-  bribe: ["Toca el sector vecino que quieres descubrir."],
-  horde: ["Toca el sector tuyo donde aparecen."],
-  plague: ["Toca el ejército rival."],
   eruption: ["Toca un pozo o un filón tuyo."],
   defile: ["Toca el sector tuyo que se convierte en ruinas."],
   awaken: ["Toca el sector donde despierta el guardián."],
   fault: ["Toca el primer sector.", "Toca el sector con el que cambia de sitio."],
   rift: ["Toca el ejército que viaja.", "Toca su destino en el mismo anillo."],
+  chain: ["Toca el primer sector.", "Toca el vecino del que lo separas."],
+  bridge: ["Toca el primer sector.", "Toca el sector de su anillo con el que lo unes."],
+  truce: ["Toca el sector que proteges."],
+  exchange: [
+    "Toca el primer sector.",
+    "Toca el sector del otro anillo con el que cambia de sitio.",
+  ],
+  anchor: ["Elige el anillo que no girará."],
+  eclipse: ["Elige el anillo cuyos pozos no darán almas."],
+  edict: ["Elige la misión pública que se va."],
 };
 
 export const RING_TEXT: Record<Ring, string> = {
@@ -455,14 +443,63 @@ export const spinText = (steps: number) =>
 export const damageText = (type: UnitType, player: Player | null) =>
   UNITS[type].damage + (type === "colossus" && player?.elite.includes(type) ? EFFECTS.elite : 0);
 
+/** El nombre de un sector dentro de una frase. */
+function placeText(state: Pick<PublicState, "players" | "sectors">, id: number): string {
+  const name = sectorName(state, state.sectors[id]);
+  return name.startsWith("Ciudadela") ? name : name.toLowerCase();
+}
+
+function effectEvent(state: PublicState, effect: Effect): string {
+  switch (effect.card) {
+    case "chain":
+    case "bridge": {
+      const [one, other] = effect.sectors.map((id) => placeText(state, id));
+      return `${effect.card === "chain" ? "Dejan de ser vecinos" : "Pasan a ser vecinos"}: ${one} y ${other}.`;
+    }
+    case "anchor":
+      return `El ${RING_TEXT[effect.ring]} queda anclado.`;
+    case "eclipse":
+      return `Los pozos del ${RING_TEXT[effect.ring]} dejan de dar almas.`;
+    case "truce":
+      return `Tregua: ${placeText(state, effect.sector)}.`;
+  }
+}
+
+function effectOn(state: PublicState, sector: Sector, effect: Effect): string | null {
+  switch (effect.card) {
+    case "chain":
+    case "bridge": {
+      if (!effect.sectors.includes(sector.id)) return null;
+      const other = effect.sectors[effect.sectors[0] === sector.id ? 1 : 0];
+      const link = effect.card === "chain" ? "no es vecino de" : "es vecino de";
+      return `${link} ${placeText(state, other)}`;
+    }
+    case "anchor":
+      return effect.ring === sector.ring ? "su anillo no gira" : null;
+    case "eclipse":
+      return isEclipsed({ effects: [effect] }, sector) ? "no da almas" : null;
+    case "truce":
+      return effect.sector === sector.id ? "solo entra su dueño" : null;
+  }
+}
+
+/** Lo que las cartas en curso le hacen a un sector, y hasta cuándo. */
+export function effectsOn(state: PublicState, sector: Sector): string[] {
+  const lines: string[] = [];
+  for (const effect of state.effects) {
+    const what = effectOn(state, sector, effect);
+    const whose = playerName(state, effect.player);
+    if (what)
+      lines.push(`${CARD_TEXT[effect.card].name}: ${what} hasta el próximo turno de ${whose}.`);
+  }
+  return lines;
+}
+
 /** Una línea de crónica, o `null` si el suceso no se cuenta. */
 export function eventText(state: PublicState, event: GameEvent): string | null {
   const who = "player" in event ? playerName(state, event.player) : "";
   const troops = (units: Units, player: number) => unitsText(units, state.players[player].faction);
-  const at = (id: number) => {
-    const name = sectorName(state, state.sectors[id]);
-    return name.startsWith("Ciudadela") ? name : name.toLowerCase();
-  };
+  const at = (id: number) => placeText(state, id);
   switch (event.type) {
     case "turn":
       return `Ronda ${event.round}. Turno de ${who}.`;
@@ -503,12 +540,6 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
       return `${who} cambia una misión secreta.`;
     case "expire":
       return `Nadie ha cumplido misiones públicas: se va ${MISSION_TEXT[event.mission].name}.`;
-    case "steal":
-      return `${who} quita una carta ${toPlayer(state, event.from)}.`;
-    case "bribe":
-      return `${who} soborna y descubre: ${at(event.sector)}.`;
-    case "plague":
-      return `La peste mata ${troops(event.units, event.victim)} de ${playerName(state, event.victim)}.`;
     case "wheel":
       return `${who} truca la rueda: girará el ${RING_TEXT[event.ring]}, ${spinText(event.spin)}.`;
     case "eruption":
@@ -521,10 +552,14 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
         : `Un guardián arrebata a ${playerName(state, event.previous)}: ${at(event.sector)}.`;
     case "card":
       return `${who} juega ${CARD_TEXT[event.card].name}.`;
-    case "burn":
-      return `${who} quema una carta por ${resourceText(event.gain, burnGain(state.players[event.player].faction))}.`;
-    case "offering":
-      return `${who} hace una ofrenda y roba ${plural(event.cards, "carta", "cartas")}.`;
+    case "buy":
+      return `${who} compra una carta.`;
+    case "effect":
+      return effectEvent(state, event.effect);
+    case "edict":
+      return `Se va la misión ${MISSION_TEXT[event.mission].name} y sale otra.`;
+    case "held":
+      return `La rueda no mueve el ${RING_TEXT[event.ring]}: está anclado.`;
     case "rotate":
       return `${event.cause === "wheel" ? "La rueda gira" : `${who} gira`} el ${RING_TEXT[event.ring]} ${spinText(event.steps)}.`;
     case "quake":
@@ -533,6 +568,8 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
         : `Cae un edificio: ${BUILDING_TEXT[event.building].name}.`;
     case "fault":
       return "Dos sectores cambian de sitio.";
+    case "exchange":
+      return "Dos sectores cambian de anillo.";
     case "over":
       return `${playerName(state, event.winner)} gobierna el infierno.`;
     default:

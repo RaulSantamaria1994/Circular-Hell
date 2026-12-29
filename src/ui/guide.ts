@@ -1,5 +1,6 @@
 import {
   type Action,
+  cardPrice,
   createGame,
   FACTION_IDS,
   type GameView,
@@ -13,7 +14,7 @@ import {
   type Sector,
 } from "../engine/index.ts";
 import type { Match } from "./storage.ts";
-import { MISSION_TEXT, resourceText, TAB_TEXT, type Tab } from "./text.ts";
+import { MISSION_TEXT, TAB_TEXT, type Tab } from "./text.ts";
 
 /** Las lecciones de la primera partida, en orden. */
 export const LESSON_IDS = [
@@ -108,7 +109,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
     now: ({ sector }) =>
       sector ? "Elige Mina, más abajo." : "Toca el sector que brilla, el que has conquistado.",
     blocked:
-      "La Mina necesita azufre y un pozo o un filón tuyo sin edificio. Si falta azufre, quema una carta o acaba el turno para cosechar; si falta sitio, conquista uno.",
+      "La Mina necesita azufre y un pozo o un filón tuyo sin edificio. Si falta azufre, acaba el turno para cosechar; si falta sitio, conquista uno.",
   },
   recruit: {
     title: "Invoca",
@@ -117,7 +118,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
     now: ({ sector }) =>
       sector ? "Más abajo, añade tropas con + y pulsa Invocar." : "Toca tu ciudadela, que brilla.",
     blocked:
-      "Te faltan almas o sitio en la ciudadela. Si faltan almas, quema una carta o acaba el turno para cosechar; si falta sitio, saca tropas de allí.",
+      "Te faltan almas o sitio en la ciudadela. Si faltan almas, acaba el turno para cosechar; si falta sitio, saca tropas de allí.",
   },
   end: {
     title: "Acaba el turno",
@@ -150,10 +151,10 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   cards: {
     title: "Cartas",
-    text: `Robas una en cada cosecha. Puedes jugarla o quemarla para ganar ${resourceText("souls", RULES.burnGain)} o ${RULES.burnGain} azufre. Quemar no gasta acción.`,
-    wants: (_, action) => action.type === "burn" || action.type === "card",
-    now: () => "Juega o quema una carta. Las de batalla se guardan para pelear.",
-    blocked: "No te quedan cartas: robas una en la próxima cosecha.",
+    text: `Cambian el tablero y las reglas. Se compran a ciegas por ${cardPrice("baal")} azufre, sin gastar acción. Jugarlas no cuesta nada, pero gasta una acción.`,
+    wants: (_, action) => action.type === "buy" || action.type === "card",
+    now: () => "Juega tu carta o pulsa Comprar carta.",
+    blocked: "Te falta azufre para comprar una: acaba el turno para cosechar más.",
     tab: "hand",
   },
   research: {
@@ -161,7 +162,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
     text: "Cada nivel de tecnología abre un edificio especial o una tropa nueva. Con Guerra I puedes levantar el Coliseo; con Industria I, la Forja.",
     wants: (_, action) => action.type === "research",
     now: () => "Elige una rama y pulsa Investigar.",
-    blocked: `El primer nivel cuesta ${RULES.techCost[0]} azufre. Quema una carta o acaba el turno para cosechar más.`,
+    blocked: `El primer nivel cuesta ${RULES.techCost[0]} azufre. Acaba el turno para cosechar más.`,
     tab: "research",
   },
   claim: {
@@ -172,13 +173,13 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   farewell: {
     title: "Ya sabes jugar",
-    text: "Lo demás se aprende sobre la marcha: edificios especiales, tropas nuevas y cataclismos que giran los anillos.",
+    text: "Lo demás se aprende sobre la marcha: edificios especiales, tropas nuevas y cartas que giran los anillos.",
     now: () => "Lo tienes todo en Reglas, al final de la pantalla.",
   },
 };
 
 /** Tablero de la primera partida: junto a la ciudadela de Baal hay un pozo y un filón. */
-const GUIDE_SEED = 823;
+const GUIDE_SEED = 134;
 
 export const guidedMatch = (): Match => ({
   state: createGame({ seed: GUIDE_SEED, factions: FACTION_IDS }),

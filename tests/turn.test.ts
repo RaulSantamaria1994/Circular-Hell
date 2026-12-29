@@ -16,7 +16,7 @@ function started() {
   match.state.sectors[to].revealed = true;
   const read: Match = { ...match, guide: ["goal"] };
   const march: Action = { type: "march", from, to, units: { ...noUnits(), hound: 1 } };
-  return { read, marched: play(read, march), to };
+  return { read, marched: play(read, march), to, home: from };
 }
 
 it("deshacer devuelve la lección que enseñó la acción, de una en una", () => {
@@ -35,12 +35,10 @@ it("deshacer devuelve la lección que enseñó la acción, de una en una", () =>
 });
 
 it("no quita lo aprendido antes ni lo leído después", () => {
-  const { marched, to } = started();
+  const { marched, to, home } = started();
   const built = play(marched, { type: "build", sector: to, building: "mine" });
-  const [card] = built.state.players[0].hand;
-  if (!card) throw new Error("Falta una carta.");
-  const burnt = play(built, { type: "burn", card, gain: "souls" });
-  expect(rewind(burnt).guide).toEqual(built.guide);
+  const again: Action = { type: "march", from: to, to: home, units: { ...noUnits(), hound: 1 } };
+  expect(rewind(play(built, again)).guide).toEqual(built.guide);
   const later: Match = { ...built, guide: [...(built.guide ?? []), "spin"] };
   expect(rewind(later).guide).toEqual([...(marched.guide ?? []), "spin"]);
 });

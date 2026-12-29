@@ -5,6 +5,7 @@ import {
   decider,
   type GameState,
   legalActions,
+  noUnits,
   type PlayerId,
   type Seed,
 } from "../src/engine/index.ts";
@@ -149,11 +150,12 @@ describe("la sala", () => {
 });
 
 describe("deshacer", () => {
-  /** Quema la primera carta de la mano: no descubre nada. */
-  const burn = (room: Room, key: string, now: number) => {
-    const card = roomView(room, key, now).view?.players[room.seats.indexOf(turnOf(room))].hand[0];
-    if (!card) throw new Error("No quedan cartas.");
-    expect(act(room, key, { type: "burn", card, gain: "souls" }, now)).toBeNull();
+  /** Invoca un Diablillo en la ciudadela: no descubre nada. */
+  const recruit = (room: Room, key: string, now: number) => {
+    const sector = room.state?.sectors.find((s) => s.home === room.seats.indexOf(turnOf(room)));
+    if (!sector) throw new Error("Falta la ciudadela.");
+    const units = { ...noUnits(), imp: 1 };
+    expect(act(room, key, { type: "recruit", sector: sector.id, units }, now)).toBeNull();
   };
   const back = (room: Room, key: string, now: number, move = room.move) =>
     tell(room, key, { type: "undo", move }, now);
@@ -161,12 +163,12 @@ describe("deshacer", () => {
   it("vuelve atrás de una en una, y solo quien juega", () => {
     const room = playing();
     const now = until(room, ANA);
-    const hands = () => room.state?.players.map((player) => player.hand);
-    const before = structuredClone(hands());
+    const board = () => [room.state?.players, room.state?.sectors];
+    const before = structuredClone(board());
     expect(roomView(room, ANA, now).undo).toBe(false);
     expect(back(room, ANA, now)).toMatch(/Ya no/);
-    burn(room, ANA, now);
-    burn(room, ANA, now);
+    recruit(room, ANA, now);
+    recruit(room, ANA, now);
     expect(roomView(room, ANA, now).undo).toBe(true);
     expect(roomView(room, BRUNO, now).undo).toBe(false);
     expect(back(room, BRUNO, now)).toBe("No es tu turno.");
@@ -175,7 +177,7 @@ describe("deshacer", () => {
     expect(back(room, ANA, now)).toBeNull();
     expect(back(room, ANA, now)).toBeNull();
     expect(room.move).toBe(move + 2);
-    expect(hands()).toEqual(before);
+    expect(board()).toEqual(before);
     expect(back(room, ANA, now)).toMatch(/Ya no/);
   });
 
@@ -183,10 +185,10 @@ describe("deshacer", () => {
     const room = playing();
     const now = until(room, ANA);
     const left = roomView(room, ANA, now).left as number;
-    burn(room, ANA, now + 5000);
+    recruit(room, ANA, now + 5000);
     back(room, ANA, now + 9000);
     expect(roomView(room, ANA, now + 9000).left).toBe(left - 9000);
-    burn(room, ANA, now + 9000);
+    recruit(room, ANA, now + 9000);
     act(room, ANA, { type: "endTurn" }, now + 9000);
     expect(room.past).toEqual([]);
   });
@@ -195,7 +197,7 @@ describe("deshacer", () => {
     const room = playing();
     const now = until(room, ANA);
     const { faction } = turnOf(room);
-    burn(room, ANA, now);
+    recruit(room, ANA, now);
     tell(room, ANA, { type: "leave" }, now);
     const eva = "clave-de-eva-000000000";
     expect(tell(room, eva, { type: "sit", faction, name: "Eva" }, now)).toBeNull();
@@ -205,7 +207,7 @@ describe("deshacer", () => {
   it("no deshace lo que ha jugado la IA por ti", () => {
     const room = playing();
     const now = until(room, ANA);
-    burn(room, ANA, now);
+    recruit(room, ANA, now);
     room.deadline = now + 1000;
     tick(room, now + 1000);
     expect(turnOf(room).away).toBe(true);
@@ -220,7 +222,7 @@ describe("deshacer", () => {
     delete room.past;
     expect(roomView(room, ANA, now).undo).toBe(false);
     expect(back(room, ANA, now)).toMatch(/Ya no/);
-    burn(room, ANA, now);
+    recruit(room, ANA, now);
     expect(back(room, ANA, now)).toBeNull();
   });
 });
@@ -313,61 +315,6 @@ describe("el reloj", () => {
     expect(turnOf(room)).toMatchObject({ key: ANA, away: false, leftAt: null });
   });
 
-  it("el turno se para mientras el otro elige carta para defenderse", () => {
-    for (let seed = 1; seed < 40; seed++) {
-      const room = playing(seed);
-      let now = START;
-      let deadline = 0;
-      while (room.state?.winner === null && room.state.round < 9) {
-        const seat = turnOf(room);
-        const player = decider(room.state);
-        const attacked = room.state.battle?.step === "defender" && seat.key;
-        if (attacked) {
-          const left = deadline - room.movedAt;
-          expect(roomView(room, seat.key as string, now).left).toBe(TIMES.defense);
-          expect(
-            act(room, seat.key as string, { type: "battleCard", card: null }, now + 9000),
-          ).toBe(null);
-          expect(room.deadline).toBe(now + 9000 + left);
-          return;
-        }
-        now += 1000;
-        deadline = room.deadline;
-        const view = roomView(room, seat.key ?? "", now).view;
-        if (seat.key && view) act(room, seat.key, chooseAction(view), now);
-        else tick(room, Math.max(now, dueAt(room) as number));
-        now = Math.max(now, room.movedAt);
-        expect(player).toBeLessThan(4);
-      }
-    }
-    throw new Error("Ninguna partida ha dado el caso.");
-  });
-
-  it("quien vuelve mientras su rival se defiende también tiene medio minuto", () => {
-    for (let seed = 1; seed < 60; seed++) {
-      const room = playing(seed);
-      let now = START;
-      while (room.state?.winner === null && room.state.round < 9) {
-        const seat = turnOf(room);
-        const attacker = room.seats[room.state.active];
-        if (room.state.battle?.step === "defender" && seat.key && attacker.key) {
-          // Como si la IA jugara por él desde hace rato.
-          attacker.away = true;
-          room.turnLeft = -60_000;
-          tell(room, attacker.key, { type: "back" }, now);
-          act(room, seat.key, { type: "battleCard", card: null }, now);
-          expect(room.deadline).toBe(now + TIMES.comeback);
-          return;
-        }
-        now = Math.max(now + 1000, seat.key ? 0 : (dueAt(room) as number));
-        const view = roomView(room, seat.key ?? "", now).view;
-        if (seat.key && view) act(room, seat.key, chooseAction(view), now);
-        else tick(room, now);
-      }
-    }
-    throw new Error("Ninguna partida ha dado el caso.");
-  });
-
   it("el margen de quien vuelve se da una vez por turno", () => {
     const ways: ((room: Room, now: number) => void)[] = [
       (room, now) => tell(room, ANA, { type: "back" }, now),
@@ -437,7 +384,7 @@ describe("el reloj", () => {
     tick(room, late);
     expect(act(room, ANA, { type: "improve", sector: 0 }, late)).not.toBeNull();
     expect(turnOf(room).away).toBe(true);
-    expect(act(room, ANA, { type: "offering" }, late)).toBeNull();
+    expect(act(room, ANA, { type: "buy" }, late)).toBeNull();
     expect(turnOf(room)).toMatchObject({ key: ANA, away: false });
   });
 
@@ -475,7 +422,6 @@ it("una partida entera acaba, también tras guardarse y leerse en cada paso", ()
     const { key } = turnOf(room);
     const view = key && roomView(room, key, now).view;
     if (key && view) {
-      expect(legalActions(view).length).toBeGreaterThan(1);
       expect(act(room, key, chooseAction(view), now)).toBeNull();
     } else {
       now = dueAt(room) as number;
@@ -497,9 +443,7 @@ describe("los mensajes", () => {
       for (let i = 0; i < 150 && room.state?.winner === null; i++) {
         for (const action of legalActions(room.state)) {
           seen.add(action.type);
-          const { target, ...rest } = { target: undefined, ...action };
-          const clean = target ? { ...rest, target } : rest;
-          expect(parsed(action)).toEqual({ type: "act", move: 1, action: clean });
+          expect(parsed(action)).toEqual({ type: "act", move: 1, action });
         }
         for (const seat of room.seats) seat.away = true;
         tick(room, dueAt(room) as number);
@@ -526,9 +470,10 @@ describe("los mensajes", () => {
       { type: "build", sector: 1, building: "constructor" },
       { type: "card", card: "__proto__" },
       { type: "card", card: "quake", target: { steps: "1" } },
-      { type: "burn", card: "quake", gain: "dominion" },
+      { type: "card", card: "quake" },
+      { type: "card", card: "edict", target: { mission: "constructor" } },
       { type: "twist", ring: 4, spin: 1 },
-      { type: "battleCard" },
+      { type: "burn", card: "quake", gain: "souls" },
     ])
       expect(parsed(action), JSON.stringify(action)).toBeNull();
   });

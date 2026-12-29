@@ -15,9 +15,10 @@ describe("qué suena", () => {
   it("suenan las acciones propias y no las de los rivales", () => {
     for (const type of ["march", "recruit", "build", "research", "card", "claim", "turn"])
       expect(cues({ type, player: 0 })).toEqual([type]);
-    for (const type of ["march", "recruit", "build", "research", "card", "turn", "burn"])
+    for (const type of ["march", "recruit", "build", "research", "card", "turn", "buy"])
       expect(cues({ type, player: 1 })).toEqual([]);
     expect(cues({ type: "claim", player: 1 })).toEqual(["claimFar"]);
+    expect(cues({ type: "buy", player: 0 })).toEqual(["card"]);
   });
 
   it("una batalla suena según cómo le va a la persona, ataque o defienda", () => {
@@ -66,7 +67,6 @@ describe("los sonidos", () => {
     const buzzing = (Object.keys(SCORES) as Cue[]).filter((cue) => SCORES[cue].buzz);
     expect(buzzing).toEqual([
       "claim",
-      "attacked",
       "hurry",
       "battleWon",
       "battleLost",

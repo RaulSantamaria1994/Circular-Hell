@@ -68,8 +68,8 @@ it("docs/REGLAS.md repite las tablas de los datos del juego", () => {
       return row(name, place, ...need, resourceText("brimstone", cost), ...effects);
     }),
     ...CARD_IDS.map((id) => {
-      const { resource, cost, copies } = CARDS[id];
-      return row(CARD_TEXT[id].name, resourceText(resource, cost), copies, CARD_TEXT[id].effect);
+      const { copies } = CARDS[id];
+      return row(CARD_TEXT[id].name, copies, CARD_TEXT[id].effect);
     }),
   ];
   for (const line of expected) expect(rules).toContain(line);
@@ -89,10 +89,10 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `cuestan ${RULES.techCost.join(", ")} azufre`,
     `| Tener el Trono en tu cosecha | ${RULES.throneDominion} |`,
     `Haces hasta ${RULES.actionsPerTurn}`,
-    `Robas ${RULES.offeringCards} cartas`,
+    `cuesta ${RULES.cardCost} azufre`,
     `caben ${RULES.stackLimit} tropas`,
     `caben ${RULES.handLimit} cartas`,
-    `${RULES.startingHand} cartas, ${RULES.startingSouls} almas y ${RULES.startingBrimstone} azufre`,
+    `${RULES.startingHand} carta, ${RULES.startingSouls} almas y ${RULES.startingBrimstone} azufre`,
     `suma +${RULES.buildingDefense} por nivel al ejército que lo defiende`,
     `suma +${RULES.buildingDefense} por nivel de ese edificio`,
     `gana por ${RULES.pyrrhicMargin} o menos`,

@@ -26,6 +26,7 @@ import { Icon, unitIcon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
   damageText,
+  effectsOn,
   LEVEL_TEXT,
   needText,
   playerName,
@@ -133,6 +134,11 @@ export function SectorPanel(props: SectorPanelProps) {
           </>
         )}
       </p>
+      {effectsOn(view, sector).map((text) => (
+        <p key={text} className="effect">
+          {text}
+        </p>
+      ))}
 
       {active && garrison > 0 && (
         <div className="group">

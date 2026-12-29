@@ -10,7 +10,6 @@ import {
   FACTION_IDS,
   type FactionId,
   type GameState,
-  legalActions,
   type PlayerId,
   remember,
   type Seed,
@@ -24,8 +23,6 @@ const SECOND = 1000;
 /** Milisegundos de cada espera. */
 export const TIMES = {
   turn: 180 * SECOND,
-  /** Para elegir carta cuando te atacan. */
-  defense: 45 * SECOND,
   /** Lo que se espera a quien se desconecta cuando le toca. */
   grace: 20 * SECOND,
   /** Mínimo para quien vuelve en mitad de su turno. Se da una vez por turno. */
@@ -63,8 +60,6 @@ export interface Room {
   movedAt: number;
   /** Cuándo se le acaba el tiempo a quien decide. */
   deadline: number;
-  /** Lo que le quedaba al turno cuando se paró para que otro se defienda. */
-  turnLeft: number | null;
   /** Asientos que ya han gastado en este turno el margen de quien vuelve. */
   extended: number[];
   /** El demonio que ha llevado cada clave en esta partida: no se puede mirar la mano de otro. */
@@ -82,7 +77,6 @@ export const createRoom = (now: number): Room => ({
   move: 0,
   movedAt: now,
   deadline: now,
-  turnLeft: null,
   extended: [],
   owners: [],
   emptySince: now,
@@ -262,33 +256,19 @@ function apply(room: Room, action: Action, now: number, seed: Seed): string | nu
   const before = { ...(room.state as GameState), rng: seed };
   const result = applyAction(before, action);
   if (!result.ok) return result.reason;
-  let { state } = result;
-  // Sin carta de combate que jugar no hay nada que decidir.
-  while (state.battle && !byAi(room.seats[decider(state)]) && legalActions(state).length === 1) {
-    const next = applyAction(state, { type: "battleCard", card: null });
-    if (!next.ok) break;
-    state = next.state;
-  }
+  const { state } = result;
   room.past = remember(room.past ?? [], before, state);
   room.state = state;
   room.move++;
   room.movedAt = now;
 
-  const defending = state.battle?.step === "defender";
   if (state.round !== before.round || state.active !== before.active) {
     room.deadline = now + TIMES.turn;
-    room.turnLeft = null;
     room.extended = [];
     for (const seat of room.seats) {
       if (seat.returning) seat.away = false;
       seat.returning = false;
     }
-  } else if (defending && room.turnLeft === null) {
-    room.turnLeft = room.deadline - now;
-    room.deadline = now + TIMES.defense;
-  } else if (!defending && room.turnLeft !== null) {
-    room.deadline = now + room.turnLeft;
-    room.turnLeft = null;
   }
   return null;
 }
@@ -310,17 +290,12 @@ function comeBack(room: Room, seat: Seat, now: number): void {
 
 /** Si a quien vuelve le queda tiempo. La primera vez en cada turno se le asegura un mínimo. */
 function hasTime(room: Room, player: number, now: number): boolean {
-  if (!room.state) return true;
-  const deciding = decider(room.state) === player;
-  // Su turno está parado mientras el rival se defiende.
-  const paused = !deciding && room.state.active === player && room.turnLeft !== null;
-  if (!deciding && !paused) return true;
-  const left = deciding ? room.deadline - now : (room.turnLeft as number);
+  if (!room.state || decider(room.state) !== player) return true;
+  const left = room.deadline - now;
   if (left >= TIMES.comeback) return true;
   if (room.extended.includes(player)) return left > 0;
   room.extended.push(player);
-  if (deciding) room.deadline = now + TIMES.comeback;
-  else room.turnLeft = TIMES.comeback;
+  room.deadline = now + TIMES.comeback;
   return true;
 }
 

@@ -70,7 +70,7 @@ Cuentan lo que haces en el turno en que las cumples. Lo que lleves se pierde al 
 | Saqueo | Arrebata a otro demonio un sector con edificio. | 3 |
 | Avalancha | Conquista 3 sectores en un turno. | 2 |
 | Cazador | Vence a un guardián de fuerza 3 o más. | 2 |
-| Caos | Juega 2 cataclismos en un turno. | 2 |
+| Caos | Juega 2 cartas en un turno. | 2 |
 | Vértigo | Gira anillos 3 pasos en un turno. | 2 |
 | Resistencia | Rechaza un ataque de otro demonio desde tu turno anterior. | 3 |
 
@@ -93,7 +93,7 @@ Cada anillo gira por separado, en pasos de 45°. Tropas, edificios y dueños via
 | Ciudadela | 3 almas y 1 azufre |
 | Pozo de almas | Las almas que marca |
 | Filón de azufre | El azufre que marca |
-| Ruinas | 1 carta más |
+| Ruinas | 1 carta |
 | Osario | 1 alma |
 | Cráter | 1 azufre |
 | Trono | 2 de Dominio |
@@ -110,11 +110,11 @@ El Trono y las cuatro ciudadelas se ven desde el principio. Los demás sectores 
 
 ## Preparación
 
-Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 3 cartas, 3 almas y 3 azufre. Quienes juegan en segundo y tercer lugar reciben 1 alma más, y quien juega en cuarto, 2 más.
+Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 1 carta, 3 almas y 3 azufre. Quienes juegan en segundo y tercer lugar reciben 1 alma más, y quien juega en cuarto, 2 más.
 
 ## Tu turno
 
-1. **Cosecha.** Recibes lo que dan tus sectores, robas 1 carta y repones tus misiones secretas.
+1. **Cosecha.** Recibes lo que dan tus sectores y repones tus misiones secretas.
 2. **Acciones.** Haces hasta 3, en el orden que quieras y repitiendo si quieres:
 
 | Acción | Qué haces |
@@ -125,17 +125,16 @@ Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 3 carta
 | Mejorar | Pagas azufre y subes a nivel II un edificio tuyo o un tipo de tropa. |
 | Investigar | Pagas azufre y subes un nivel en una rama de tecnología. |
 | Cambiar una misión | Descartas una misión secreta y robas otra. |
-| Jugar un cataclismo | Pagas azufre y cambias el tablero con una carta. |
-| Ofrenda | Robas 2 cartas. |
+| Jugar una carta | Cambias el tablero o las reglas. No cuesta nada más. |
 
-Las cartas rápidas no gastan acción. Tampoco quemar cartas: en tu turno puedes descartar cualquier carta para ganar 1 alma o 1 azufre.
+Comprar una carta cuesta 2 azufre y no gasta acción. Es la primera del mazo, y no sabes cuál es hasta que la tienes.
 
 Si te equivocas, puedes deshacer lo que has hecho en el turno, de lo último a lo primero. No se deshace una acción que tira dados, roba cartas o misiones, o descubre un sector, ni nada de lo que hiciste antes de ella. Tampoco se deshace acabar el turno.
 
 Tres límites valen siempre:
 
 - En un sector caben 5 tropas.
-- En la mano caben 6 cartas; con la mano llena no robas.
+- En la mano caben 6 cartas; con la mano llena no robas ni compras.
 - Un sector admite un edificio, y en las ciudadelas no se construye.
 
 ## Marchar y conquistar
@@ -150,9 +149,9 @@ Una ciudadela solo la pisa su dueño, así que nadie queda eliminado.
 
 Hay batalla cuando entras en un sector con guardián, con tropas rivales o con un Bastión rival.
 
-1. Quien ataca elige una carta de combate, o ninguna, sin enseñarla.
-2. Quien defiende elige la suya, o ninguna. Los guardianes no juegan cartas.
-3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Si el sector tiene otro edificio y tropas, suma +2 por nivel de ese edificio. Un guardián suma su fuerza.
+Cada bando tira un dado y suma el daño de sus tropas, sus mejoras y sus Forjas. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Si el sector tiene otro edificio y tropas, suma +2 por nivel de ese edificio. Un guardián suma su fuerza.
+
+Las caras del dado llevan de 1 a 6 símbolos, y cada uno suma 1: tridentes para quien ataca y escudos para quien defiende.
 
 Gana la suma mayor. El empate es de quien defiende.
 
@@ -169,14 +168,14 @@ Un guardián que pierde desaparece. Uno que gana conserva toda su fuerza.
 
 Cuando los cuatro han jugado, gira un paso el anillo que anuncia la rueda, y la rueda anuncia el giro siguiente. Siempre sabes qué anillo girará al acabar la ronda y hacia dónde.
 
-La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta que han salido todas, salvo que alguien juegue Rueda trucada.
+La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta que han salido todas, salvo que alguien juegue Rueda trucada. Si el anillo que anuncia está sujeto por un Ancla, no se mueve, y la rueda anuncia el giro siguiente igual.
 
 ## Demonios
 
 | Demonio | Pecado | Habilidad |
 | --- | --- | --- |
 | Baal | Ira | Suma +1 al atacar y saquea 1 alma en cada ataque que gana. |
-| Mammón | Avaricia | Cosecha 1 azufre más en cada turno y gana 1 más al quemar cartas. |
+| Mammón | Avaricia | Cosecha 1 azufre más en cada turno y cada carta le cuesta 1 menos. |
 | Belcebú | Gula | Devora a sus caídos: gana 1 alma por cada tropa suya que muere. |
 | Leviatán | Envidia | Una vez por turno gira gratis un anillo un paso y gana 1 alma. |
 
@@ -190,7 +189,7 @@ Hay tres ramas de tres niveles. Investigar un nivel gasta una acción, y los niv
 | --- | --- | --- | --- | --- |
 | Guerra | Coliseo | Verdugo | Unidad propia | Tu primera marcha de cada turno no gasta acción. |
 | Industria | Forja | Pandemónium | Unidad propia | Construir y mejorar edificios no gasta acción. |
-| Abismo | Altar | Espectro | Unidad propia | Los cataclismos no gastan acción. |
+| Abismo | Altar | Espectro | Unidad propia | Jugar cartas no gasta acción. |
 
 La primera rama que completas te da acceso a tu unidad propia, sea cual sea. La tecnología hace falta para construir un edificio o invocar una tropa. Si conquistas un edificio, funciona aunque no la tengas.
 
@@ -259,61 +258,45 @@ Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 
 ## Cartas
 
-El mazo tiene 66 cartas de 32 clases, todas de un solo uso. Cuando se agota, se barajan los descartes.
+El mazo tiene 37 cartas de 18 clases, todas de un solo uso. Cuando se agota, se barajan los descartes.
 
-### Combate
+Se consiguen comprándolas, con las Ruinas, con el Coliseo y con Rueda trucada. Jugar una gasta una acción, salvo que hayas completado la rama del Abismo.
 
-Se juegan solo durante una batalla, una por bando.
+### Al momento
 
-| Carta | Coste | Copias | Efecto |
-| --- | --- | --- | --- |
-| Furia | 1 alma | 3 | +2 en esta batalla. |
-| Golpe brutal | 3 almas | 2 | +4 en esta batalla. |
-| Dados cargados | 1 alma | 2 | Tiras dos dados y te quedas el mejor. |
-| Carne de cañón | 1 alma | 2 | Tu bando no sufre bajas, ganes o pierdas. |
-| Maldición | 2 almas | 2 | El dado rival vale 1. |
-| Emboscada | 1 alma | 2 | +4 si defiendes. |
-| Refuerzos | 1 alma | 2 | Si defiendes, +3 por cada sector vecino tuyo con tropas. |
-| Represalia | 1 alma | 2 | Si pierdes al defender, muere la mitad de los atacantes, nunca el último. |
-| Estampida | 1 alma | 2 | +2 por cada Cerbero tuyo en la batalla. |
-| Enjambre | 1 alma | 2 | +1 por cada Diablillo tuyo en la batalla. |
-| Sin cuartel | 1 alma | 2 | +1 en esta batalla. Si ganas, mueren todas las tropas rivales. |
-| Botín | 0 almas | 2 | Si ganas, te llevas 3 almas. |
-| Silencio | 1 alma | 2 | Anula la carta de combate rival. |
+| Carta | Copias | Efecto |
+| --- | --- | --- |
+| Engranaje | 3 | Gira un anillo un paso. |
+| Vórtice | 2 | Gira un anillo de uno a 3 pasos. |
+| Inercia | 2 | Gira un anillo un paso y ganas 1 acción. |
+| Seísmo | 2 | Un edificio pierde un nivel. Si era de nivel I, cae. |
+| Falla | 2 | Intercambia dos sectores del mismo anillo, salvo ciudadelas. |
+| Grieta | 2 | Lleva un ejército tuyo entero a cualquier sector de su anillo. Si hay enemigos, ataca. |
+| Rueda trucada | 2 | Eliges qué giro anuncia ahora la rueda y robas 2 cartas. Puede ser un giro que ya haya salido. |
+| Torbellino | 2 | Giran los tres anillos un paso. Eliges hacia dónde van el interior y el exterior; el medio va al contrario. |
+| Erupción | 2 | Un pozo o un filón tuyo produce 1 más toda la partida. |
+| Profanación | 2 | Un sector tuyo sin edificio se convierte en ruinas. No vale en el Trono, en la ciudadela ni en otras ruinas. |
+| Despertar | 2 | Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza 3. Tiene que estar descubierto y sin guardián, y no vale en el Trono ni en ciudadelas. |
+| Edicto | 2 | Retiras una misión pública y sale otra en su lugar. |
+| Permuta | 2 | Un sector del anillo medio y uno del exterior cambian de sitio. Tienen que estar descubiertos, y las ciudadelas no se mueven. |
 
-Una carta anulada se paga y se descarta igual. Carne de cañón protege también de Sin cuartel y de Represalia.
+Las cartas que giran no pueden girar un anillo anclado: Torbellino gira los demás. Rueda trucada sí puede anunciarlo.
 
-En Refuerzos cuenta también tu ciudadela, si es vecina y tiene tropas. En Represalia, la mitad se redondea hacia arriba y sustituye a la baja por ganar por poco; no se suman.
+En Permuta y en Falla, los sectores cambian de sitio con sus tropas, sus edificios y su dueño.
 
-### Rápidas
+### Hasta tu próximo turno
 
-Se juegan en tu turno y no gastan acción.
+Estas siguen haciendo efecto hasta que empieza tu próximo turno, antes de tu cosecha. En el tablero se ven con el color de quien las jugó. No puedes repetir una carta en el mismo sitio mientras la tuya siga en curso.
 
-| Carta | Coste | Copias | Efecto |
-| --- | --- | --- | --- |
-| Frenesí | 2 almas | 2 | Tienes una acción más este turno. |
-| Diezmo | 0 almas | 2 | Cada rival te da 1 alma, si la tiene. |
-| Alquimia | 1 alma | 2 | Ganas 3 azufre. |
-| Ojo del abismo | 1 alma | 2 | Robas 2 cartas. |
-| Ladrón | 1 alma | 2 | Quitas una carta al azar al rival que más tiene. |
-| Soborno | 1 alma | 2 | Descubres un sector vecino al tuyo y su guardián se marcha. No vale en el Trono. |
-| Horda | 1 alma | 2 | Aparecen 2 Diablillos en un sector tuyo con sitio. |
-| Peste | 2 almas | 2 | Muere la tropa más débil de un ejército rival. |
+| Carta | Copias | Efecto |
+| --- | --- | --- |
+| Cadena | 2 | Dos sectores vecinos dejan de serlo hasta tu próximo turno. |
+| Puente | 2 | Dos sectores del mismo anillo son vecinos hasta tu próximo turno. |
+| Ancla | 2 | Un anillo no gira hasta tu próximo turno, ni con la rueda ni con cartas. |
+| Eclipse | 2 | Los pozos de un anillo no dan almas a tus rivales hasta tu próximo turno. |
+| Tregua | 2 | Hasta tu próximo turno, en un sector solo puede entrar su dueño. No vale en ciudadelas. |
 
-### Cataclismos
-
-Cambian el tablero y gastan una acción, salvo que hayas completado la rama del Abismo.
-
-| Carta | Coste | Copias | Efecto |
-| --- | --- | --- | --- |
-| Engranaje | 1 azufre | 3 | Gira un anillo un paso. |
-| Vórtice | 2 azufre | 2 | Gira un anillo de uno a 3 pasos. |
-| Inercia | 2 azufre | 2 | Gira un anillo un paso y ganas 1 acción. |
-| Seísmo | 2 azufre | 2 | Un edificio pierde un nivel. Si era de nivel I, cae. |
-| Falla | 2 azufre | 2 | Intercambia dos sectores del mismo anillo, salvo ciudadelas. |
-| Grieta | 2 azufre | 2 | Lleva un ejército tuyo entero a cualquier sector de su anillo. Si hay enemigos, ataca. |
-| Rueda trucada | 1 azufre | 2 | Eliges qué giro anuncia ahora la rueda y robas 2 cartas. Puede ser un giro que ya haya salido. |
-| Torbellino | 1 azufre | 2 | Giran los tres anillos un paso. Eliges hacia dónde van el interior y el exterior; el medio va al contrario. |
-| Erupción | 2 azufre | 2 | Un pozo o un filón tuyo produce 1 más toda la partida. |
-| Profanación | 2 azufre | 2 | Un sector tuyo sin edificio se convierte en ruinas. No vale en el Trono, en la ciudadela ni en otras ruinas. |
-| Despertar | 1 azufre | 2 | Un sector sin tropas ni edificio pierde a su dueño y recibe un guardián de fuerza 3. Tiene que estar descubierto y sin guardián, y no vale en el Trono ni en ciudadelas. |
+- **Cadena y Puente.** Cuentan para todo lo que mira a los vecinos: marchar, retirarse, los Bastiones y las misiones. Los dos sectores siguen unidos o separados aunque giren. Si coinciden en los mismos, manda la Cadena.
+- **Ancla.** Tampoco Leviatán puede girar ese anillo.
+- **Eclipse.** Un pozo con Mina tampoco da nada, ni al construirla o mejorarla. A ti no te quita almas, porque acaba antes de tu cosecha.
+- **Tregua.** Tampoco se entra con Grieta. Si el sector no es de nadie, no entra nadie.

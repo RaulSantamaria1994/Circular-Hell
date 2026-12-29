@@ -1,8 +1,10 @@
 import {
   addUnits,
   areAdjacent,
+  type Board,
   costOf,
   countUnits,
+  isAnchored,
   neighbors,
   noUnits,
   onlyHas,
@@ -12,9 +14,7 @@ import {
   BUILDING_IDS,
   BUILDINGS,
   CARDS,
-  EFFECTS,
-  isBattleCard,
-  isCataclysm,
+  cardPrice,
   RULES,
   spinLimit,
   TECH_BRANCHES,
@@ -31,16 +31,13 @@ import type {
   PlayerId,
   PublicState,
   Sector,
+  SpinRing,
   Units,
   UnitType,
 } from "./types.ts";
 
-/** Quién tiene que decidir ahora: el defensor durante su parte de una batalla o el jugador activo. */
-export function decider(state: PublicState): PlayerId {
-  const { battle } = state;
-  if (battle?.step === "defender" && battle.defender !== null) return battle.defender;
-  return state.active;
-}
+/** Quién tiene que decidir ahora. */
+export const decider = (state: PublicState): PlayerId => state.active;
 
 const isCount = (value: unknown) => Number.isInteger(value) && (value as number) >= 0;
 const isArmy = (units: Units) =>
@@ -75,8 +72,14 @@ function entryProblem(state: PublicState, target: Sector, units: Units): string 
     countUnits(target.units) + countUnits(units) > RULES.stackLimit
   )
     return `En un sector caben ${RULES.stackLimit} tropas.`;
+  if (target.owner !== state.active && inTruce(state, target))
+    return "Hay una Tregua en ese sector.";
   return null;
 }
+
+/** Si una Tregua protege un sector. */
+export const inTruce = (state: Pick<Board, "effects">, sector: Sector) =>
+  state.effects.some((effect) => effect.card === "truce" && effect.sector === sector.id);
 
 /** Si estas tropas llegan de un sector a otro en una sola marcha. */
 export function canReach(state: PublicState, from: Sector, to: Sector, units: Units): boolean {
@@ -91,31 +94,40 @@ export function canReach(state: PublicState, from: Sector, to: Sector, units: Un
   );
 }
 
+/** Si quien juega ya tiene esta carta en curso en el mismo sitio: otra igual no añadiría nada. */
+export const isRepeated = (state: PublicState, card: CardId, target: CardTarget) =>
+  state.effects.some((effect) => {
+    if (effect.card !== card || effect.player !== state.active) return false;
+    if ("ring" in effect) return effect.ring === target.ring;
+    if ("sector" in effect) return effect.sector === target.sector;
+    return effect.sectors.every((id) => id === target.sector || id === target.sector2);
+  });
+
 const isMineral = (sector: Sector) => sector.terrain === "souls" || sector.terrain === "brimstone";
 
-/** El rival con más cartas; si hay empate, el que juega antes después del jugador activo. */
-export function richestHand(state: PublicState): PlayerId | null {
-  let best: PlayerId | null = null;
-  for (let step = 1; step < 4; step++) {
-    const id = ((state.active + step) % 4) as PlayerId;
-    const { length } = state.players[id].hand;
-    if (length > 0 && (best === null || length > state.players[best].hand.length)) best = id;
-  }
-  return best;
-}
-
-function targetProblem(state: PublicState, card: CardId, target: CardTarget = {}): string | null {
+function targetProblem(state: PublicState, card: CardId, target: CardTarget): string | null {
+  if (isRepeated(state, card, target)) return "Esa carta ya hace efecto ahí.";
   const sector = state.sectors[target.sector ?? -1];
   const other = state.sectors[target.sector2 ?? -1];
   if (CARDS[card].aim === "sense")
     return Math.abs(target.steps ?? 0) === 1 ? null : "Elige hacia dónde giran.";
+  if (CARDS[card].aim === "mission")
+    return target.mission && state.missions.includes(target.mission)
+      ? null
+      : "Elige una misión pública.";
+  const { ring } = target;
+  if (CARDS[card].aim === "spin" || CARDS[card].aim === "ring")
+    if (ring !== 1 && ring !== 2 && ring !== 3) return "Elige un anillo.";
+  if (CARDS[card].aim === "ring") return null;
   if (CARDS[card].aim === "spin") {
     const limit = spinLimit(card);
     const steps = Math.abs(target.steps ?? 0);
-    if (target.ring !== 1 && target.ring !== 2 && target.ring !== 3) return "Elige un anillo.";
-    return Number.isInteger(steps) && steps >= 1 && steps <= limit ? null : "Elige cuánto gira.";
+    if (!Number.isInteger(steps) || steps < 1 || steps > limit) return "Elige cuánto gira.";
+    // Rueda trucada solo anuncia el giro: el Ancla puede haber acabado para entonces.
+    return card !== "clock" && isAnchored(state, ring as SpinRing)
+      ? "Ese anillo está anclado."
+      : null;
   }
-  if (card === "thief") return richestHand(state) === null ? "Ningún rival tiene cartas." : null;
   if (CARDS[card].aim === "sector" && !sector) return "Elige un sector.";
   switch (card) {
     case "quake":
@@ -141,27 +153,8 @@ function targetProblem(state: PublicState, card: CardId, target: CardTarget = {}
         countUnits(sector.units) === 0
         ? null
         : "Elige un sector descubierto sin tropas, edificio ni guardián.";
-    case "horde":
-      if (sector.owner !== state.active) return "Elige un sector tuyo.";
-      return countUnits(sector.units) + EFFECTS.hordeImps > RULES.stackLimit
-        ? "Elige un sector con sitio."
-        : null;
-    case "plague":
-      return sector.owner !== null && sector.owner !== state.active && countUnits(sector.units) > 0
-        ? null
-        : "Elige un ejército rival.";
-    case "bribe":
-      return sector.owner === null &&
-        sector.terrain !== "throne" &&
-        (!sector.revealed || sector.guardian > 0) &&
-        neighbors(state, sector).some((s) => s.owner === state.active)
-        ? null
-        : "Elige un sector vecino oculto o con guardián.";
-  }
-  if (card === "fault") {
-    if (!sector || !other || sector.id === other.id) return "Elige dos sectores.";
-    if (sector.ring !== other.ring) return "Los dos sectores tienen que ser del mismo anillo.";
-    if (sector.home !== null || other.home !== null) return "Las ciudadelas no se mueven.";
+    case "truce":
+      return sector.home === null ? null : "Las ciudadelas no se pueden invadir.";
   }
   if (card === "rift") {
     if (!sector || sector.owner !== state.active || countUnits(sector.units) === 0)
@@ -170,6 +163,17 @@ function targetProblem(state: PublicState, card: CardId, target: CardTarget = {}
       return "Elige otro sector del mismo anillo.";
     return entryProblem(state, other, sector.units);
   }
+  if (!sector || !other || sector.id === other.id) return "Elige dos sectores.";
+  const linked = areAdjacent(state, sector, other);
+  if (card === "chain") return linked ? null : "Elige dos sectores vecinos.";
+  if (card === "exchange") {
+    if (Math.min(sector.ring, other.ring) !== 2 || Math.max(sector.ring, other.ring) !== 3)
+      return "Elige un sector del anillo medio y otro del exterior.";
+    if (!sector.revealed || !other.revealed)
+      return "Los dos sectores tienen que estar descubiertos.";
+  } else if (sector.ring !== other.ring) return "Elige dos sectores del mismo anillo.";
+  if (card === "bridge") return linked ? "Esos sectores ya son vecinos." : null;
+  if (sector.home !== null || other.home !== null) return "Las ciudadelas no se mueven.";
   return null;
 }
 
@@ -183,12 +187,11 @@ export function actionCost(state: PublicState, action: Action): 0 | 1 {
     case "improve":
       return tech.industry > 2 ? 0 : 1;
     case "card":
-      return isCataclysm(action.card) && tech.abyss < 3 ? 1 : 0;
+      return tech.abyss > 2 ? 0 : 1;
     case "recruit":
     case "train":
     case "research":
     case "swap":
-    case "offering":
       return 1;
     default:
       return 0;
@@ -199,14 +202,6 @@ export function actionCost(state: PublicState, action: Action): 0 | 1 {
 export function whyNot(state: PublicState, action: Action): string | null {
   if (state.winner !== null) return "La partida ha terminado.";
   const player = state.players[decider(state)];
-
-  if (state.battle) {
-    if (action.type !== "battleCard") return "Hay una batalla sin resolver.";
-    if (action.card === null) return null;
-    if (!isBattleCard(action.card) || !player.hand.includes(action.card))
-      return "No tienes esa carta de combate.";
-    return player.souls >= CARDS[action.card].cost ? null : "Te faltan almas.";
-  }
 
   const needsAction = () =>
     state.actionsLeft >= actionCost(state, action) ? null : "No te quedan acciones.";
@@ -282,37 +277,29 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (BUILDINGS[sector.building].cost > player.brimstone) return "Te falta azufre.";
       return needsAction();
     }
-    case "card": {
-      const { card } = action;
-      if (!player.hand.includes(card)) return "No tienes esa carta.";
-      if (isBattleCard(card)) return "Esa carta se juega durante una batalla.";
-      const spec = CARDS[card];
-      if (player[spec.resource] < spec.cost)
-        return spec.resource === "souls" ? "Te faltan almas." : "Te falta azufre.";
-      return needsAction() ?? targetProblem(state, card, action.target);
-    }
-    case "offering":
-      return needsAction();
-    case "burn":
-      if (action.gain !== "souls" && action.gain !== "brimstone") return "Elige almas o azufre.";
-      return player.hand.includes(action.card) ? null : "No tienes esa carta.";
+    case "card":
+      if (!player.hand.includes(action.card)) return "No tienes esa carta.";
+      return needsAction() ?? targetProblem(state, action.card, action.target);
+    case "buy":
+      if (player.hand.length >= RULES.handLimit)
+        return `En la mano caben ${RULES.handLimit} cartas.`;
+      return player.brimstone < cardPrice(player.faction) ? "Te falta azufre." : null;
     case "twist":
       if (player.faction !== "leviatan") return "Solo Leviatán gira anillos sin carta.";
       if (state.passiveUsed) return "Ya has girado un anillo este turno.";
       if (![1, 2, 3].includes(action.ring) || Math.abs(action.spin) !== 1)
         return "Elige un anillo.";
-      return null;
+      return isAnchored(state, action.ring) ? "Ese anillo está anclado." : null;
     case "endTurn":
       return null;
-    default:
-      return "No hay ninguna batalla.";
   }
 }
 
 const SPIN_RINGS = [1, 2, 3] as const;
 const SPINS = [1, -1] as const;
 
-function cardTargets(state: PublicState, card: CardId): (CardTarget | undefined)[] {
+/** Todo a lo que se podría apuntar una carta, sin mirar si vale. */
+export function cardTargets(state: PublicState, card: CardId): CardTarget[] {
   const { sectors } = state;
   switch (CARDS[card].aim) {
     case "spin":
@@ -325,24 +312,17 @@ function cardTargets(state: PublicState, card: CardId): (CardTarget | undefined)
       return SPINS.map((steps) => ({ steps }));
     case "sector":
       return sectors.map((s) => ({ sector: s.id }));
-    case "none":
-      return [undefined];
-  }
-  switch (card) {
-    case "fault":
+    case "ring":
+      return SPIN_RINGS.map((ring) => ({ ring }));
+    case "mission":
+      return state.missions.map((mission) => ({ mission }));
+    case "pair":
+      // El orden solo importa en Grieta: de dónde sale el ejército y adónde va.
       return sectors.flatMap((a) =>
         sectors
-          .filter((b) => b.id > a.id && b.ring === a.ring)
+          .filter((b) => (card === "rift" ? a.owner === state.active : b.id > a.id))
           .map((b) => ({ sector: a.id, sector2: b.id })),
       );
-    case "rift":
-      return sectors
-        .filter((a) => a.owner === state.active && countUnits(a.units) > 0)
-        .flatMap((a) =>
-          sectors.filter((b) => b.ring === a.ring).map((b) => ({ sector: a.id, sector2: b.id })),
-        );
-    default:
-      return [undefined];
   }
 }
 
@@ -352,18 +332,9 @@ export function legalActions(state: PublicState): Action[] {
   const hand = [...new Set(player.hand)].filter((card): card is CardId => card !== null);
   const options: Action[] = [];
 
-  if (state.battle) {
-    options.push({ type: "battleCard", card: null });
-    for (const card of hand) if (isBattleCard(card)) options.push({ type: "battleCard", card });
-    return options.filter((action) => whyNot(state, action) === null);
-  }
-
-  options.push({ type: "endTurn" });
-  for (const card of hand) {
-    options.push({ type: "burn", card, gain: "souls" });
-    options.push({ type: "burn", card, gain: "brimstone" });
+  options.push({ type: "endTurn" }, { type: "buy" });
+  for (const card of hand)
     for (const target of cardTargets(state, card)) options.push({ type: "card", card, target });
-  }
   for (const ring of SPIN_RINGS)
     for (const spin of SPINS) options.push({ type: "twist", ring, spin });
 
@@ -371,7 +342,6 @@ export function legalActions(state: PublicState): Action[] {
     if (mission) options.push({ type: "claim", mission });
 
   if (state.actionsLeft > 0 || TECH_BRANCHES.some((branch) => player.tech[branch] > 2)) {
-    options.push({ type: "offering" });
     for (const mission of player.missions) if (mission) options.push({ type: "swap", mission });
     for (const branch of TECH_BRANCHES) options.push({ type: "research", branch });
     for (const unit of UNIT_TYPES) options.push({ type: "train", unit });

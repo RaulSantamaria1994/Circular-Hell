@@ -11,7 +11,6 @@ export type Cue =
   | "spinFar"
   | "claim"
   | "claimFar"
-  | "attacked"
   | "hurry"
   | "battleWon"
   | "battleLost"
@@ -100,16 +99,6 @@ export const SCORES: Record<Cue, Score> = {
     buzz: [40, 60, 90],
   },
   claimFar: { notes: [...bell(0, F4, 0.09, 0.5), ...bell(0.14, D4, 0.09, 0.6)] },
-  attacked: {
-    notes: [
-      ...drum(0, 0.5),
-      ...horn(0, 207.7, 0.13, 0.16),
-      ...horn(0.2, 207.7, 0.13, 0.16),
-      ...horn(0.4, D4, 0.14, 0.5),
-      ...drum(0.4, 0.5),
-    ],
-    buzz: [90, 60, 90, 60, 180],
-  },
   hurry: {
     notes: [0, 0.18, 0.36].flatMap((at) => bell(at, A4, 0.24, 0.3)),
     buzz: [60, 60, 60, 60, 60],
@@ -197,8 +186,7 @@ export function cuesOf(
         return event.type;
       case "train":
         return "build";
-      case "burn":
-      case "offering":
+      case "buy":
       case "swap":
       case "undo":
         return "card";

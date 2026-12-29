@@ -2,6 +2,7 @@ import {
   BUILDINGS,
   CARD_IDS,
   CARDS,
+  cardPrice,
   FACTION_IDS,
   MISSION_IDS,
   MISSIONS,
@@ -17,7 +18,6 @@ import {
   CARD_TEXT,
   CHAMPION_TEXT,
   FACTION_TEXT,
-  KIND_TEXT,
   LEVEL_TEXT,
   MISSION_TEXT,
   needText,
@@ -36,8 +36,8 @@ export function Rules({ onClose }: { onClose: () => void }) {
       </p>
       <h3>Tu turno</h3>
       <p>
-        Cosechas lo que dan tus sectores y robas una carta. Después haces {RULES.actionsPerTurn}{" "}
-        acciones, repetidas o no:
+        Cosechas lo que dan tus sectores. Después haces {RULES.actionsPerTurn} acciones, repetidas o
+        no:
       </p>
       <ul>
         <li>
@@ -61,15 +61,12 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <b>Cambiar una misión secreta</b> por otra.
         </li>
         <li>
-          <b>Jugar un cataclismo.</b> Son las cartas que cambian el tablero.
-        </li>
-        <li>
-          <b>Ofrenda.</b> Robas {RULES.offeringCards} cartas.
+          <b>Jugar una carta.</b> No cuesta nada más.
         </li>
       </ul>
       <p>
-        Las cartas rápidas no gastan acción. En tu turno puedes quemar cualquier carta para ganar{" "}
-        {RULES.burnGain} alma o {RULES.burnGain} azufre.
+        Comprar una carta no gasta acción. Cuesta {cardPrice("baal")} azufre, y no sabes cuál te
+        tocará. En la mano caben {RULES.handLimit}.
       </p>
       <p>
         La flecha junto a «Acabar turno» deshace tu última acción. No puede volver más atrás de una
@@ -82,8 +79,8 @@ export function Rules({ onClose }: { onClose: () => void }) {
       </p>
       <h3>Batalla</h3>
       <p>
-        Cada bando suma el daño de sus tropas, un dado y como mucho una carta. Gana la suma mayor;
-        el empate es de quien defiende.
+        Cada bando suma el daño de sus tropas y un dado: cada tridente o escudo de la cara suma 1.
+        Gana la suma mayor; el empate es de quien defiende.
       </p>
       <ul>
         <li>
@@ -190,12 +187,15 @@ export function Rules({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       <h3>Cartas</h3>
+      <p>
+        Empiezas con {RULES.startingHand}. Las demás se compran, o salen de las Ruinas y del
+        Coliseo. Lo que dura hasta tu próximo turno se ve en el tablero.
+      </p>
       <ul className="plain">
         {CARD_IDS.map((id) => (
           <li key={id}>
             <span>
-              <b>{CARD_TEXT[id].name}.</b> {KIND_TEXT[CARDS[id].kind]},{" "}
-              {resourceText(CARDS[id].resource, CARDS[id].cost)}. {CARD_TEXT[id].effect}
+              <b>{CARD_TEXT[id].name}.</b> {CARD_TEXT[id].effect} Hay {CARDS[id].copies}.
             </span>
           </li>
         ))}
