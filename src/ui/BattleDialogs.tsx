@@ -1,9 +1,8 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   type BattleRound,
   type BattleSide,
   countUnits,
-  type GameEvent,
   type GameView,
   type PlayerId,
   type RoundSide,
@@ -30,7 +29,17 @@ import {
 import { Dialog } from "./Dialog.tsx";
 import type { LessonId } from "./guide.ts";
 import { Die, Icon } from "./icons.tsx";
-import { type Cue, play, roundCues } from "./sound.ts";
+import { battleId } from "./plan.ts";
+import {
+  type BattleEvent,
+  type Cue,
+  type Heard,
+  hear,
+  play,
+  reportCues,
+  roundCues,
+  sideSeen,
+} from "./sound.ts";
 import {
   LOST_TEXT,
   playerName,
@@ -149,13 +158,10 @@ function Tips({ tips, legend = false }: { tips: string[]; legend?: boolean }) {
   );
 }
 
-/** Hace sonar cada ronda la primera vez que se enseña. */
-function useRoundSound(index: number | null, cues: () => Cue[]): void {
-  const heard = useRef(new Set<number>());
+/** Hace sonar cada ronda la primera vez que se enseña, sea en la batalla o en su informe. */
+function useRoundSound(heard: Heard, battle: number, index: number | null, cues: () => Cue[]) {
   useEffect(() => {
-    if (index === null || heard.current.has(index)) return;
-    heard.current.add(index);
-    play(cues());
+    if (index !== null && hear(heard, battle, index)) play(cues());
   });
 }
 
@@ -167,6 +173,7 @@ export function BattleChoice({
   clock,
   lost = false,
   seen,
+  heard,
   learned,
   onSeen,
   onChoose,
@@ -181,6 +188,7 @@ export function BattleChoice({
   lost?: boolean;
   /** Rondas cuyo resultado ya ha mirado. */
   seen: number;
+  heard: Heard;
   /** Las lecciones aprendidas, si se sigue la guía. */
   learned?: LessonId[];
   onSeen: (rounds: number) => void;
@@ -191,7 +199,9 @@ export function BattleChoice({
   const mine = sideOf(view, viewer);
   const played = battle?.rounds.length ?? 0;
   const shown = battle?.rounds.at(-1);
-  useRoundSound(played > seen ? played : null, () => (shown && mine ? roundCues(shown, mine) : []));
+  useRoundSound(heard, battleId(view), played > seen ? played - 1 : null, () =>
+    shown && mine ? roundCues(shown, mine) : [],
+  );
   if (!battle || !mine) return null;
 
   const { rounds, guards } = battle;
@@ -337,15 +347,19 @@ function Outcome({ view, side }: { view: GameView; side: BattleSide }) {
 
 export function BattleReport({
   view,
+  humans,
   battle,
   seen,
+  heard,
   learned,
   onClose,
 }: {
   view: GameView;
-  battle: Extract<GameEvent, { type: "battle" }>;
+  humans: boolean[];
+  battle: BattleEvent;
   /** Rondas que ya ha visto quien mira: se empieza por la siguiente. */
   seen: number;
+  heard: Heard;
   /** Las lecciones aprendidas, si se sigue la guía. */
   learned?: LessonId[];
   onClose: () => void;
@@ -356,12 +370,8 @@ export function BattleReport({
   const name = capital(playerName(view, winner.player));
   const ended = shown >= rounds.length - 1;
   const round = rounds[shown];
-  const mine: Side = defense.player === view.viewer ? "defense" : "attack";
-  useRoundSound(shown, () => {
-    const cues = round ? roundCues(round, mine) : [];
-    if (ended) cues.push(attackerWins === (mine === "attack") ? "battleWon" : "battleLost");
-    return cues;
-  });
+  const mine = sideSeen(battle, humans, view.viewer);
+  useRoundSound(heard, battle.id, shown, () => reportCues(battle, mine, shown));
   const next = () => (ended ? onClose() : setShown(shown + 1));
   return (
     <Dialog

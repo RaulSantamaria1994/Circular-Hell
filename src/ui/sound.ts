@@ -172,6 +172,19 @@ export const SCORES: Record<Cue, Score> = {
 export const lengthOf = (cue: Cue) =>
   Math.max(...SCORES[cue].notes.map(({ at, length }) => at + length));
 
+export type BattleEvent = Extract<GameEvent, { type: "battle" }>;
+
+/** El bando de estas personas en una batalla suya. Si se atacan entre ellas, el de quien mira. */
+export function sideSeen(
+  { attack, defense }: Pick<BattleEvent, "attack" | "defense">,
+  humans: boolean[],
+  viewer: PlayerId | null,
+): Side {
+  const attacks = attack.player !== null && humans[attack.player];
+  const defends = defense.player !== null && humans[defense.player];
+  return attacks && !(defends && defense.player === viewer) ? "attack" : "defense";
+}
+
 /**
  * Qué suena con estos sucesos, en orden y sin repetir. Una batalla entre dos personas suena como le
  * va a quien tiene el dispositivo.
@@ -183,14 +196,10 @@ export function cuesOf(
 ): Cue[] {
   const cues = events.map((event): Cue | null => {
     if (event.type === "battle") {
-      const attacker = event.attack.player;
-      const defender = event.defense.player;
-      const defending = defender !== null && defender === holder;
-      if (attacker !== null && humans[attacker] && !defending)
-        return event.attackerWins ? "battleWon" : "battleLost";
-      if (defender !== null && humans[defender])
-        return event.attackerWins ? "battleLost" : "battleWon";
-      return "battleFar";
+      const fighters = [event.attack.player, event.defense.player];
+      if (!fighters.some((id) => id !== null && humans[id])) return "battleFar";
+      const attacking = sideSeen(event, humans, holder) === "attack";
+      return event.attackerWins === attacking ? "battleWon" : "battleLost";
     }
     // La rueda del final de ronda no es de nadie y mueve el tablero de todos.
     if (event.type === "rotate")
@@ -233,6 +242,29 @@ export function roundCues(round: BattleRound, mine: Side): Cue[] {
   if (lost) cues.push("fall");
   if (!killed && !lost) cues.push("parry");
   return cues;
+}
+
+/** Lo que suena al enseñar una ronda de una batalla acabada. La última dice además cómo le ha ido. */
+export function reportCues(battle: BattleEvent, mine: Side, index: number): Cue[] {
+  const cues = battle.rounds[index] ? roundCues(battle.rounds[index], mine) : [];
+  if (index >= battle.rounds.length - 1)
+    cues.push(battle.attackerWins === (mine === "attack") ? "battleWon" : "battleLost");
+  return cues;
+}
+
+/** Lo que suena al llegar unos sucesos. Cómo acaba una batalla propia se oye al enseñarlo. */
+export const newsCues = (events: GameEvent[], humans: boolean[], holder: PlayerId | null) =>
+  cuesOf(events, humans, holder).filter((cue) => cue !== "battleWon" && cue !== "battleLost");
+
+/** Las rondas de batalla que ya han sonado. */
+export type Heard = Set<string>;
+
+/** Apunta que suena una ronda. Devuelve `false` si ya había sonado. */
+export function hear(heard: Heard, battle: number, index: number): boolean {
+  const key = `${battle}:${index}`;
+  if (heard.has(key)) return false;
+  heard.add(key);
+  return true;
 }
 
 const KEY = "circular-hell:sonido";

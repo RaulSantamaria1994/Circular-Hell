@@ -1,13 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type BattleRound, type GameEvent, noUnits } from "../src/engine/index.ts";
 import {
+  type BattleEvent,
   type Cue,
   cuesOf,
+  hear,
   lengthOf,
+  newsCues,
   play,
+  reportCues,
   roundCues,
   SCORES,
   setSound,
+  sideSeen,
   soundOn,
 } from "../src/ui/sound.ts";
 
@@ -57,6 +62,48 @@ describe("qué suena", () => {
     expect(roundCues(round("attack", 0, 2), "defense")).toEqual(["dice", "fall"]);
     expect(roundCues(round(null, 1, 1), "attack")).toEqual(["dice", "kill", "fall"]);
     expect(roundCues(round("defense", 0, 0), "attack")).toEqual(["dice", "parry"]);
+  });
+
+  describe("una batalla acabada", () => {
+    const round = (attack: number, defense: number) => ({
+      superior: null,
+      attack: { losses: { ...noUnits(), hound: attack } },
+      defense: { losses: { ...noUnits(), hound: defense } },
+    });
+    const ended = (attacker: number, defender: number | null, attackerWins: boolean) =>
+      ({
+        ...battle(attacker, defender, attackerWins),
+        rounds: [round(1, 0), round(0, 1)],
+      }) as object as BattleEvent;
+
+    it("no dice cómo ha ido hasta enseñar la última ronda", () => {
+      const won = ended(0, 1, true);
+      expect(newsCues([won], HUMANS, 0)).toEqual([]);
+      expect(newsCues([ended(1, 2, true)], HUMANS, 0)).toEqual(["battleFar"]);
+      expect(reportCues(won, "attack", 0)).toEqual(["dice", "fall"]);
+      expect(reportCues(won, "attack", 1)).toEqual(["dice", "kill", "battleWon"]);
+      expect(reportCues(ended(1, 0, true), "defense", 1)).toEqual(["dice", "fall", "battleLost"]);
+    });
+
+    it("si pierde la otra persona del dispositivo, no suena a victoria", () => {
+      const two = [true, true, false, false];
+      // Una IA le quita un Bastión vacío a la persona 1. Tras recargar no mira nadie, y va la IA.
+      for (const viewer of [0, 1, 2, null] as const)
+        expect(sideSeen(ended(2, 1, true), two, viewer)).toBe("defense");
+      expect(sideSeen(ended(0, 1, true), two, 0)).toBe("attack");
+      expect(sideSeen(ended(0, 1, true), two, 1)).toBe("defense");
+      expect(sideSeen(ended(0, null, true), two, 0)).toBe("attack");
+    });
+
+    it("cada ronda suena una vez, aunque se vuelva a mirar", () => {
+      const heard = new Set<string>();
+      expect([hear(heard, 7, 0), hear(heard, 7, 1), hear(heard, 7, 0)]).toEqual([
+        true,
+        true,
+        false,
+      ]);
+      expect(hear(heard, 8, 0)).toBe(true);
+    });
   });
 
   it("los giros de un rival suenan más bajo que los propios y los de la rueda", () => {
