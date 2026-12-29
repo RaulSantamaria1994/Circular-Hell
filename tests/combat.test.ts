@@ -102,6 +102,21 @@ describe("una batalla entre demonios", () => {
     expect(remember([state], next, act(next, tactic(a)))).toEqual([]);
   });
 
+  it("con una sola táctica por jugar, se juega sin preguntar", () => {
+    const { state, march } = siege({ colossus: 3 }, { colossus: 3 });
+    let reached = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      let next = act({ ...state, rng: seed }, march);
+      for (let i = 0; i < 4 && next.battle; i++) {
+        const side = decider(next) === 0 ? "attack" : "defense";
+        next = act(next, tactic(handOf(next, side)[0]));
+      }
+      expect(next.battle).toBeNull();
+      if (lastEvent(next, "battle").rounds.length === RULES.battleRounds) reached++;
+    }
+    expect(reached).toBeGreaterThan(0);
+  });
+
   it("dura tres rondas: si quedan defensores, el sector sigue siendo suyo", () => {
     const { state, home, target, march } = siege({ colossus: 5 }, { colossus: 5 });
     const next = withDice(
