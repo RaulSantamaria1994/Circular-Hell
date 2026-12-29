@@ -6,6 +6,7 @@ import {
   type GameState,
   legalActions,
   neighbors,
+  noUnits,
   viewFor,
 } from "../src/engine/index.ts";
 import {
@@ -24,6 +25,7 @@ const desk = (state: GameState, change: Partial<Desk> = {}): Desk => ({
   view: viewFor(state, 0),
   myTurn: state.active === 0,
   sector: null,
+  ready: false,
   tab: "missions",
   confirming: false,
   ...change,
@@ -86,21 +88,83 @@ describe("primera partida guiada", () => {
     const { state } = guidedMatch();
     const home = sectorAt(state, 3, 0);
     expect(promptOf("march", desk(state)).hints).toEqual([home.id]);
-    expect(promptOf("march", desk(state, { sector: home })).hints).toEqual([]);
+    expect(promptOf("march", desk(state, { sector: home, ready: true }))).toEqual({
+      now: expect.stringMatching(/iluminado/),
+      hints: [],
+    });
     const other = sectorAt(state, 3, 2);
-    expect(promptOf("march", desk(state, { sector: other }))).toMatchObject({
+    expect(promptOf("march", desk(state, { sector: other }))).toEqual({
       now: expect.stringMatching(/brillan/),
       hints: [home.id],
     });
   });
 
-  it("si no se puede, dice qué hacer", () => {
+  it("con tropas listas en otro sector, pide cerrarlo: tocar el que toca las movería", () => {
     const { state } = guidedMatch();
-    state.players[0].brimstone = 0;
-    expect(promptOf("research", desk(state)).now).toMatch(/Quema una carta/);
+    const other = sectorAt(state, 3, 1);
+    expect(promptOf("recruit", desk(state, { sector: other, ready: true }))).toEqual({
+      now: expect.stringMatching(/Cierra el sector/),
+      hints: [],
+    });
+  });
+
+  it.each(["march", "battle"] as const)("en %s, sin tropas listas pide añadirlas", (id) => {
+    const { state } = guidedMatch();
+    const sector = sectorAt(state, 3, 0);
+    expect(promptOf(id, desk(state, { sector })).now).toMatch(/añade tropas/);
+  });
+
+  it("con una marcha por confirmar, no pide otra cosa", () => {
+    const { state } = guidedMatch();
+    const sector = sectorAt(state, 3, 0);
+    const pending = desk(state, { sector, ready: true, confirming: true });
+    expect(promptOf("recruit", pending)).toEqual({
+      now: expect.stringMatching(/Confirma/),
+      hints: [],
+    });
+  });
+
+  it.each([
+    ["missions", "Misiones"],
+    ["cards", "Cartas"],
+    ["research", "Tecnología"],
+  ] as const)("en %s dice qué pestaña abrir", (id, name) => {
+    const { state } = guidedMatch();
+    const tab = id === "missions" ? "hand" : "missions";
+    expect(promptOf(id, desk(state, { tab })).now).toBe(`Abre ${name}, debajo.`);
+    const sector = sectorAt(state, 3, 0);
+    expect(promptOf(id, desk(state, { tab, sector })).now).toBe(`Cierra el sector y abre ${name}.`);
+  });
+
+  it.each([
+    [
+      "march",
+      /Acaba el turno/,
+      (s: GameState) => Object.assign(sectorAt(s, 3, 0).units, noUnits()),
+    ],
+    ["build", /quema una carta/, () => {}],
+    ["recruit", /quema una carta/, (s: GameState) => Object.assign(s.players[0], { souls: 0 })],
+    [
+      "research",
+      /Quema una carta/,
+      (s: GameState) => Object.assign(s.players[0], { brimstone: 0 }),
+    ],
+    ["claim", /Todavía no.*Llevas/, () => {}],
+  ] as const)("si %s no se puede, dice qué hacer", (id, advice, prepare) => {
+    const { state } = guidedMatch();
+    prepare(state);
+    expect(promptOf(id, desk(state)).now).toMatch(advice);
     state.actionsLeft = 0;
-    expect(promptOf("research", desk(state)).now).toMatch(/Acabar turno/);
+    expect(promptOf(id, desk(state)).now).toMatch(/caba(r)? el turno|Acabar turno/);
     state.active = 1;
-    expect(promptOf("research", desk(state)).now).toMatch(/rivales/);
+    expect(promptOf(id, desk(state)).now).toMatch(/rivales/);
+  });
+
+  it("no cuenta más avance del que pide una misión", () => {
+    const { state } = guidedMatch();
+    state.players[0].souls = 11;
+    expect(promptOf("missions", desk(state)).now).toBe(
+      "La que tienes más cerca es Tributo de almas. Paga 10 almas. Ya la tienes lista.",
+    );
   });
 });

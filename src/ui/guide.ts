@@ -12,9 +12,8 @@ import {
   RULES,
   type Sector,
 } from "../engine/index.ts";
-import type { Tab } from "./plan.ts";
 import type { Match } from "./storage.ts";
-import { MISSION_TEXT, resourceText } from "./text.ts";
+import { MISSION_TEXT, resourceText, TAB_TEXT, type Tab } from "./text.ts";
 
 /** Las lecciones de la primera partida, en orden. */
 export const LESSON_IDS = [
@@ -38,8 +37,10 @@ export interface Desk {
   view: GameView;
   myTurn: boolean;
   sector: Sector | null;
+  /** El sector tiene tropas listas: tocar un destino las mueve. */
+  ready: boolean;
   tab: Tab;
-  /** Hay un ataque pendiente de confirmar. */
+  /** Hay una marcha pendiente de confirmar. */
   confirming: boolean;
 }
 
@@ -52,16 +53,9 @@ interface Lesson {
   now: (desk: Desk) => string;
   /** Qué hacer si la acción no se puede hacer todavía. */
   blocked?: string;
-  /** Pestaña en la que se hace. */
+  /** Pestaña que hay que tener abierta. */
   tab?: Tab;
 }
-
-const toTab = (name: string, then: string, wanted: Tab) => (desk: Desk) =>
-  desk.sector
-    ? `Cierra el sector y abre ${name}.`
-    : desk.tab === wanted
-      ? then
-      : `Abre ${name}, debajo.`;
 
 /** La misión a la vista que más avanzada llevas. */
 function nearest(view: GameView): MissionId {
@@ -72,9 +66,13 @@ function nearest(view: GameView): MissionId {
 const nearestText = ({ view }: Desk) => {
   const id = nearest(view);
   const { name, goal } = MISSION_TEXT[id];
+  const { target } = MISSIONS[id];
   const progress = missionProgress(view, view.viewer, id);
-  return `La que tienes más cerca es ${name}. ${goal} Llevas ${progress} de ${MISSIONS[id].target}.`;
+  const state = progress < target ? `Llevas ${progress} de ${target}.` : "Ya la tienes lista.";
+  return `La que tienes más cerca es ${name}. ${goal} ${state}`;
 };
+
+const addTroops = "En Marchar, más abajo, añade tropas con +.";
 
 /** Entrar ahí es pelear. De los sectores ocultos, solo los del borde no tienen guardián. */
 const isBattle = (state: PublicState, to: number) => {
@@ -94,13 +92,14 @@ export const LESSONS: Record<LessonId, Lesson> = {
     text: "Un sector es tuyo desde que entras, y en cada cosecha te da lo que marca. Los del borde no tienen guardián.",
     wants: (state, action) =>
       action.type === "march" && state.sectors[action.to].owner !== state.active,
-    now: ({ sector, confirming }) =>
-      confirming
-        ? "Pulsa Entrar, más abajo."
-        : sector
+    now: ({ sector, ready }) =>
+      !sector
+        ? "Toca tu ciudadela, que brilla."
+        : ready
           ? "Toca un sector iluminado del borde."
-          : "Toca tu ciudadela, que brilla.",
-    blocked: "Tus tropas no llegan a ningún sector libre.",
+          : addTroops,
+    blocked:
+      "Tus tropas no llegan a ningún sector nuevo. Acaba el turno: al girar los anillos cambian tus vecinos.",
   },
   build: {
     title: "Construye",
@@ -108,7 +107,8 @@ export const LESSONS: Record<LessonId, Lesson> = {
     wants: (_, action) => action.type === "build" && action.building === "mine",
     now: ({ sector }) =>
       sector ? "Elige Mina, más abajo." : "Toca el sector que brilla, el que has conquistado.",
-    blocked: "Para la Mina necesitas azufre y un pozo o un filón tuyo sin edificio.",
+    blocked:
+      "La Mina necesita azufre y un pozo o un filón tuyo sin edificio. Si falta azufre, quema una carta o acaba el turno para cosechar; si falta sitio, conquista uno.",
   },
   recruit: {
     title: "Invoca",
@@ -116,7 +116,8 @@ export const LESSONS: Record<LessonId, Lesson> = {
     wants: (_, action) => action.type === "recruit",
     now: ({ sector }) =>
       sector ? "Más abajo, añade tropas con + y pulsa Invocar." : "Toca tu ciudadela, que brilla.",
-    blocked: "Te faltan almas o sitio en la ciudadela.",
+    blocked:
+      "Te faltan almas o sitio en la ciudadela. Si faltan almas, quema una carta o acaba el turno para cosechar; si falta sitio, saca tropas de allí.",
   },
   end: {
     title: "Acaba el turno",
@@ -137,21 +138,21 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   battle: {
     title: "Pelea",
-    text: "Cada bando suma el daño de sus tropas y un dado. Gana la suma mayor, y el empate es de quien defiende. En el anillo medio siempre hay un guardián.",
+    text: "Cada bando suma el daño de sus tropas y un dado. Gana la suma mayor, y el empate es de quien defiende. Más allá del borde, cada sector oculto tiene un guardián.",
     wants: (state, action) => action.type === "march" && isBattle(state, action.to),
-    now: ({ sector, confirming }) =>
-      confirming
-        ? "Confírmalo, más abajo."
-        : sector
+    now: ({ sector, ready }) =>
+      !sector
+        ? "Toca un sector con tropas, de los que brillan."
+        : ready
           ? "Lleva todas las tropas que puedas y toca un sector de dentro."
-          : "Toca un sector con tropas, de los que brillan.",
+          : addTroops,
     blocked: "Tus tropas no llegan a ningún enemigo: acércalas al anillo medio.",
   },
   cards: {
     title: "Cartas",
     text: `Robas una en cada cosecha. Puedes jugarla o quemarla para ganar ${resourceText("souls", RULES.burnGain)} o ${RULES.burnGain} azufre. Quemar no gasta acción.`,
     wants: (_, action) => action.type === "burn" || action.type === "card",
-    now: toTab("Cartas", "Juega o quema una carta. Las de batalla se guardan para pelear.", "hand"),
+    now: () => "Juega o quema una carta. Las de batalla se guardan para pelear.",
     blocked: "No te quedan cartas: robas una en la próxima cosecha.",
     tab: "hand",
   },
@@ -159,7 +160,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
     title: "Investiga",
     text: "Cada nivel de tecnología abre un edificio especial o una tropa nueva. Con Guerra I puedes levantar el Coliseo; con Industria I, la Forja.",
     wants: (_, action) => action.type === "research",
-    now: toTab("Tecnología", "Elige una rama y pulsa Investigar.", "research"),
+    now: () => "Elige una rama y pulsa Investigar.",
     blocked: `El primer nivel cuesta ${RULES.techCost[0]} azufre. Quema una carta o acaba el turno para cosechar más.`,
     tab: "research",
   },
@@ -168,7 +169,6 @@ export const LESSONS: Record<LessonId, Lesson> = {
     text: "Cuando una está lista, aparece un botón amarillo. Cúmplela en tu turno, antes de que otro se lleve las públicas.",
     wants: (_, action) => action.type === "claim",
     now: () => "Pulsa el botón amarillo Cumplir.",
-    tab: "missions",
   },
   farewell: {
     title: "Ya sabes jugar",
@@ -196,23 +196,34 @@ export const learn = (learned: LessonId[], before: PublicState, action: Action):
 
 /** Qué hay que hacer ahora y qué sectores tienen que brillar. */
 export function promptOf(id: LessonId, desk: Desk): { now: string; hints: number[] } {
-  const { view, myTurn, sector } = desk;
-  const { wants, now, blocked } = LESSONS[id];
-  if (!myTurn) return { now: "Juegan tus rivales. Espera tu turno.", hints: [] };
-  if (!wants) return { now: now(desk), hints: [] };
-  const options = legalActions(view).filter((action) => wants(view, action));
-  if (options.length === 0) {
-    if (id === "claim") return { now: nearestText(desk), hints: [] };
-    if (view.actionsLeft === 0)
-      return { now: "No te quedan acciones: pulsa Acabar turno.", hints: [] };
-    return { now: blocked ?? now(desk), hints: [] };
+  const { view, myTurn, sector, ready, confirming } = desk;
+  const { wants, now, blocked, tab } = LESSONS[id];
+  const say = (text: string, hints: number[] = []) => ({ now: text, hints });
+  const spent = view.actionsLeft === 0;
+
+  if (!myTurn) return say("Juegan tus rivales. Espera tu turno.");
+  if (confirming) return say("Confirma la marcha o cancélala, más abajo.");
+
+  const options = legalActions(view).filter((action) => wants?.(view, action));
+  if (wants && options.length === 0) {
+    if (id === "claim") {
+      const next = spent ? " Acaba el turno y sigue en el próximo." : "";
+      return say(`Todavía no tienes ninguna lista. ${nearestText(desk)}${next}`);
+    }
+    return say(spent ? "No te quedan acciones: pulsa Acabar turno." : (blocked ?? now(desk)));
   }
+
+  if (tab && sector) return say(`Cierra el sector y abre ${TAB_TEXT[tab]}.`);
+  if (tab && tab !== desk.tab) return say(`Abre ${TAB_TEXT[tab]}, debajo.`);
+
   const from = new Set(
     options.flatMap((action) =>
       action.type === "march" ? [action.from] : "sector" in action ? [action.sector] : [],
     ),
   );
   if (sector && from.size > 0 && !from.has(sector.id))
-    return { now: "Toca uno de los sectores que brillan.", hints: [...from] };
-  return { now: now(desk), hints: sector ? [] : [...from] };
+    return ready
+      ? say("Cierra el sector elegido, más abajo.")
+      : say("Toca uno de los sectores que brillan.", [...from]);
+  return say(now(desk), sector ? [] : [...from]);
 }

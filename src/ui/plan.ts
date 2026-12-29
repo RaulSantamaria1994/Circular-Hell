@@ -13,9 +13,6 @@ import {
   whyNot,
 } from "../engine/index.ts";
 
-/** Las pestañas que se ven sin ningún sector elegido. */
-export type Tab = "missions" | "hand" | "research";
-
 /** Lo que la persona está preparando antes de confirmar una acción. */
 export type Intent =
   | { type: "none" }

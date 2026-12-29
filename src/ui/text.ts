@@ -530,3 +530,7 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
       return null;
   }
 }
+
+/** Las pestañas que se ven sin ningún sector elegido. */
+export const TAB_TEXT = { missions: "Misiones", hand: "Cartas", research: "Tecnología" };
+export type Tab = keyof typeof TAB_TEXT;

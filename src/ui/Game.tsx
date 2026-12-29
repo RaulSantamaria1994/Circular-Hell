@@ -23,15 +23,7 @@ import { lessonOf, promptOf } from "./guide.ts";
 import { Hand } from "./Hand.tsx";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
-import {
-  cardLabels,
-  clashOf,
-  type Intent,
-  marchLabels,
-  percent,
-  previewOf,
-  type Tab,
-} from "./plan.ts";
+import { cardLabels, clashOf, type Intent, marchLabels, percent, previewOf } from "./plan.ts";
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
 import type { Match } from "./storage.ts";
@@ -45,6 +37,8 @@ import {
   RING_TEXT,
   sectorName,
   spinText,
+  TAB_TEXT,
+  type Tab,
   TECH_TEXT,
   toPlayer,
   UNIT_TEXT,
@@ -52,11 +46,6 @@ import {
 import { type Pace, useMatch } from "./useMatch.ts";
 
 const NONE: Intent = { type: "none" };
-const TAB_TEXT: Record<Tab, string> = {
-  missions: "Misiones",
-  hand: "Cartas",
-  research: "Tecnología",
-};
 
 export function Game({
   match,
@@ -137,7 +126,8 @@ export function Game({
   const income = harvestOf(view, view.viewer);
   const lesson = game.guide && !over ? lessonOf(game.guide) : undefined;
   const confirming = intent.type === "attack";
-  const prompt = lesson && promptOf(lesson, { view, myTurn, sector, tab, confirming });
+  const ready = targets.size > 0;
+  const prompt = lesson && promptOf(lesson, { view, myTurn, sector, ready, tab, confirming });
 
   return (
     <main className={`game of-${me.faction}`}>
