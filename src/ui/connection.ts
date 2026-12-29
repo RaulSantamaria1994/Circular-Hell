@@ -12,6 +12,8 @@ export type Link = "connecting" | "open" | "lost" | "gone" | "full";
 /** Cada cuánto se comprueba que la conexión sigue viva, y cuánto se espera la respuesta. */
 const PING_EVERY = 20_000;
 const PING_WAIT = 5_000;
+/** Cuánto se espera a que un intento de entrar enseñe la sala. */
+const OPEN_WAIT = 10_000;
 
 const ROOM_HASH = /^#sala=([a-z2-9]{12})$/;
 /** El código de la sala va detrás de «#», que el navegador no envía a ningún servidor. */
@@ -52,6 +54,7 @@ export function connect(
   let heardAt = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let overdue: ReturnType<typeof setTimeout> | undefined;
+  let stuck: ReturnType<typeof setTimeout> | undefined;
   let finished = false;
 
   const isOpen = () => socket?.readyState === WebSocket.OPEN;
@@ -60,6 +63,7 @@ export function connect(
   const drop = () => {
     clearTimeout(retry);
     clearTimeout(overdue);
+    clearTimeout(stuck);
     if (!socket) return;
     socket.onopen = socket.onmessage = socket.onclose = null;
     socket.close();
@@ -70,6 +74,11 @@ export function connect(
     drop();
     const current = new WebSocket(url);
     socket = current;
+    // Con cobertura pero sin datos, un intento puede quedarse a medias sin dar error.
+    stuck = setTimeout(() => {
+      on.link("lost");
+      open();
+    }, OPEN_WAIT);
     current.onopen = () => current.send(JSON.stringify({ type: "hello", key }));
     current.onmessage = ({ data }) => {
       heardAt = Date.now();
@@ -78,6 +87,7 @@ export function connect(
       if (message.type === "error") on.error(message.reason);
       else {
         attempt = 0;
+        clearTimeout(stuck);
         on.link("open");
         on.room(message.room);
       }

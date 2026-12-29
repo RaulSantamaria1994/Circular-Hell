@@ -150,6 +150,22 @@ describe("la conexión", () => {
     connection.close();
   });
 
+  it("un intento que se queda a medias se abandona y empieza otro", () => {
+    const connection = connect(CODE, "clave", on);
+    vi.advanceTimersByTime(9_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    vi.advanceTimersByTime(1_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(FakeSocket.all[0].close).toHaveBeenCalled();
+    expect(links().at(-1)).toBe("lost");
+    last().open();
+    last().say(ROOM);
+    vi.advanceTimersByTime(12_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(links().at(-1)).toBe("open");
+    connection.close();
+  });
+
   it("al volver a la pantalla no espera al siguiente intento", () => {
     const connection = connect(CODE, "clave", on);
     for (let i = 0; i < 6; i++) {
