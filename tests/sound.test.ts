@@ -67,6 +67,7 @@ describe("los sonidos", () => {
     expect(buzzing).toEqual([
       "claim",
       "attacked",
+      "hurry",
       "battleWon",
       "battleLost",
       "turn",
