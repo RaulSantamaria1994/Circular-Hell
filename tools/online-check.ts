@@ -165,7 +165,11 @@ async function wrongDoors() {
 async function flood() {
   const [noisy, calm] = await newRoom().then((code) => [new Client(code), new Client(code)]);
   await Promise.all([noisy, calm].map((client) => client.until("entrar", () => true)));
-  for (let i = 0; i < TRAFFIC.messages; i++) noisy.send({ type: "back" });
+  // Con una pausa en medio, la sala se duerme y tiene que recordar la cuenta.
+  for (let i = 0; i < TRAFFIC.messages - 20; i++) noisy.send({ type: "back" });
+  await wait(15_000);
+  assert.equal(noisy.closed, null);
+  for (let i = 0; i < 40; i++) noisy.send({ type: "back" });
   assert.equal(await closing(noisy), CLOSE_FLOOD);
   assert.equal(calm.closed, null);
   calm.close();
