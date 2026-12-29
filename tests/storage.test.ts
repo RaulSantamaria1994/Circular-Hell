@@ -26,9 +26,10 @@ describe("partida guardada", () => {
   });
 
   it("vuelve con lo que se podía deshacer", () => {
-    const match = { ...saved(), past: [createGame({ seed: 3 })] };
+    const match = { ...saved(), past: [createGame({ seed: 3 })], taught: [["march"]] };
     expect(parseMatch(JSON.stringify(match))).toEqual(match);
     expect(parseMatch(JSON.stringify({ ...match, past: "nada" }))).toBeNull();
+    expect(parseMatch(JSON.stringify({ ...match, taught: 3 }))).toBeNull();
   });
 
   it("una guiada vuelve con lo aprendido", () => {

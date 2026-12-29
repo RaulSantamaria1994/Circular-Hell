@@ -10,6 +10,8 @@ export interface Match {
   skill: Skill;
   /** Los estados a los que se puede volver en este turno. */
   past?: GameState[];
+  /** Lo que enseñó cada una de las acciones que se pueden deshacer. */
+  taught?: LessonId[][];
   /** Lo aprendido en una partida guiada. */
   guide?: LessonId[];
 }
@@ -50,6 +52,7 @@ export function parseMatch(text: string | null): Match | null {
       humans.length === 4 &&
       SKILLS.includes(match.skill) &&
       (match.past === undefined || Array.isArray(match.past)) &&
+      (match.taught === undefined || Array.isArray(match.taught)) &&
       (match.guide === undefined || Array.isArray(match.guide));
     return valid ? match : null;
   } catch {

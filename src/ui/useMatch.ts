@@ -9,14 +9,13 @@ import {
   type GameView,
   legalActions,
   type PlayerId,
-  remember,
-  undo,
   viewFor,
 } from "../engine/index.ts";
 import type { SeatView } from "../online/protocol.ts";
-import { type LessonId, learn } from "./guide.ts";
+import type { LessonId } from "./guide.ts";
 import { cuesOf, play } from "./sound.ts";
 import { type Match, saveMatch } from "./storage.ts";
+import { advance, rewind } from "./turn.ts";
 
 type BattleEvent = Extract<GameEvent, { type: "battle" }>;
 export const AI_DELAY = { normal: 750, fast: 160 } as const;
@@ -108,13 +107,7 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
         return current;
       }
       setError(null);
-      const { state: before, humans: people, past = [], guide } = current;
-      return {
-        ...current,
-        state: result.state,
-        past: people[decider(before)] ? remember(past, before, result.state) : [],
-        guide: guide && people[decider(before)] ? learn(guide, before, action) : guide,
-      };
+      return advance(current, action, result.state);
     });
   }, []);
 
@@ -144,11 +137,7 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
   const myTurn = !over && turnOf === viewer && humans[viewer] && handoff === null;
   const goBack = () => {
     setError(null);
-    setMatch((current) => {
-      const to = current.past?.at(-1);
-      if (!to) return current;
-      return { ...current, state: undo(current.state, to), past: current.past?.slice(0, -1) };
-    });
+    setMatch(rewind);
   };
 
   return {
