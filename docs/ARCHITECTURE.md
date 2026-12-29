@@ -1,22 +1,23 @@
 # Arquitectura
 
-Circular Hell es una aplicación web sin servidor. Un motor de reglas puro lleva la partida, una IA decide por los demonios sin persona y una interfaz en React dibuja lo que ve cada uno.
+Circular Hell es una aplicación web que juega en local sin servidor. Un motor de reglas puro lleva la partida, una IA decide por los demonios sin persona y una interfaz en React dibuja lo que ve cada uno. Para jugar a distancia hay además un servidor de salas, con el mismo motor y la misma IA.
 
 ## Capas
 
-`ui` → `ai` → `engine`. Cada capa importa solo de las que tiene a su derecha.
+`ui` → `online` → `ai` → `engine`. Cada capa importa solo de las que tiene a su derecha.
 
 | Capa | Dónde | Qué hace |
 | --- | --- | --- |
 | `engine` | `src/engine` | Reglas, datos y estado. No conoce la pantalla ni la IA. |
 | `ai` | `src/ai` | Elige una acción a partir de la vista de un demonio. |
+| `online` | `src/online` | Lleva las salas para jugar a distancia. |
 | `ui` | `src/ui` | Dibuja vistas, recoge toques y guarda la partida en el dispositivo. |
 
-`tools/simulate.ts` usa `ai` y `engine` para jugar partidas sin pantalla.
+`tools/simulate.ts` usa `ai` y `engine` para jugar partidas sin pantalla, y `tools/online-check.ts` juega contra un servidor en marcha.
 
 - Comando: `npm run lint`
 
-El linter rechaza que `engine` importe de `ai`, de `ui` o de React, y que `ai` importe de `ui` o de React. También rechaza `Date`, `window` y `document` en el motor. `Math.random` y `crypto` los busca un test en los ficheros del motor.
+El linter rechaza que una capa importe de las que tiene a su izquierda, y que `engine`, `ai` u `online` importen React. También rechaza `Date`, `window` y `document` en el motor. `Math.random` y `crypto` los busca un test en los ficheros del motor.
 
 ## Motor
 
@@ -54,15 +55,43 @@ Las fuentes van dentro de la aplicación, que no pide nada a otros servidores.
 
 `npx vite build --mode single` genera `dist-single/index.html`, un solo fichero que contiene el juego entero.
 
-## Camino al modo online
+## Modo online
 
-El motor no cambia. Lo nuevo es un servidor que:
+El servidor de las salas funciona. La interfaz todavía no lo usa: hoy solo juega en local.
 
-1. Guarda el estado completo y es el único que lo tiene.
-2. Recibe acciones, comprueba que quien las envía es quien devuelve `decider` y las pasa a `applyAction`.
-3. Envía a cada persona su `viewFor` después de cada cambio.
-4. Mueve con `chooseAction` los demonios sin persona o sin conexión.
+| Fichero | Qué hace |
+| --- | --- |
+| `src/online/protocol.ts` | Los mensajes entre la pantalla y el servidor, y su comprobación. |
+| `src/online/room.ts` | Las reglas de la sala: asientos, reloj, ausencias y qué ve cada uno. Es código puro, y recibe la hora y el azar como datos. |
+| `src/online/worker.ts` | El servidor en Cloudflare: conexiones, alarma y disco. |
 
-En la interfaz cambia `useMatch.ts`, que pasa a enviar acciones y recibir vistas. El tablero, los paneles y la mano ya trabajan con vistas.
+Cada sala es un Durable Object, un servidor pequeño con su propio disco. Guarda la sala entera en cada cambio y se duerme entre mensajes, así que una partida sobrevive a un reinicio.
 
-Quedan por decidir las cuentas, las salas, el tiempo por turno y qué pasa si alguien se va.
+### Entrar
+
+1. `POST /api/rooms` crea la sala y devuelve su código, de 12 caracteres al azar. Quien tiene el código puede entrar.
+2. El dispositivo abre un WebSocket en `/api/rooms/CÓDIGO` y se presenta con `hello` y una clave aleatoria que inventa él. No hay cuentas: la clave es lo que permite recuperar el demonio al volver, y el servidor no la envía nunca.
+3. Cada persona se sienta con `sit`. Cualquiera sentado empieza la partida con `start`. Un demonio que lleva la IA se puede ocupar también a mitad de partida.
+
+### Jugar
+
+El servidor es el único que tiene el estado completo. `parseMessage` descarta lo que no entiende y los campos de más. Después `handle` comprueba que actúa quien devuelve `decider` y que la acción se eligió sobre la última jugada, y la pasa a `applyAction`. Tras cada cambio, cada dispositivo recibe la sala y su `viewFor`. Quien no está sentado ve los asientos y no la partida.
+
+### Reloj y ausencias
+
+- Un turno dura 3 minutos. Elegir carta para defenderse, 45 segundos, y mientras tanto el turno del atacante está parado.
+- A quien no tiene cartas de combate que pueda jugar no se le pregunta.
+- La IA juega por quien agota su tiempo o lleva 20 segundos desconectado cuando le toca. Al volver recupera su demonio, con 30 segundos como mínimo si es su turno.
+- Sin nadie conectado el tiempo se para. A los 7 días la sala se borra.
+
+`dueAt` dice cuándo hay que volver a mirar la sala y `tick` hace lo que toque a esa hora. El servidor pone una sola alarma con ese dato y no usa temporizadores, porque al dormirse los perdería.
+
+### Límites
+
+Un mensaje admite 2 KB y una sala, 16 conexiones. Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 2 ms de media. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma.
+
+Si cambia `STATE_VERSION`, las partidas en curso se borran.
+
+### Comprobarlo
+
+`npm run online` arranca el servidor en el ordenador, sin cuenta. `npm run online:check` juega contra él una partida entera por la red. Lo que queda es la interfaz: en `useMatch.ts` cambia de dónde salen las vistas y a dónde van las acciones.
