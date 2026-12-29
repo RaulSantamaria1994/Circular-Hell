@@ -24,6 +24,8 @@ export type ClientMessage =
   | { type: "start" }
   /** `move` es la jugada que estaba viendo quien actúa: si ya ha pasado, la acción no vale. */
   | { type: "act"; move: number; action: Action }
+  /** Deshace su última acción. */
+  | { type: "undo"; move: number }
   /** Recupera su demonio después de que la IA jugara por agotarse el tiempo. */
   | { type: "back" };
 
@@ -48,6 +50,8 @@ export interface RoomView {
   move: number;
   /** Milisegundos que le quedan a quien decide, o `null` si no es una persona. */
   left: number | null;
+  /** Si puedes deshacer tu última acción. */
+  undo: boolean;
   /** Lo que ve tu demonio, o `null` si no juegas o no ha empezado. */
   view: GameView | null;
 }
@@ -106,6 +110,8 @@ export function parseMessage(text: unknown): ClientMessage | null {
         ? { type: "act", move: data.move as number, action }
         : null;
     }
+    case "undo":
+      return Number.isInteger(data.move) ? { type: "undo", move: data.move as number } : null;
     default:
       return null;
   }

@@ -12,7 +12,9 @@ import {
   type GameState,
   legalActions,
   type PlayerId,
+  remember,
   type Seed,
+  undo,
   viewFor,
 } from "../engine/index.ts";
 import { shuffle } from "../engine/rng.ts";
@@ -54,7 +56,9 @@ export interface Room {
   skill: Skill;
   seats: Seat[];
   state: GameState | null;
-  /** Cuenta las acciones aplicadas. */
+  /** Los estados a los que puede volver quien juega. Falta en las salas de antes de que se pudiera. */
+  past?: GameState[];
+  /** Cuenta las acciones aplicadas y las deshechas. */
   move: number;
   movedAt: number;
   /** Cuándo se le acaba el tiempo a quien decide. */
@@ -148,6 +152,8 @@ export function handle(
     case "leave":
       if (!seat || phase === "over") return null;
       if (room.state && room.seats[decider(room.state)] === seat && !seat.away) room.movedAt = now;
+      // Quien ocupe el asiento no deshace lo de quien se va.
+      if (room.state && room.seats[room.state.active] === seat) room.past = [];
       Object.assign(seat, emptySeat(seat.faction));
       checkEmpty(room, now);
       return null;
@@ -174,6 +180,18 @@ export function handle(
       const problem = apply(room, message.action, now, seed);
       if (problem === null) comeBack(room, seat, now);
       return problem;
+    }
+    case "undo": {
+      if (!room.state || !seat) return "No juegas en esta partida.";
+      if (room.seats[decider(room.state)] !== seat) return "No es tu turno.";
+      if (message.move !== room.move) return "La partida ya había avanzado.";
+      const to = room.past?.pop();
+      if (!to) return "Ya no se puede deshacer.";
+      room.state = undo(room.state, to);
+      room.move++;
+      room.movedAt = now;
+      comeBack(room, seat, now);
+      return null;
     }
   }
 }
@@ -204,8 +222,11 @@ export function tick(room: Room, now: number, seed: Seed): "nothing" | "changed"
   const state = room.state as GameState;
   const player = decider(state);
   const seat = room.seats[player];
-  if (byAi(seat)) apply(room, chooseAction(viewFor(state, player), room.skill), now, seed);
-  else {
+  if (byAi(seat)) {
+    apply(room, chooseAction(viewFor(state, player), room.skill), now, seed);
+    // Quien vuelva no deshace lo que ha jugado la IA.
+    room.past = [];
+  } else {
     seat.away = true;
     room.movedAt = now;
   }
@@ -230,6 +251,7 @@ export function roomView(room: Room, key: string, now: number): RoomView {
     })),
     you,
     move,
+    undo: you !== null && you === state?.active && !!room.past?.length,
     left: waiting ? Math.max(0, room.deadline - now) : null,
     view: state && you !== null ? viewFor(state, you) : null,
   };
@@ -247,6 +269,7 @@ function apply(room: Room, action: Action, now: number, seed: Seed): string | nu
     if (!next.ok) break;
     state = next.state;
   }
+  room.past = remember(room.past ?? [], before, state);
   room.state = state;
   room.move++;
   room.movedAt = now;

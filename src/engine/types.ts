@@ -182,6 +182,8 @@ export type GameEvent = { id: number } & (
       cards: number;
       dominion: number;
     }
+  /** Se ha vuelto atrás: lo último que hizo este jugador ya no vale. */
+  | { type: "undo"; player: PlayerId }
   | { type: "march"; player: PlayerId; from: number; to: number; units: Units }
   | { type: "reveal"; player: PlayerId; sector: number }
   | { type: "capture"; player: PlayerId; sector: number; previous: PlayerId | null }

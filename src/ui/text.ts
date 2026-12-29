@@ -474,6 +474,8 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
       if (event.dominion > 0) parts.push(`${event.dominion} Dominio`);
       return `${who} cosecha ${parts.join(", ")}.`;
     }
+    case "undo":
+      return `${who} deshace su última acción.`;
     case "march":
       return `${who} mueve ${troops(event.units, event.player)}.`;
     case "capture":

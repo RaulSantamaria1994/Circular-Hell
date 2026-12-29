@@ -173,6 +173,21 @@ export function Game({
                 <i key={i} className={i < view.actionsLeft ? "full" : ""} />
               ))}
           </span>
+          {myTurn && (
+            <button
+              type="button"
+              className="undo"
+              aria-label="Deshacer"
+              title="Deshacer tu última acción"
+              disabled={!game.undo}
+              onClick={() => {
+                game.undo?.();
+                select(null);
+              }}
+            >
+              <Icon name="undo" size={24} />
+            </button>
+          )}
           <button
             type="button"
             className="primary"

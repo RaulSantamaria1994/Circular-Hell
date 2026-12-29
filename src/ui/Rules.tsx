@@ -71,6 +71,10 @@ export function Rules({ onClose }: { onClose: () => void }) {
         Las cartas rápidas no gastan acción. En tu turno puedes quemar cualquier carta para ganar{" "}
         {RULES.burnGain} alma o {RULES.burnGain} azufre.
       </p>
+      <p>
+        La flecha junto a «Acabar turno» deshace tu última acción. No puede volver más atrás de una
+        que tire dados, robe cartas o misiones, o descubra un sector.
+      </p>
       <h3>El infierno gira</h3>
       <p>
         Al acabar la ronda gira el anillo que anuncia la rueda. Todo lo que hay en el anillo viaja
