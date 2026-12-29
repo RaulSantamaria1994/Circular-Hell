@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Action, decider, type GameView } from "../engine/index.ts";
+import { type Action, decider, type GameView, sideOf } from "../engine/index.ts";
 import type { ClientMessage, RoomView, SeatView } from "../online/protocol.ts";
 import { type Connection, connect, type Link } from "./connection.ts";
 import { play } from "./sound.ts";
@@ -74,6 +74,12 @@ export function useOnlineMatch(
   const mine = useMemo(() => seats.map((_, id) => id === you), [seats, you]);
   const [battle, closeBattle] = useNews(view.events, mine, you, move === 0);
 
+  const fighting = !over && !away && sideOf(view, you) !== null;
+  const attacked = myTurn && view.battle?.rounds.length === 0 && you !== view.active;
+  useEffect(() => {
+    if (attacked) play(["attacked"]);
+  }, [attacked]);
+
   useEffect(() => {
     if (!myTurn || until === null) return;
     const wait = until - HURRY - Date.now();
@@ -107,9 +113,12 @@ export function useOnlineMatch(
     turnOf,
     over,
     handoff: null,
-    battle,
+    // El reloj corre: la batalla en curso va antes que leer el resultado de otra.
+    battle: fighting ? null : battle,
     error,
     myTurn,
+    fighting,
+    whole: false,
     takeDevice: () => undefined,
     closeBattle,
     dispatch: (action: Action) => once({ type: "act", move, action }),

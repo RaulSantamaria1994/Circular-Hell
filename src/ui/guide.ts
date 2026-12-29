@@ -139,7 +139,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   battle: {
     title: "Pelea",
-    text: "Cada bando suma el daño de sus tropas y un dado. Gana la suma mayor, y el empate es de quien defiende. Más allá del borde, cada sector oculto tiene un guardián.",
+    text: "Cada tropa tira su dado: los tridentes matan y los escudos lo evitan. Antes eliges una táctica en secreto, y si vence a la del rival, tiene ventaja. Más allá del borde, cada sector oculto tiene un guardián.",
     wants: (state, action) => action.type === "march" && isBattle(state, action.to),
     now: ({ sector, ready }) =>
       !sector
@@ -159,7 +159,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   research: {
     title: "Investiga",
-    text: "Cada nivel de tecnología abre un edificio especial o una tropa nueva. Con Guerra I puedes levantar el Coliseo; con Industria I, la Forja.",
+    text: "Cada nivel de tecnología abre un edificio especial, mejora un tipo de tropa o te ahorra acciones. Con Guerra I puedes levantar el Coliseo; con Industria I, la Forja.",
     wants: (_, action) => action.type === "research",
     now: () => "Elige una rama y pulsa Investigar.",
     blocked: `El primer nivel cuesta ${RULES.techCost[0]} azufre. Acaba el turno para cosechar más.`,
@@ -173,7 +173,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   farewell: {
     title: "Ya sabes jugar",
-    text: "Lo demás se aprende sobre la marcha: edificios especiales, tropas nuevas y cartas que giran los anillos.",
+    text: "Lo demás se aprende sobre la marcha: edificios especiales, tácticas y cartas que giran los anillos.",
     now: () => "Lo tienes todo en Reglas, al final de la pantalla.",
   },
 };

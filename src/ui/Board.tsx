@@ -2,6 +2,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import {
   countUnits,
   type Effect,
+  eliteOf,
   type GameView,
   type Player,
   RING_SIZES,
@@ -9,7 +10,7 @@ import {
   type Sector,
   UNIT_TYPES,
 } from "../engine/index.ts";
-import { type IconName, iconPath, unitIcon } from "./icons.tsx";
+import { type IconName, iconPath } from "./icons.tsx";
 import { BUILDING_TEXT, effectsOn, LEVEL_TEXT, playerName, sectorName, unitsText } from "./text.ts";
 
 /** Radios interior y exterior de cada anillo, en unidades del dibujo. */
@@ -63,10 +64,8 @@ interface Placed {
   className?: string;
 }
 
-/** Tamaño de las fichas cuando hay más de tres tipos de tropa. */
-const CROWDED = 0.74;
-const tokenStep = (types: number) =>
-  types < 3 ? 60 : types === 3 ? 47 : Math.min(45, 134 / (types - 1));
+/** Distancia entre fichas, para que quepan hasta tres tipos de tropa. */
+const tokenStep = (types: number) => (types < 3 ? 60 : 47);
 
 /**
  * Contenido de un sector, siempre derecho. A los lados del tablero la cuña es alta y estrecha,
@@ -108,17 +107,11 @@ function SectorContent({
         return (
           <g
             key={type}
-            className={`token of-${owner?.faction}${owner?.elite.includes(type) ? " elite" : ""}`}
-            transform={`translate(${stacked ? `-30 ${along}` : `${along} ${-26 * side}`}) scale(${troops.length > 3 ? CROWDED : 1})`}
+            className={`token of-${owner?.faction}${owner && eliteOf(owner).includes(type) ? " elite" : ""}`}
+            transform={`translate(${stacked ? `-30 ${along}` : `${along} ${-26 * side}`})`}
           >
             <circle r="29" />
-            <Glyph
-              name={unitIcon(type, owner?.faction ?? "baal")}
-              x={0}
-              y={0}
-              size={42}
-              className="token-icon"
-            />
+            <Glyph name={type} x={0} y={0} size={42} className="token-icon" />
             {sector.units[type] > 1 && (
               <g transform="translate(20 20)">
                 <circle className="token-badge" r="18" />
@@ -281,10 +274,7 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
       parts.push(`de ${playerName(view, sector.owner)}`);
     if (sector.building)
       parts.push(`${BUILDING_TEXT[sector.building].name}, nivel ${LEVEL_TEXT[sector.level]}`);
-    if (countUnits(sector.units) > 0)
-      parts.push(
-        unitsText(sector.units, sector.owner === null ? null : view.players[sector.owner].faction),
-      );
+    if (countUnits(sector.units) > 0) parts.push(unitsText(sector.units));
     if (sector.guardian > 0) parts.push(`guardián de fuerza ${sector.guardian}`);
     parts.push(...effectsOn(view, sector).map((text) => text.replace(/\.$/, "")));
     const target = targets.get(sector.id);

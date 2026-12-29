@@ -6,8 +6,10 @@ import {
   applyAction,
   decider,
   type GameEvent,
+  type GameState,
   type GameView,
   type PlayerId,
+  sideOf,
   viewFor,
 } from "../engine/index.ts";
 import type { SeatView } from "../online/protocol.ts";
@@ -33,6 +35,10 @@ export interface MatchControls {
   battle: BattleEvent | null;
   error: string | null;
   myTurn: boolean;
+  /** Quien mira está en la batalla en curso. */
+  fighting: boolean;
+  /** Dos personas en el mismo dispositivo: cada una ordena de una vez todas sus tácticas. */
+  whole: boolean;
   takeDevice: () => void;
   closeBattle: () => void;
   dispatch: (action: Action) => void;
@@ -81,6 +87,12 @@ export function useNews(
   return [battle, useCallback(() => setBattle(null), [])];
 }
 
+/** Si los dos bandos de la batalla en curso los llevan personas. */
+export function isShared({ battle, active, sectors }: GameState, humans: boolean[]): boolean {
+  const defender = battle && sectors[battle.to].owner;
+  return typeof defender === "number" && humans[active] && humans[defender];
+}
+
 /** Lleva una partida local: aplica acciones, mueve la IA y decide quién mira la pantalla. */
 export function useMatch(initial: Match, pace: Pace): MatchControls {
   const [match, setMatch] = useState(initial);
@@ -112,11 +124,18 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
 
   useEffect(() => saveMatch(over ? null : match), [match, over]);
 
+  // La partida espera a la persona atacada, y el motor no lo anota.
+  const attacked = state.battle?.rounds.length === 0 && humans[turnOf] && turnOf !== state.active;
+  useEffect(() => {
+    if (attacked) play(["attacked"]);
+  }, [attacked]);
+
   useEffect(() => {
     if (over || battle || humans[turnOf]) return;
     const timer = setTimeout(
       () => dispatch(chooseAction(viewFor(state, turnOf), skill)),
-      AI_DELAY[pace],
+      // Hasta que acaba la ronda de una batalla no hay nada que seguir.
+      state.battle ? AI_DELAY.fast : AI_DELAY[pace],
     );
     return () => clearTimeout(timer);
   }, [state, humans, skill, turnOf, over, battle, pace, dispatch]);
@@ -137,6 +156,8 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
     battle,
     error,
     myTurn,
+    fighting: humans[viewer] && handoff === null && !battle && sideOf(state, viewer) !== null,
+    whole: isShared(state, humans),
     takeDevice: () => setHolder(turnOf),
     closeBattle,
     dispatch,

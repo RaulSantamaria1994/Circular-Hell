@@ -4,28 +4,23 @@ import {
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
-  baseStrength,
   buildingFits,
   countUnits,
-  type FactionId,
   type GameView,
   hasTech,
-  isDefended,
   noUnits,
   RULES,
-  reachOf,
   recruitCost,
-  recruitLimit,
   type Sector,
   UNIT_TYPES,
   type Units,
   type UnitType,
   whyNot,
 } from "../engine/index.ts";
-import { Icon, unitIcon } from "./icons.tsx";
+import { wallsText } from "./battleText.ts";
+import { Icon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
-  damageText,
   effectsOn,
   LEVEL_TEXT,
   needText,
@@ -34,28 +29,26 @@ import {
   resourceText,
   sectorName,
   terrainText,
-  unitText,
+  UNIT_TEXT,
 } from "./text.ts";
 
 function Stepper({
   type,
-  faction,
   value,
   max,
   onChange,
   note,
 }: {
   type: UnitType;
-  faction: FactionId;
   value: number;
   max: number;
   onChange: (value: number) => void;
   note: string;
 }) {
-  const { name } = unitText(type, faction);
+  const { name } = UNIT_TEXT[type];
   return (
     <div className="stepper">
-      <Icon name={unitIcon(type, faction)} size={26} />
+      <Icon name={type} size={26} />
       <span>
         <b>{name}</b>
         <small>{note}</small>
@@ -94,12 +87,10 @@ interface SectorPanelProps {
 
 export function SectorPanel(props: SectorPanelProps) {
   const { view, sector, myTurn, marching, canMarch, onMarching, onAction, onClose } = props;
-  const player = view.players[view.viewer];
   const mine = sector.owner === view.viewer;
   const active = mine && myTurn;
   const garrison = countUnits(sector.units);
-  const reach = reachOf(view, sector);
-  const defended = isDefended(sector, view.viewer) || (mine && garrison > 0);
+  const walls = sector.home === null ? wallsText(sector) : null;
   const canRecruit = sector.terrain === "citadel" || sector.building === "portal";
   const canBuild = active && sector.terrain !== "citadel" && !sector.building;
 
@@ -126,13 +117,7 @@ export function SectorPanel(props: SectorPanelProps) {
             {BUILDING_TEXT[sector.building].effects[sector.level - 1]}
           </>
         )}
-        {defended && sector.home === null && (
-          <>
-            {" "}
-            Defiende con <b>{baseStrength(view, "defense", sector.owner, sector.units, sector)}</b>{" "}
-            más un dado{reach > 0 && `, contando +${reach} de los Bastiones vecinos`}.
-          </>
-        )}
+        {walls && ` ${walls}`}
       </p>
       {effectsOn(view, sector).map((text) => (
         <p key={text} className="effect">
@@ -154,10 +139,9 @@ export function SectorPanel(props: SectorPanelProps) {
             <Stepper
               key={type}
               type={type}
-              faction={player.faction}
               value={marching[type]}
               max={sector.units[type]}
-              note={`Daño ${damageText(type, player)}. Hay ${sector.units[type]}.`}
+              note={`Dado ${UNIT_TEXT[type].die}. Hay ${sector.units[type]}.`}
               onChange={(value) => onMarching({ ...marching, [type]: value })}
             />
           ))}
@@ -259,9 +243,7 @@ function Recruit({
   const priceOf = (type: UnitType) => recruitCost(sector, { ...noUnits(), [type]: 1 });
   const action: Action = { type: "recruit", sector: sector.id, units };
   const maxOf = (type: UnitType) =>
-    countUnits(units) < room &&
-    cost + priceOf(type) <= player.souls &&
-    units[type] < recruitLimit(view, player, type)
+    countUnits(units) < room && cost + priceOf(type) <= player.souls
       ? units[type] + 1
       : units[type];
 
@@ -272,14 +254,13 @@ function Recruit({
         <p>El sector está lleno: caben {RULES.stackLimit} tropas.</p>
       ) : (
         <>
-          {UNIT_TYPES.filter((type) => recruitLimit(view, player, type) > 0).map((type) => (
+          {UNIT_TYPES.map((type) => (
             <Stepper
               key={type}
               type={type}
-              faction={player.faction}
               value={units[type]}
               max={maxOf(type)}
-              note={`Daño ${damageText(type, player)}. ${resourceText("souls", priceOf(type))}.`}
+              note={`${resourceText("souls", priceOf(type))}. ${UNIT_TEXT[type].note}`}
               onChange={(value) => setUnits({ ...units, [type]: value })}
             />
           ))}

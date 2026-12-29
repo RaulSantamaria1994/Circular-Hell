@@ -1,5 +1,6 @@
-import type { BuildingId, FactionId, Terrain, UnitType } from "../engine/index.ts";
-import { plural } from "./text.ts";
+import type { BuildingId, Die as EngineDie, Face, FactionId, Terrain } from "../engine/index.ts";
+import { FACE_TEXT } from "./battleText.ts";
+import { UNIT_TEXT } from "./text.ts";
 
 /** Siluetas de 24 × 24. Los huecos salen de la regla `evenodd`. */
 const PATHS = {
@@ -17,10 +18,6 @@ const PATHS = {
     "M3.500 2.500 8 6.200h4.200L15 3.500l.8 4 6.200 4.700-.8 3.600-6 .8-1.800-1-.7 2.300 2.600 1.200-2.300 2.900H4.500L2.500 14zM13 9.300l-1 2.200 3-.4z",
   colossus:
     "M6.500 1.500C4 1.500 2.600 3 2.800 5c1.300-.8 2.700-.3 3.700 1.300L3 9l-1.500 8.500H5l1-3.500v8.500h4.700v-6h2.600v6H18V14l1 3.500h3.500L21 9l-3.500-2.700c1-1.600 2.400-2.100 3.700-1.300.2-2-1.200-3.500-3.700-3.500L15.500 4h-7zM9 6.500l2.500 1.600-2.100.7zM15 6.500l-2.500 1.600 2.100.7z",
-  wraith:
-    "M12 1.500C7 1.500 4 5.500 4 11v11l2.700-2.500L9.300 22l2.700-2.500 2.700 2.500 2.600-2.500L20 22V11c0-5.500-3-9.500-8-9.500zM9 8.500a1.600 2.200 0 1 0 0 4.400 1.600 2.200 0 1 0 0-4.400zM15 8.500a1.600 2.200 0 1 0 0 4.400 1.600 2.200 0 1 0 0-4.400z",
-  reaver:
-    "M10.500 1.500h3V22.500h-3zM15 3c3.800.3 6.500 2.300 7.500 5.700-1 3.400-3.700 5.600-7.500 6zM9 3C5.200 3.300 2.500 5.300 1.500 8.700c1 3.400 3.700 5.600 7.500 6z",
   mine: "M2.500 10C7 2.800 17 2.800 21.500 10 18.700 8.300 16 7.500 13.500 7.300V22h-3V7.300C8 7.500 5.300 8.300 2.500 10z",
   bastion: "M4 2.500h3.500V5H10V2.500h4V5h2.500V2.500H20V9l-2 2v11h-4v-5a2 2 0 0 0-4 0v5H6V11L4 9z",
   portal:
@@ -62,15 +59,13 @@ const PATHS = {
     "M12 .8l2.500 5-1.200.2v6h2c1.500 0 2.200-.8 2.200-2.300V7l-1.500.3L18.700 2l2.600 5.300L19.900 7v3.300c0 3.100-1.700 4.800-4.600 4.800h-2v8.100h-2.600v-8.100h-2c-2.900 0-4.600-1.700-4.600-4.800V7l-1.400.3L5.300 2 8 7.300 6.500 7v2.700C6.500 11.200 7.200 12 8.700 12h2V6l-1.200-.2z",
   shield:
     "M2.800 1.200C3.300 4 4.700 5.300 6.800 5.600 8.700 5.500 10.500 5 12 3.900c1.500 1.100 3.300 1.600 5.200 1.700 2.100-.3 3.500-1.600 4-4.400 1.800 3.600 1.500 6.600-.9 8.600v2.700c0 4.700-3 8.200-8.300 10.700-5.300-2.500-8.300-6-8.300-10.700V9.800C1.300 7.800 1 4.800 2.800 1.200zM12 8.200l-3 4.600 3 5.200 3-5.200z",
+  horn: "M1 18.500C8.500 19.300 13 14 13.200 6a4.900 2.600 0 0 1 9.800 0C23 18 11.500 25 1 18.500zM18.100 4.800a3 1.200 0 1 0 0 2.400 3 1.200 0 1 0 0-2.400zM8.600 17.300l1.200 3.700 2-.8-1.400-3.900z",
+  miss: "M4.600 2.200a2.600 2.600 0 0 1 3.500 3.300l3.700 3.700-1.600 1.500 1.200 2.200-1.900.3-4.600-4.600A2.600 2.600 0 1 1 3 4.900a2.600 2.600 0 0 1 1.600-2.700zM19.400 21.800a2.600 2.600 0 0 1-3.500-3.300l-3.300-3.300 1.900-1-1-2.500 2.300.2 3.300 3.500A2.600 2.600 0 1 1 21 19.100a2.600 2.600 0 0 1-1.600 2.700z",
   cards: "M8 2h12v16H8zM4 6h2.500v13.500H17V22H4zM11 6v8h6V6z",
 } as const;
 
 export type IconName = keyof typeof PATHS;
 type Drawable = IconName | BuildingId | FactionId | Terrain;
-
-/** La unidad propia lleva el emblema de su demonio. */
-export const unitIcon = (type: UnitType, faction: FactionId): IconName =>
-  type === "champion" ? faction : type;
 
 export const iconPath = (name: Drawable) => PATHS[name];
 
@@ -89,77 +84,39 @@ export function Icon({ name, size = 20, flip }: { name: Drawable; size?: number;
   );
 }
 
-/** Dónde va cada símbolo en una cara, y cuánto mide. */
-const FACES: Record<number, { size: number; at: [number, number][] }> = {
-  1: { size: 16, at: [[12, 12]] },
-  2: {
-    size: 9.5,
-    at: [
-      [7.5, 7.5],
-      [16.5, 16.5],
-    ],
-  },
-  3: {
-    size: 9,
-    at: [
-      [12, 7],
-      [7, 16.5],
-      [17, 16.5],
-    ],
-  },
-  4: {
-    size: 8.4,
-    at: [
-      [7.3, 7.3],
-      [16.7, 7.3],
-      [7.3, 16.7],
-      [16.7, 16.7],
-    ],
-  },
-  5: {
-    size: 6.8,
-    at: [
-      [6.3, 6.3],
-      [17.7, 6.3],
-      [12, 12],
-      [6.3, 17.7],
-      [17.7, 17.7],
-    ],
-  },
-  6: {
-    size: 6.4,
-    at: [
-      [7.5, 5.6],
-      [16.5, 5.6],
-      [7.5, 12],
-      [16.5, 12],
-      [7.5, 18.4],
-      [16.5, 18.4],
-    ],
-  },
+/** Los símbolos de cada cara: tridente, ataque; escudo, defensa; cuerno, apoyo; hueso roto, fallo. */
+const FACES: Record<Face, IconName[]> = {
+  miss: ["miss"],
+  attack: ["trident"],
+  guard: ["shield"],
+  support: ["horn"],
+  both: ["horn", "shield"],
+  either: ["horn", "shield"],
 };
 
-/** El símbolo de los dados de quien ataca y de quien defiende. */
-export type DieMark = "trident" | "shield";
-
-/** Un dado de batalla: cada símbolo de la cara suma 1 a su bando. */
-export function Die({ value, mark }: { value: number; mark: DieMark }) {
-  const { size, at } = FACES[value];
-  const symbols =
-    mark === "trident"
-      ? plural(value, "tridente", "tridentes")
-      : plural(value, "escudo", "escudos");
+/** El dado de una tropa. Con una raya entre los símbolos, vale solo uno de los dos. */
+export function Die({ unit, face, lost }: EngineDie) {
+  const symbols = FACES[face];
+  const size = symbols.length > 1 ? 10 : 15;
+  const at = symbols.length > 1 ? [7.8, 16.2] : [12];
+  const label = `${UNIT_TEXT[unit].name}: ${FACE_TEXT[face]}${lost ? ", anulado" : ""}`;
   return (
-    <svg className="die" viewBox="0 0 24 24" role="img" aria-label={`Dado: ${symbols}`}>
+    <svg
+      className={`die ${unit}${lost ? " lost" : ""}`}
+      viewBox="0 0 24 24"
+      role="img"
+      aria-label={label}
+    >
       <path className="body" d="M4.500 1h15L23 4.500v15L19.500 23h-15L1 19.500v-15z" />
-      {at.map(([x, y]) => (
+      {symbols.map((symbol, i) => (
         <path
-          key={`${x}-${y}`}
-          d={PATHS[mark]}
+          key={symbol}
+          d={PATHS[symbol]}
           fillRule="evenodd"
-          transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})`}
+          transform={`translate(${at[i] - size / 2} ${at[i] - size / 2}) scale(${size / 24})`}
         />
       ))}
+      {face === "either" && <path d="M18.500 4 20 5.500 5.500 20 4 18.500z" />}
     </svg>
   );
 }
