@@ -130,6 +130,8 @@ Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 3 carta
 
 Las cartas rápidas no gastan acción. Tampoco quemar cartas: en tu turno puedes descartar cualquier carta para ganar 1 alma o 1 azufre.
 
+Si te equivocas, puedes deshacer lo que has hecho en el turno, de lo último a lo primero. No se deshace una acción que tira dados, roba cartas o misiones, o descubre un sector, ni nada de lo que hiciste antes de ella. Tampoco se deshace acabar el turno.
+
 Tres límites valen siempre:
 
 - En un sector caben 5 tropas.

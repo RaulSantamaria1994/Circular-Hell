@@ -25,6 +25,8 @@ El linter rechaza que una capa importe de las que tiene a su izquierda, y que `e
 | --- | --- |
 | `createGame({ seed, factions })` | Crea la partida. |
 | `applyAction(state, action)` | Devuelve un estado nuevo, o el motivo del rechazo. No cambia el estado que recibe. |
+| `remember(past, before, after)` | Devuelve los estados a los que se puede volver tras una acción. |
+| `undo(state, to)` | Vuelve a uno de esos estados y lo anota en la crónica. |
 | `legalActions(state)` | Enumera lo que puede hacer quien tiene que decidir. |
 | `whyNot(state, action)` | Dice por qué una acción es ilegal, o `null`. |
 | `decider(state)` | Dice a quién le toca decidir, también en mitad de una batalla. |
@@ -33,6 +35,8 @@ El linter rechaza que una capa importe de las que tiene a su izquierda, y que `e
 El estado es JSON: se guarda, se envía y se recupera sin pérdida. La semilla del azar vive dentro, así que la misma lista de acciones produce siempre la misma partida.
 
 `viewFor` quita las manos y las misiones secretas de los rivales, los mazos, la semilla, los giros futuros de la bolsa, el contenido de los sectores ocultos y la carta que ha elegido quien ataca.
+
+Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
 
 Los números del juego están en `src/engine/data.ts`. Un test comprueba que [REGLAS.md](REGLAS.md) dice lo mismo.
 
@@ -83,6 +87,8 @@ Cada sala es un Durable Object, un servidor pequeño con su propio disco. Guarda
 El servidor es el único que tiene el estado completo. `parseMessage` descarta lo que no entiende y los campos de más. Después `handle` comprueba que actúa quien devuelve `decider` y que la acción se eligió sobre la última jugada, y la pasa a `applyAction`. Tras cada cambio, cada dispositivo recibe la sala y su `viewFor`. Quien no está sentado ve los asientos y no la partida.
 
 El servidor saca una semilla nueva de 128 bits para repartir y otra para cada acción. En local la semilla es un número de 32 bits, que alguien podría averiguar probando todos hasta dar con su propia mano.
+
+Los estados a los que se puede volver están en la sala, y cada dispositivo sabe solo si puede deshacer. `undo` pasa por las mismas comprobaciones que una acción y no devuelve tiempo. No se deshace lo que juega la IA por ti ni lo que hizo quien ocupaba antes tu asiento.
 
 ### Reloj y ausencias
 
