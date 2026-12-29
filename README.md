@@ -30,6 +30,8 @@ Abre `http://localhost:8787`, pulsa «Jugar a distancia» y abre el enlace de la
 
 Para entrar desde otros dispositivos de la misma red, arranca con `npm run online -- --ip 0.0.0.0` y abre en ellos la dirección del ordenador, con el puerto 8787.
 
+Para jugar por Internet hay que publicarlo: [docs/PUBLICAR.md](docs/PUBLICAR.md) explica cómo, con una cuenta gratuita de Cloudflare.
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -49,6 +51,7 @@ Para entrar desde otros dispositivos de la misma red, arranca con `npm run onlin
 - [Reglas del juego](docs/REGLAS.md)
 - [Constitución: objetivo, alcance y principios](docs/CONSTITUTION.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
+- [Publicar el juego](docs/PUBLICAR.md)
 - [Equilibrio](docs/EQUILIBRIO.md)
 - [Cómo trabajan los agentes](AGENTS.md)
 

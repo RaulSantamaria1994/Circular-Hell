@@ -9,7 +9,8 @@ Objetivo, alcance y principios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
 - [README.md](README.md): requisitos, comandos y cómo arrancar el juego.
 - [docs/CONSTITUTION.md](docs/CONSTITUTION.md): objetivo, alcance y principios.
 - [docs/REGLAS.md](docs/REGLAS.md): reglas completas del juego y sus valores.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): capas, fronteras y camino hacia el modo online.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): capas, fronteras y modo online.
+- [docs/PUBLICAR.md](docs/PUBLICAR.md): cómo se publica en Internet, cuánto aguanta y qué guarda.
 - [docs/EQUILIBRIO.md](docs/EQUILIBRIO.md): método y resultados de la simulación.
 
 ## Comandos
