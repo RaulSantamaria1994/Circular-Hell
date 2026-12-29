@@ -6,8 +6,7 @@ export type SpinRing = 1 | 2 | 3;
 export type Spin = 1 | -1;
 
 export type FactionId = "baal" | "mammon" | "belcebu" | "leviatan";
-/** `champion` es la unidad propia de cada demonio. */
-export type UnitType = "imp" | "hound" | "wraith" | "reaver" | "colossus" | "champion";
+export type UnitType = "imp" | "colossus" | "hound";
 export type Units = Record<UnitType, number>;
 export type BuildingId =
   "mine" | "bastion" | "portal" | "altar" | "arena" | "forge" | "pandemonium";
@@ -15,9 +14,9 @@ export type Terrain = "throne" | "citadel" | "souls" | "brimstone" | "ruins" | "
 export type Resource = "souls" | "brimstone";
 
 export type TechBranch = "war" | "industry" | "abyss";
-/** Tecnología que hace falta. Sin rama, vale cualquiera que llegue a ese nivel. */
+/** Tecnología que hace falta. */
 export interface Requirement {
-  branch: TechBranch | null;
+  branch: TechBranch;
   level: 1 | 2 | 3;
 }
 
@@ -37,7 +36,7 @@ export type StandingMissionId =
   | "host"
   | "legion"
   | "giants"
-  | "elites"
+  | "pack"
   | "veterans"
   | "scholar"
   | "master"
@@ -133,8 +132,6 @@ export interface Player {
   dominion: number;
   /** En la vista de otro jugador, cada carta oculta es `null`. */
   hand: (CardId | null)[];
-  /** Tropas mejoradas a nivel II. */
-  elite: UnitType[];
   /** Nivel alcanzado en cada rama. */
   tech: Record<TechBranch, number>;
   /** Ataques de otros demonios rechazados desde el final de su turno anterior. */
@@ -148,12 +145,98 @@ export interface WheelFace {
   spin: Spin;
 }
 
+export type Side = "attack" | "defense";
+
+/** Clase de una táctica: cada una vence a otra. */
+export type Stance = "offense" | "defense" | "maneuver";
+/** Una táctica por carta: cinco de cada mazo. */
+export type TacticId =
+  | "barrage"
+  | "volley"
+  | "screen"
+  | "distance"
+  | "lure"
+  | "clash"
+  | "hammer"
+  | "line"
+  | "ranks"
+  | "column"
+  | "charge"
+  | "strike"
+  | "escort"
+  | "speed"
+  | "dodge";
+/** Lo que hace una táctica según las tropas que la juegan. Varias tácticas comparten alguna. */
+export type VersionId =
+  | "advance"
+  | "salvo"
+  | "curtain"
+  | "cover"
+  | "together"
+  | "guerrilla"
+  | "harass"
+  | "feint"
+  | "unstoppable"
+  | "armored"
+  | "anvil"
+  | "pikes"
+  | "shields"
+  | "bait"
+  | "detour"
+  | "stampede"
+  | "spearhead"
+  | "first"
+  | "withdraw"
+  | "fallback"
+  | "pincer"
+  | "flank";
+
+/** Cara de un dado: `both` es apoyo y defensa a la vez; `either`, una de las dos. */
+export type Face = "miss" | "attack" | "guard" | "support" | "both" | "either";
+export interface Die {
+  unit: UnitType;
+  face: Face;
+  /** El rival lo ha anulado, robado o matado antes de tiempo. */
+  lost?: true;
+}
+
+export interface RoundSide {
+  tactic: TacticId;
+  /** La versión que permitían sus tropas, o `null` si ha improvisado. */
+  version: VersionId | null;
+  /** La táctica del rival vence a la suya. */
+  beaten: boolean;
+  dice: Die[];
+  /** Totales después de aplicar tácticas y edificios. */
+  attack: number;
+  guard: number;
+  support: number;
+  losses: Units;
+}
+export interface BattleRound extends Record<Side, RoundSide> {
+  /** Quién tiene la superioridad táctica. */
+  superior: Side | null;
+}
+
+/** Una batalla que espera a que alguien elija táctica. */
+export interface Battle {
+  from: number;
+  to: number;
+  /** Las tropas vivas de quien ataca. Las de quien defiende siguen en el sector. */
+  units: Units;
+  /** Dados de un guardián o de un Bastión sin tropas; 0 si defiende un ejército. */
+  guards: number;
+  /** Tácticas sin jugar. En la vista de otro jugador, cada una es `null`. */
+  hands: Record<Side, (TacticId | null)[]>;
+  /** Tácticas elegidas para las próximas rondas. También se ocultan al rival. */
+  orders: Record<Side, (TacticId | null)[]>;
+  rounds: BattleRound[];
+}
+
 export interface BattleSide {
   player: PlayerId | null;
+  /** Las tropas al empezar, o los dados del guardián. */
   units: Units;
-  base: number;
-  die: number;
-  total: number;
   losses: Units;
 }
 
@@ -178,7 +261,10 @@ export type GameEvent = { id: number } & (
       attack: BattleSide;
       defense: BattleSide;
       attackerWins: boolean;
-      retreat: number | null;
+      /** Dados de un guardián o de un Bastión sin tropas; 0 si defendía un ejército. */
+      guards: number;
+      /** Solo en la última batalla: en las anteriores está vacío. */
+      rounds: BattleRound[];
       /** Almas que saquea quien ataca, si vence. */
       spoils: number;
       /** Cartas que roba quien vence, por sus Coliseos. */
@@ -186,7 +272,6 @@ export type GameEvent = { id: number } & (
     }
   | { type: "recruit"; player: PlayerId; sector: number; units: Units }
   | { type: "build"; player: PlayerId; sector: number; building: BuildingId; level: number }
-  | { type: "train"; player: PlayerId; unit: UnitType }
   | { type: "research"; player: PlayerId; branch: TechBranch; level: number }
   | { type: "claim"; player: PlayerId; mission: MissionId; secret: boolean; dominion: number }
   | { type: "swap"; player: PlayerId }
@@ -232,6 +317,7 @@ export interface PublicState {
   /** Si ya ha marchado algún ejército este turno. */
   marched: boolean;
   feats: Feats;
+  battle: Battle | null;
   /** Misiones cumplidas este turno. */
   claims: number;
   /** Misiones a la vista de todos, de la más antigua a la más nueva. */
@@ -279,8 +365,6 @@ export type Action =
   | { type: "march"; from: number; to: number; units: Units }
   | { type: "recruit"; sector: number; units: Units }
   | { type: "build"; sector: number; building: BuildingId }
-  /** Mejora a nivel II un tipo de tropa. */
-  | { type: "train"; unit: UnitType }
   /** Mejora a nivel II un edificio. */
   | { type: "improve"; sector: number }
   /** Sube un nivel en una rama de tecnología. */
@@ -292,6 +376,8 @@ export type Action =
   /** Compra la primera carta del mazo sin saber cuál es. */
   | { type: "buy" }
   | { type: "twist"; ring: SpinRing; spin: Spin }
+  /** Elige táctica para la próxima ronda de la batalla, o para varias en orden. */
+  | { type: "tactic"; tactics: TacticId[] }
   | { type: "endTurn" };
 
 export type Result = { ok: true; state: GameState } | { ok: false; reason: string };

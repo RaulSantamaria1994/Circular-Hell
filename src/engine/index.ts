@@ -1,8 +1,11 @@
+export * from "./battle.ts";
 export * from "./board.ts";
 export * from "./combat.ts";
 export * from "./data.ts";
 export * from "./game.ts";
 export * from "./legal.ts";
 export * from "./missions.ts";
+export { nextRandom } from "./rng.ts";
+export * from "./tactics.ts";
 export * from "./types.ts";
 export * from "./view.ts";

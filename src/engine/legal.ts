@@ -19,25 +19,31 @@ import {
   spinLimit,
   TECH_BRANCHES,
   UNIT_TYPES,
-  UNITS,
 } from "./data.ts";
 import { claimLimit, hasTech, missionDone } from "./missions.ts";
 import type {
   Action,
+  Battle,
   BuildingId,
   CardId,
   CardTarget,
-  Player,
   PlayerId,
   PublicState,
   Sector,
   SpinRing,
+  TacticId,
   Units,
-  UnitType,
 } from "./types.ts";
 
-/** Quién tiene que decidir ahora. */
-export const decider = (state: PublicState): PlayerId => state.active;
+/** Quién tiene que decidir ahora. En una batalla, primero quien ataca y después quien defiende. */
+export function decider({ active, battle, sectors }: PublicState): PlayerId {
+  if (!battle || battle.orders.attack.length === 0) return active;
+  return sectors[battle.to].owner ?? active;
+}
+
+/** Las rondas de esta batalla para las que alguien puede elegir táctica todavía. */
+export const roundsToPlan = ({ guards, rounds }: Battle) =>
+  (guards > 0 ? 1 : RULES.battleRounds) - rounds.length;
 
 const isCount = (value: unknown) => Number.isInteger(value) && (value as number) >= 0;
 const isArmy = (units: Units) =>
@@ -46,14 +52,7 @@ const covers = (have: Units, want: Units) => UNIT_TYPES.every((type) => have[typ
 
 export function recruitCost(sector: Sector, units: Units): number {
   const discount = sector.building === "portal" && sector.level > 1 ? RULES.portalDiscount : 0;
-  return costOf(units) - discount * (countUnits(units) - units.imp);
-}
-
-/** Cuántas tropas de un tipo puede invocar todavía, sin mirar almas ni sitio. */
-export function recruitLimit(state: PublicState, player: Player, type: UnitType): number {
-  if (!hasTech(player, UNITS[type].tech)) return 0;
-  if (type !== "champion") return RULES.stackLimit;
-  return state.sectors.some((s) => s.owner === player.id && s.units.champion > 0) ? 0 : 1;
+  return costOf(units) - discount * countUnits(units);
 }
 
 const canRecruitAt = (sector: Sector, player: PlayerId) =>
@@ -85,12 +84,9 @@ export const inTruce = (state: Pick<Board, "effects">, sector: Sector) =>
 export function canReach(state: PublicState, from: Sector, to: Sector, units: Units): boolean {
   if (areAdjacent(state, from, to)) return true;
   if (from.id === to.id) return false;
-  if (state.players[state.active].faction === "leviatan" && onlyHas(units, "champion"))
-    return from.ring === to.ring;
-  if (!onlyHas(units, "hound", "wraith")) return false;
-  const anywhere = onlyHas(units, "wraith");
+  if (!onlyHas(units, "hound")) return false;
   return neighbors(state, from).some(
-    (middle) => (anywhere || middle.owner === state.active) && areAdjacent(state, middle, to),
+    (middle) => middle.owner === state.active && areAdjacent(state, middle, to),
   );
 }
 
@@ -189,7 +185,6 @@ export function actionCost(state: PublicState, action: Action): 0 | 1 {
     case "card":
       return tech.abyss > 2 ? 0 : 1;
     case "recruit":
-    case "train":
     case "research":
     case "swap":
       return 1;
@@ -198,10 +193,22 @@ export function actionCost(state: PublicState, action: Action): 0 | 1 {
   }
 }
 
+function tacticProblem(state: PublicState, tactics: TacticId[]): string | null {
+  const { battle } = state;
+  if (!battle) return "No hay ninguna batalla.";
+  const hand = battle.hands[battle.orders.attack.length === 0 ? "attack" : "defense"];
+  if (tactics.length === 0 || tactics.length > roundsToPlan(battle))
+    return "Elige una táctica para cada ronda que queda.";
+  if (new Set(tactics).size !== tactics.length) return "No puedes repetir una táctica.";
+  return tactics.every((id) => hand.includes(id)) ? null : "No tienes esa táctica.";
+}
+
 /** Por qué no se puede hacer la acción, o `null` si es legal. */
 export function whyNot(state: PublicState, action: Action): string | null {
   if (state.winner !== null) return "La partida ha terminado.";
   const player = state.players[decider(state)];
+  if (action.type === "tactic") return tacticProblem(state, action.tactics);
+  if (state.battle) return "Antes hay que acabar la batalla.";
 
   const needsAction = () =>
     state.actionsLeft >= actionCost(state, action) ? null : "No te quedan acciones.";
@@ -222,11 +229,6 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (!sector || !canRecruitAt(sector, player.id))
         return "Solo invocas en tu ciudadela o en un Portal tuyo.";
       if (!isArmy(action.units)) return "Elige qué tropas invocas.";
-      for (const type of UNIT_TYPES)
-        if (action.units[type] > recruitLimit(state, player, type))
-          return hasTech(player, UNITS[type].tech)
-            ? "Solo puedes tener una unidad propia en el tablero."
-            : "Te falta la tecnología de esa tropa.";
       if (countUnits(addUnits(sector.units, action.units)) > RULES.stackLimit)
         return `En un sector caben ${RULES.stackLimit} tropas.`;
       if (recruitCost(sector, action.units) > player.souls) return "Te faltan almas.";
@@ -242,14 +244,6 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (!hasTech(player, BUILDINGS[action.building].tech))
         return "Te falta la tecnología de ese edificio.";
       if (BUILDINGS[action.building].cost > player.brimstone) return "Te falta azufre.";
-      return needsAction();
-    }
-    case "train": {
-      if (!Object.hasOwn(UNITS, action.unit)) return "Esa tropa no existe.";
-      const { training } = UNITS[action.unit];
-      if (training === null) return "Esa tropa no se mejora.";
-      if (player.elite.includes(action.unit)) return "Esa tropa ya es de nivel II.";
-      if (training > player.brimstone) return "Te falta azufre.";
       return needsAction();
     }
     case "research": {
@@ -328,6 +322,11 @@ export function cardTargets(state: PublicState, card: CardId): CardTarget[] {
 
 /** Todas las acciones legales de quien tiene que decidir. */
 export function legalActions(state: PublicState): Action[] {
+  const { battle } = state;
+  if (battle) {
+    const cards = battle.hands[battle.orders.attack.length === 0 ? "attack" : "defense"];
+    return cards.flatMap((id): Action[] => (id ? [{ type: "tactic", tactics: [id] }] : []));
+  }
   const player = state.players[decider(state)];
   const hand = [...new Set(player.hand)].filter((card): card is CardId => card !== null);
   const options: Action[] = [];
@@ -344,7 +343,6 @@ export function legalActions(state: PublicState): Action[] {
   if (state.actionsLeft > 0 || TECH_BRANCHES.some((branch) => player.tech[branch] > 2)) {
     for (const mission of player.missions) if (mission) options.push({ type: "swap", mission });
     for (const branch of TECH_BRANCHES) options.push({ type: "research", branch });
-    for (const unit of UNIT_TYPES) options.push({ type: "train", unit });
     for (const sector of state.sectors) {
       if (sector.owner !== player.id) continue;
       options.push({ type: "improve", sector: sector.id });
@@ -356,7 +354,7 @@ export function legalActions(state: PublicState): Action[] {
         for (const type of UNIT_TYPES) {
           const price = recruitCost(sector, { ...noUnits(), [type]: 1 });
           const affordable = Math.floor(player.souls / price);
-          most[type] = Math.min(room, affordable, recruitLimit(state, player, type));
+          most[type] = Math.min(room, affordable);
         }
         for (const units of subsetsOf(most, room))
           options.push({ type: "recruit", sector: sector.id, units });

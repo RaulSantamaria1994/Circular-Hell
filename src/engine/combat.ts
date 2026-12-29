@@ -1,8 +1,16 @@
-import { areAdjacent, type Board, countUnits, damageOf } from "./board.ts";
-import { CHAMPIONS, EFFECTS, FACTIONS, RULES } from "./data.ts";
-import type { BuildingId, PlayerId, PublicState, Sector, Units } from "./types.ts";
-
-export type Side = "attack" | "defense";
+import type { Force } from "./battle.ts";
+import { countUnits, noUnits } from "./board.ts";
+import { ELITE_LEVEL, RULES, UNIT_TYPES, UNITS } from "./data.ts";
+import type {
+  BuildingId,
+  Player,
+  PlayerId,
+  PublicState,
+  Sector,
+  Side,
+  Units,
+  UnitType,
+} from "./types.ts";
 
 export const buildingsOf = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
   state.sectors.filter((s) => s.owner === player && s.building !== null);
@@ -15,45 +23,25 @@ export const levelsOf = (
 ) =>
   buildingsOf(state, player).reduce((sum, s) => sum + (s.building === building ? s.level : 0), 0);
 
-/** Lo que suman a la defensa de un sector los Bastiones vecinos de su dueño. */
-export const reachOf = (state: Board, sector: Sector) =>
-  state.sectors.reduce(
-    (sum, s) =>
-      s.building === "bastion" && s.owner === sector.owner && areAdjacent(state, s, sector)
-        ? sum + RULES.bastionReach[s.level]
-        : sum,
-    0,
-  );
-
-/** Daño fijo de un bando: tropas, mejoras, facción, edificios y guardián. Sin el dado. */
-export function baseStrength(
-  state: Board & Pick<PublicState, "players">,
-  side: Side,
-  player: PlayerId | null,
-  units: Units,
-  sector: Sector,
-): number {
-  if (player === null) return sector.guardian;
-  const { faction, elite } = state.players[player];
-  let total = damageOf(units);
-  if (elite.includes("imp") && units.imp > 0) total += EFFECTS.elite;
-  if (elite.includes("hound") && units.hound > 0) total += EFFECTS.elite;
-  if (elite.includes("colossus")) total += units.colossus * EFFECTS.elite;
-  if (countUnits(units) > 0) total += levelsOf(state, player, "forge");
-  if (side === "attack" && faction === "baal")
-    total += FACTIONS.baal.attack + units.champion * CHAMPIONS.baalAttack;
-  if (side === "defense") {
-    if (sector.building === "bastion") total += RULES.bastionDefense[sector.level];
-    else if (sector.building && countUnits(units) > 0)
-      total += RULES.buildingDefense * sector.level;
-    total += reachOf(state, sector);
-  }
-  return total;
-}
-
 /** Lo que produce un sector en cada cosecha, contando su Mina. */
 export const yieldOf = (sector: Sector) =>
   sector.yield + (sector.building === "mine" ? sector.level * RULES.mineYield : 0);
+
+/** Las tropas que un jugador tiene mejoradas. */
+export const eliteOf = (player: Pick<Player, "tech">): UnitType[] =>
+  UNIT_TYPES.filter((type) => player.tech[UNITS[type].elite] >= ELITE_LEVEL);
+
+/** Dados con los que se defiende un sector sin tropas: los de su guardián o los de su Bastión. */
+export function guardsOf(sector: Sector): number {
+  if (countUnits(sector.units) > 0) return 0;
+  return sector.guardian || (sector.building === "bastion" ? sector.level : 0);
+}
+
+/** Defensas que da el edificio de un sector a quien lo defiende. La primera ronda es la 0. */
+export function wallsOf(sector: Sector, round: number): number {
+  if (sector.building === "bastion") return RULES.bastionDefense * sector.level;
+  return sector.building && round === 0 ? RULES.buildingDefense * sector.level : 0;
+}
 
 /** Si entrar en el sector provoca una batalla. */
 export const isDefended = (sector: Sector, attacker: PlayerId) =>
@@ -62,20 +50,19 @@ export const isDefended = (sector: Sector, attacker: PlayerId) =>
     sector.owner !== attacker &&
     (countUnits(sector.units) > 0 || sector.building === "bastion"));
 
-export interface Odds {
-  win: number;
-  /** Probabilidad de ganar por poco y perder una tropa. */
-  pyrrhic: number;
-}
-
-/** Probabilidades de quien ataca, según la fuerza de cada bando. */
-export function battleOdds(attack: number, defense: number): Odds {
-  const odds: Odds = { win: 0, pyrrhic: 0 };
-  for (let a = 0; a < 6; a++)
-    for (let d = 0; d < 6; d++) {
-      const margin = attack + a - defense - d;
-      if (margin > 0) odds.win += 1 / 36;
-      if (margin > 0 && margin <= RULES.pyrrhicMargin) odds.pyrrhic += 1 / 36;
-    }
-  return odds;
+/** Un bando de una batalla por este sector, con sus mejoras y edificios. */
+export function forceOf(
+  state: Pick<PublicState, "sectors" | "players">,
+  side: Side,
+  player: PlayerId | null,
+  units: Units,
+  sector: Sector,
+  round: number,
+): Force {
+  const walls = side === "defense" ? wallsOf(sector, round) : 0;
+  const guards = side === "defense" && countUnits(units) === 0 ? guardsOf(sector) : 0;
+  if (guards > 0 || player === null)
+    return { units: { ...noUnits(), colossus: guards }, elite: [], rerolls: 0, walls };
+  const rerolls = levelsOf(state, player, "forge");
+  return { units, elite: eliteOf(state.players[player]), rerolls, walls };
 }

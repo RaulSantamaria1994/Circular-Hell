@@ -1,38 +1,35 @@
+import { isRouted, lossesOf, playRound } from "./battle.ts";
 import {
   addUnits,
   countUnits,
   isAnchored,
   isEclipsed,
-  neighbors,
   noUnits,
   RING_SIZES,
   spinsOf,
   subtractUnits,
-  weakest,
 } from "./board.ts";
-import { baseStrength, isDefended, levelsOf, type Side, yieldOf } from "./combat.ts";
+import { forceOf, guardsOf, isDefended, levelsOf, yieldOf } from "./combat.ts";
 import {
   BUILDINGS,
   CARD_IDS,
   CARDS,
-  CHAMPIONS,
   cardPrice,
   EFFECTS,
   FACTION_IDS,
   FACTIONS,
   MISSION_IDS,
   MISSIONS,
-  REAVER_KILLS,
   RULES,
   TILES,
-  UNITS,
 } from "./data.ts";
 import { actionCost, recruitCost, whyNot } from "./legal.ts";
 import { secretLimit } from "./missions.ts";
-import { rollDie, shuffle } from "./rng.ts";
+import { shuffle } from "./rng.ts";
+import { drawTactics } from "./tactics.ts";
 import type {
   Action,
-  BattleSide,
+  Battle,
   BuildingId,
   CardId,
   CardTarget,
@@ -49,13 +46,16 @@ import type {
   Ring,
   Sector,
   Seed,
+  Side,
   SpinRing,
+  TacticId,
   Units,
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 const EVENT_MEMORY = 80;
+const SIDES: Side[] = ["attack", "defense"];
 
 const noFeats = (): Feats => ({
   wins: 0,
@@ -87,6 +87,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     passiveUsed: false,
     marched: false,
     feats: noFeats(),
+    battle: null,
     claims: 0,
     missions: [],
     publicClaimed: false,
@@ -97,7 +98,6 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
       brimstone: RULES.startingBrimstone,
       dominion: 0,
       hand: [],
-      elite: [],
       tech: { war: 0, industry: 0, abyss: 0 },
       stands: 0,
       missions: [],
@@ -189,7 +189,7 @@ const unknowns = ({ active, round, winner, rng, sectors, ...rest }: GameState) =
  * más reciente. Si ha salido algo que no se sabía, ninguno: deshacer no sirve para probar suerte.
  */
 export function remember(past: GameState[], before: GameState, after: GameState): GameState[] {
-  if (unknowns(before) !== unknowns(after)) return [];
+  if (before.battle || after.battle || unknowns(before) !== unknowns(after)) return [];
   return [...past, { ...before, events: [] }];
 }
 
@@ -228,11 +228,6 @@ function perform(state: GameState, action: Action): void {
       if (sector.building) raise(state, player, sector, sector.building);
       return;
     }
-    case "train":
-      player.brimstone -= UNITS[action.unit].training ?? 0;
-      player.elite.push(action.unit);
-      emit(state, { type: "train", player: player.id, unit: action.unit });
-      return;
     case "research": {
       player.brimstone -= RULES.techCost[player.tech[action.branch]];
       const level = ++player.tech[action.branch];
@@ -260,6 +255,9 @@ function perform(state: GameState, action: Action): void {
       player.souls += FACTIONS.leviatan.twistSouls;
       state.passiveUsed = true;
       rotate(state, action.ring, action.spin, player.id, "passive");
+      return;
+    case "tactic":
+      if (state.battle) pickTactics(state, state.battle, action.tactics);
       return;
     case "endTurn":
       endTurn(state);
@@ -383,7 +381,6 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players" | "effect
     if (sector.terrain === "bones" || sector.terrain === "souls")
       gain.souls += isEclipsed(state, sector) ? 0 : mined;
     if (sector.terrain === "brimstone" || sector.terrain === "crater") gain.brimstone += mined;
-    if (player.faction === "mammon") gain.souls += sector.units.champion * CHAMPIONS.mammonSouls;
   }
   if (player.faction === "mammon") gain.brimstone += FACTIONS.mammon.brimstone;
   return gain;
@@ -417,16 +414,6 @@ function startTurn(state: GameState): void {
     cards: draw(state, player, gain.cards),
   });
   drawSecrets(state, player);
-  if (player.faction === "belcebu") breed(state, player);
-}
-
-/** La unidad propia de Belcebú cría Diablillos en su sector, si caben. */
-function breed(state: GameState, player: Player): void {
-  const nest = state.sectors.find((s) => s.owner === player.id && s.units.champion > 0);
-  if (!nest || countUnits(nest.units) + CHAMPIONS.belcebuImps > RULES.stackLimit) return;
-  const units = { ...noUnits(), imp: CHAMPIONS.belcebuImps };
-  nest.units = addUnits(nest.units, units);
-  emit(state, { type: "recruit", player: player.id, sector: nest.id, units });
 }
 
 function endTurn(state: GameState): void {
@@ -602,45 +589,86 @@ function occupy(state: GameState, sector: Sector, player: PlayerId, units: Units
   emit(state, { type: "capture", player, sector: sector.id, previous });
 }
 
+/** Anota la elección de quien decide. */
+function pickTactics(state: GameState, battle: Battle, tactics: TacticId[]): void {
+  const side = battle.orders.attack.length === 0 ? "attack" : "defense";
+  battle.orders[side] = [...tactics];
+  battle.hands[side] = battle.hands[side].filter((id) => id === null || !tactics.includes(id));
+  proceed(state);
+}
+
+/** Empieza una batalla: reparte tácticas y espera a que elijan. */
 function fight(state: GameState, from: Sector, to: Sector, units: Units): void {
+  from.units = subtractUnits(from.units, units);
+  const guards = guardsOf(to);
+  // Un guardián no elige: juega la primera carta del mazo de los Colosos.
+  const [blind] = guards > 0 ? drawTactics(state, { ...noUnits(), colossus: guards }) : [];
+  state.battle = {
+    from: from.id,
+    to: to.id,
+    units: { ...units },
+    guards,
+    hands: {
+      attack: drawTactics(state, units),
+      defense: guards > 0 ? [blind] : drawTactics(state, to.units),
+    },
+    orders: { attack: [], defense: [] },
+    rounds: [],
+  };
+  proceed(state);
+}
+
+/** Juega las rondas para las que los dos bandos tienen táctica, y cierra la batalla si acaba. */
+function proceed(state: GameState): void {
+  while (state.battle) {
+    const { battle } = state;
+    const { hands, orders, rounds, guards } = battle;
+    // Con una sola táctica no hay nada que elegir.
+    for (const side of SIDES)
+      if (orders[side].length === 0 && hands[side].length === 1)
+        orders[side] = hands[side].splice(0);
+    const [attack, defense] = SIDES.map((side) => orders[side][0]);
+    if (!attack || !defense) return;
+    for (const side of SIDES) orders[side].shift();
+
+    const to = state.sectors[battle.to];
+    const force = (side: Side, player: PlayerId | null, units: Units) =>
+      forceOf(state, side, player, units, to, rounds.length);
+    const round = playRound(
+      state,
+      {
+        attack: force("attack", state.active, battle.units),
+        defense: force("defense", to.owner, to.units),
+      },
+      { attack, defense },
+    );
+    rounds.push(round);
+    battle.units = subtractUnits(battle.units, round.attack.losses);
+    if (guards === 0) to.units = subtractUnits(to.units, round.defense.losses);
+    const standing = guards === 0 && countUnits(to.units) > 0 && countUnits(battle.units) > 0;
+    if (!standing || rounds.length === RULES.battleRounds) settle(state, battle);
+  }
+}
+
+/** Si quien ataca se queda el sector. */
+function isConquered({ units, guards, rounds }: Battle, to: Sector): boolean {
+  if (countUnits(units) === 0) return false;
+  return guards > 0 ? isRouted(rounds[0], guards) : countUnits(to.units) === 0;
+}
+
+function settle(state: GameState, battle: Battle): void {
+  state.battle = null;
+  const { rounds, guards, units } = battle;
+  const from = state.sectors[battle.from];
+  const to = state.sectors[battle.to];
   const attacker = state.active;
   const defender = to.owner;
-  const side = (stance: Side, player: PlayerId | null, army: Units): BattleSide => {
-    const base = baseStrength(state, stance, player, army, to);
-    const die = rollDie(state);
-    return { player, units: { ...army }, base, die, total: base + die, losses: noUnits() };
-  };
-  const attack = side("attack", attacker, units);
-  const defense = side("defense", defender, to.units);
-
-  const attackerWins = attack.total > defense.total;
-  const [winner, loser] = attackerWins ? [attack, defense] : [defense, attack];
-  const pyrrhic = Math.abs(attack.total - defense.total) <= RULES.pyrrhicMargin;
-  if (pyrrhic && countUnits(winner.units) > 1) winner.losses = weakest(winner.units, 1);
-  loser.losses = weakest(
-    loser.units,
-    Math.ceil(countUnits(loser.units) / 2) + (winner.units.reaver > 0 ? REAVER_KILLS : 0),
-  );
-
-  let retreat: number | null = null;
-  if (attackerWins) {
-    from.units = subtractUnits(from.units, units);
-    const survivors = subtractUnits(defense.units, defense.losses);
-    if (countUnits(survivors) > 0 && defender !== null) {
-      const refuge = findRefuge(state, to, defender);
-      const room = refuge ? RULES.stackLimit - countUnits(refuge.units) : 0;
-      const crushed = weakest(survivors, Math.max(0, countUnits(survivors) - room));
-      defense.losses = addUnits(defense.losses, crushed);
-      if (refuge && room > 0) {
-        refuge.units = addUnits(refuge.units, subtractUnits(survivors, crushed));
-        retreat = refuge.id;
-      }
-    }
-    to.units = noUnits();
-  } else {
-    from.units = subtractUnits(from.units, attack.losses);
-    to.units = subtractUnits(to.units, defense.losses);
-  }
+  const attackerWins = isConquered(battle, to);
+  const fallen = { attack: lossesOf(rounds, "attack"), defense: lossesOf(rounds, "defense") };
+  const attack = { player: attacker, units: addUnits(units, fallen.attack), losses: fallen.attack };
+  const garrison =
+    guards > 0 ? { ...noUnits(), colossus: guards } : addUnits(to.units, fallen.defense);
+  const defense = { player: defender, units: garrison, losses: fallen.defense };
 
   if (attackerWins) {
     const { feats } = state;
@@ -651,44 +679,43 @@ function fight(state: GameState, from: Sector, to: Sector, units: Units): void {
       if (to.ring < 2) feats.centerWins++;
       if (state.players[defender].dominion > state.players[attacker].dominion) feats.upsets++;
     }
+  } else {
+    from.units = addUnits(from.units, units);
+    if (defender !== null) state.players[defender].stands++;
   }
-  if (!attackerWins && defender !== null) state.players[defender].stands++;
-  if (defender !== null) state.feats.kills += countUnits(defense.losses);
+  if (guards === 0) state.feats.kills += countUnits(defense.losses);
 
+  const winner = attackerWins ? attacker : defender;
   const spoils =
     attackerWins && state.players[attacker].faction === "baal" ? FACTIONS.baal.plunder : 0;
-  let cards = 0;
-  if (winner.player !== null) {
-    const victor = state.players[winner.player];
-    victor.souls += spoils;
-    if (defender !== null)
-      cards = draw(state, victor, levelsOf(state, victor.id, "arena") * RULES.arenaCards);
-  }
+  state.players[attacker].souls += spoils;
+  const cards =
+    winner !== null && defender !== null
+      ? draw(state, state.players[winner], levelsOf(state, winner, "arena") * RULES.arenaCards)
+      : 0;
+  // Las rondas pesan mucho, y solo se enseñan las de la última batalla.
+  for (const event of state.events) if (event.type === "battle") event.rounds = [];
   emit(state, {
     type: "battle",
     sector: to.id,
     attack,
     defense,
     attackerWins,
-    retreat,
+    guards,
+    rounds,
     spoils,
     cards,
   });
 
-  for (const { player, losses } of [attack, defense])
-    if (player !== null) mourn(state, player, losses);
-  if (attackerWins) occupy(state, to, attacker, subtractUnits(units, attack.losses));
+  mourn(state, attacker, attack.losses);
+  if (defender !== null && guards === 0) mourn(state, defender, defense.losses);
+  if (attackerWins) occupy(state, to, attacker, units);
 }
 
-/** Belcebú cobra por cada tropa suya que muere. */
-function mourn(state: GameState, player: PlayerId, losses: Units): void {
-  if (state.players[player].faction === "belcebu")
-    state.players[player].souls += countUnits(losses) * FACTIONS.belcebu.soulsPerOwnDeath;
-}
-
-/** Sector propio vecino con más hueco. */
-function findRefuge(state: GameState, sector: Sector, owner: PlayerId): Sector | undefined {
-  return neighbors(state, sector)
-    .filter((s) => s.owner === owner)
-    .sort((a, b) => countUnits(a.units) - countUnits(b.units) || a.id - b.id)[0];
+/** Belcebú cobra por las tropas suyas que mueren, hasta un tope por batalla. */
+function mourn(state: GameState, id: PlayerId, losses: Units): void {
+  const { soulsPerOwnDeath, soulsPerBattle } = FACTIONS.belcebu;
+  const player = state.players[id];
+  if (player.faction === "belcebu")
+    player.souls += Math.min(countUnits(losses) * soulsPerOwnDeath, soulsPerBattle);
 }

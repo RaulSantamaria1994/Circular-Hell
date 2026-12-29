@@ -90,14 +90,7 @@ export function spinsOf(
   return spins.filter(([each]) => !isAnchored(board, each));
 }
 
-export const noUnits = (): Units => ({
-  imp: 0,
-  hound: 0,
-  wraith: 0,
-  reaver: 0,
-  colossus: 0,
-  champion: 0,
-});
+export const noUnits = (): Units => ({ imp: 0, colossus: 0, hound: 0 });
 // Con bucles: la IA llama a esto cientos de miles de veces por partida.
 function mapUnits(value: (type: UnitType) => number): Units {
   const units = noUnits();
@@ -109,26 +102,13 @@ function sumUnits(value: (type: UnitType) => number): number {
   for (const type of UNIT_TYPES) sum += value(type);
   return sum;
 }
-export const countUnits = (u: Units) =>
-  u.imp + u.hound + u.wraith + u.reaver + u.colossus + u.champion;
-export const damageOf = (units: Units) => sumUnits((type) => units[type] * UNITS[type].damage);
+export const countUnits = (u: Units) => u.imp + u.colossus + u.hound;
 export const costOf = (units: Units) => sumUnits((type) => units[type] * UNITS[type].cost);
 export const addUnits = (a: Units, b: Units) => mapUnits((type) => a[type] + b[type]);
 export const subtractUnits = (a: Units, b: Units) => mapUnits((type) => a[type] - b[type]);
 /** Si un ejército solo tiene tropas de estos tipos. */
 export const onlyHas = (units: Units, ...types: UnitType[]) =>
   UNIT_TYPES.every((type) => units[type] === 0 || types.includes(type));
-
-/** Las primeras `count` tropas, de la más débil a la más fuerte. */
-export function weakest(units: Units, count: number): Units {
-  const picked = noUnits();
-  let left = count;
-  for (const type of UNIT_TYPES) {
-    picked[type] = Math.min(units[type], left);
-    left -= picked[type];
-  }
-  return picked;
-}
 
 /** Todos los subconjuntos no vacíos de un ejército, con un tope de tropas. */
 export function subsetsOf(units: Units, limit = Number.POSITIVE_INFINITY): Units[] {
