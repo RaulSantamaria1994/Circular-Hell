@@ -351,6 +351,17 @@ describe("el reloj", () => {
     expect(roomView(room, BRUNO, now + 42_000).left).toBe(TIMES.defense);
   });
 
+  it("una sala en espera de la versión anterior empieza con el reloj en marcha", () => {
+    const room = createRoom(START);
+    tell(room, ANA, { type: "sit", faction: "baal", name: "Ana" });
+    const { turnLeft: _, ...old } = room;
+    const saved = JSON.parse(JSON.stringify(old)) as Room;
+    expect(tell(saved, ANA, { type: "start" })).toBeNull();
+    const now = until(saved, ANA);
+    act(saved, ANA, { type: "buy" }, now + 1000);
+    expect(roomView(saved, ANA, now + 1000).left).toBe(TIMES.turn - 1000);
+  });
+
   it("si quien defiende se cae en mitad de la batalla, la acaba la IA y puede volver", () => {
     const { room, now, left } = ambush();
     choose(room, ANA, now);

@@ -172,6 +172,8 @@ export function handle(
       for (const { key, faction } of room.seats) if (key) room.owners.push({ key, faction });
       room.movedAt = now;
       room.deadline = now + TIMES.turn;
+      // Una sala creada con una versión anterior no trae este dato.
+      room.turnLeft = null;
       return null;
     }
     case "act": {
