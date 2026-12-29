@@ -46,6 +46,7 @@ import { setSound, soundOn } from "./sound.ts";
 import {
   AIM_TEXT,
   CARD_TEXT,
+  cardPriceText,
   eventText,
   FACTION_TEXT,
   LEVEL_TEXT,
@@ -266,6 +267,7 @@ export function Game({
                   type="button"
                   disabled={cantBuy !== null}
                   title={cantBuy ?? undefined}
+                  aria-label={`Comprar carta por ${cardPriceText(me.faction)}`}
                   onClick={() => {
                     send({ type: "buy" });
                     setTab("hand");
@@ -275,7 +277,7 @@ export function Game({
                   {(["souls", "brimstone"] as const)
                     .filter((resource) => price[resource] > 0)
                     .map((resource) => (
-                      <span key={resource} className="cost">
+                      <span key={resource} className="price">
                         {price[resource]} <Icon name={resource} size={16} />
                       </span>
                     ))}

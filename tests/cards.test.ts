@@ -22,6 +22,7 @@ import {
   type Units,
   viewFor,
 } from "../src/engine/index.ts";
+import { cardPriceText } from "../src/ui/text.ts";
 import { act, army, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
 
 const BUY = { type: "buy" } as const;
@@ -83,6 +84,10 @@ describe("comprar cartas", () => {
       brimstone: 20 - price.brimstone,
     });
     expect(price.souls + price.brimstone).toBe(1);
+    expect([cardPriceText("baal"), cardPriceText("mammon")]).toEqual([
+      "1 alma y 1 azufre",
+      "1 alma",
+    ]);
   });
 
   it("no se puede sin almas, sin azufre ni con la mano llena", () => {

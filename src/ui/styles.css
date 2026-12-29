@@ -455,6 +455,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .pips i.full {
   background: var(--own);
 }
+.orders .price + .price {
+  margin-left: 6px;
+}
 .orders {
   display: flex;
   flex-wrap: wrap;
