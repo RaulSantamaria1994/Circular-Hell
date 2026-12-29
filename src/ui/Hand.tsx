@@ -1,6 +1,6 @@
-import { type CardId, cardPrice, type GameView, RULES } from "../engine/index.ts";
+import { type CardId, type GameView, RULES } from "../engine/index.ts";
 import { cardProblem } from "./plan.ts";
-import { CARD_TEXT, cardKind, KIND_TEXT } from "./text.ts";
+import { CARD_TEXT, cardKind, cardPriceText, KIND_TEXT } from "./text.ts";
 
 export function Hand({
   view,
@@ -22,7 +22,7 @@ export function Hand({
       <p>
         Tienes {hand.length} de {RULES.handLimit} cartas.
         {hand.length === 0
-          ? ` Compra una por ${cardPrice(faction)} azufre.`
+          ? ` Compra una por ${cardPriceText(faction)}.`
           : " Jugarlas no cuesta nada."}
       </p>
       {/* La clave devuelve la lista al principio cuando llega o se va una carta. */}

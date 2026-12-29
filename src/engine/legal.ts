@@ -274,10 +274,13 @@ export function whyNot(state: PublicState, action: Action): string | null {
     case "card":
       if (!player.hand.includes(action.card)) return "No tienes esa carta.";
       return needsAction() ?? targetProblem(state, action.card, action.target);
-    case "buy":
+    case "buy": {
+      const { souls, brimstone } = cardPrice(player.faction);
       if (player.hand.length >= RULES.handLimit)
         return `En la mano caben ${RULES.handLimit} cartas.`;
-      return player.brimstone < cardPrice(player.faction) ? "Te falta azufre." : null;
+      if (player.souls < souls) return "Te faltan almas.";
+      return player.brimstone < brimstone ? "Te falta azufre." : null;
+    }
     case "twist":
       if (player.faction !== "leviatan") return "Solo Leviatán gira anillos sin carta.";
       if (state.passiveUsed) return "Ya has girado un anillo este turno.";

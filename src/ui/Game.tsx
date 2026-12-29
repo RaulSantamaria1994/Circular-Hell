@@ -164,6 +164,7 @@ export function Game({
           ? "Tu turno."
           : lines.at(-1)?.text));
   const income = nextHarvest(view, view.viewer);
+  const price = cardPrice(me.faction);
   const cantBuy = whyNot(view, { type: "buy" });
   const lesson = game.guide && !over ? lessonOf(game.guide) : undefined;
   const confirming = intent.type === "attack";
@@ -270,8 +271,14 @@ export function Game({
                     setTab("hand");
                   }}
                 >
-                  <Icon name="cards" /> Comprar carta: {cardPrice(me.faction)}{" "}
-                  <Icon name="brimstone" size={16} />
+                  <Icon name="cards" /> Comprar carta:{" "}
+                  {(["souls", "brimstone"] as const)
+                    .filter((resource) => price[resource] > 0)
+                    .map((resource) => (
+                      <span key={resource} className="cost">
+                        {price[resource]} <Icon name={resource} size={16} />
+                      </span>
+                    ))}
                 </button>
                 {me.faction === "leviatan" && (
                   <button

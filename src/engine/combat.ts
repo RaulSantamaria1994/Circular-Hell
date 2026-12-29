@@ -34,7 +34,9 @@ export const eliteOf = (player: Pick<Player, "tech">): UnitType[] =>
 /** Dados con los que se defiende un sector sin tropas: los de su guardián o los de su Bastión. */
 export function guardsOf(sector: Sector): number {
   if (countUnits(sector.units) > 0) return 0;
-  return sector.guardian || (sector.building === "bastion" ? sector.level : 0);
+  return (
+    sector.guardian || (sector.building === "bastion" ? sector.level * RULES.bastionGuards : 0)
+  );
 }
 
 /** Defensas que da el edificio de un sector a quien lo defiende. La primera ronda es la 0. */

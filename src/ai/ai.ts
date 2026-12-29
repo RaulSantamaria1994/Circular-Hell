@@ -22,6 +22,7 @@ import {
   isEclipsed,
   legalActions,
   levelsOf,
+  MISSION_IDS,
   MISSIONS,
   type MissionId,
   missionProgress,
@@ -145,8 +146,22 @@ function missionValue(view: GameView, action: Action, hope: number): number {
         withMe(view, { brimstone, tech: { ...player.tech, [action.branch]: level + 1 } }),
       );
     }
-    case "buy":
-      return gain(withMe(view, { brimstone: player.brimstone - cardPrice(player.faction) }));
+    case "buy": {
+      const { souls, brimstone } = cardPrice(player.faction);
+      const left = { souls: player.souls - souls, brimstone: player.brimstone - brimstone };
+      return gain(withMe(view, left));
+    }
+    case "swap": {
+      // Puede salir cualquiera de las que no están a la vista, también las ya usadas.
+      const seen = new Set([...player.missions, ...view.missions]);
+      const unseen = MISSION_IDS.filter((id) => !seen.has(id));
+      const kept = player.missions.filter((id) => id !== action.mission);
+      const total = unseen.reduce(
+        (sum, id) => sum + gain(withMe(view, { missions: [...kept, id] })),
+        0,
+      );
+      return total / unseen.length;
+    }
     case "twist":
       return gain(spun(view, [[action.ring, action.spin]]));
     case "card": {
@@ -408,9 +423,10 @@ function actionValue(view: GameView, action: Action, before: number): number {
         return portals.length > 0 ? -1 : reach * safety * Math.min(1, rounds / 3) - cost * 0.6;
       }
       const after = withSector(view, sector.id, { building: "bastion", level: 1 });
+      // Lo que evita perder en una ronda se repite mientras dura, si no lo conquistan.
       const saved = position(after, me) - before;
       const reserved = sector.terrain === "throne" ? 5 : -1;
-      return saved * 1.5 + reserved - cost * 0.5;
+      return saved * 1.5 * rounds + reserved - cost * 0.5;
     }
     case "improve": {
       const sector = view.sectors[action.sector];
@@ -424,21 +440,17 @@ function actionValue(view: GameView, action: Action, before: number): number {
       if (building === "mine") return mineValue(view, sector, rounds) * safety - cost;
       if (building === "portal") return 2 * rounds * safety - cost;
       const after = withSector(view, sector.id, { level: 2 });
-      return (position(after, me) - before) * 1.5 - cost * 0.5;
+      return (position(after, me) - before) * 1.5 * rounds - cost * 0.5;
     }
     case "research":
       return researchValue(view, action.branch);
-    case "swap": {
-      const { target, dominion } = MISSIONS[action.mission];
-      const progress = missionProgress(view, me, action.mission) / target;
-      return 4.5 - Math.min(1, progress) ** 2 * dominion * DOMINION * 0.5;
-    }
     case "card":
       return cardValue(view, action.card, action.target, before);
     case "buy": {
       // Con cartas sin jugar, otra vale menos: cada una gasta una acción.
       const use = Math.min(1, roundsLeft(view) / 2) * (player.hand.length > 2 ? 0.6 : 1);
-      return CARD * use - cardPrice(player.faction) * RESOURCE * 0.8;
+      const { souls, brimstone } = cardPrice(player.faction);
+      return CARD * use - (souls + brimstone) * RESOURCE * 0.8;
     }
     case "twist":
       return (

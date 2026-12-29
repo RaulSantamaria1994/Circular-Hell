@@ -27,6 +27,7 @@ import {
 import {
   BUILDING_TEXT,
   CARD_TEXT,
+  cardPriceText,
   FACTION_TEXT,
   MISSION_TEXT,
   needText,
@@ -111,7 +112,7 @@ it("docs/REGLAS.md repite los valores generales", () => {
     `cuestan ${RULES.techCost.join(", ")} azufre`,
     `| Tener el Trono en tu cosecha | ${RULES.throneDominion} |`,
     `Haces hasta ${RULES.actionsPerTurn}`,
-    `cuesta ${RULES.cardCost} azufre`,
+    `Comprar una carta cuesta ${cardPriceText("baal")}`,
     `caben ${RULES.stackLimit} tropas`,
     `caben ${RULES.handLimit} cartas`,
     `${RULES.startingHand} carta, ${RULES.startingSouls} almas y ${RULES.startingBrimstone} azufre`,

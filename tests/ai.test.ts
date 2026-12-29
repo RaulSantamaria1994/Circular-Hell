@@ -153,7 +153,7 @@ describe("la IA al comprar", () => {
     for (const player of state.players) Object.assign(player, { missions: [], hand: [] });
     state.missions = ["wells", "chaos", "rampart"];
     state.players[0].missions = ["fireTribute"];
-    Object.assign(state.players[0], { souls: 0, brimstone });
+    Object.assign(state.players[0], { souls: RULES.cardCost.souls, brimstone });
     Object.assign(state, { actionsLeft: 0, round: 2 });
     return chooseAction(viewFor(state, 0));
   };
@@ -164,7 +164,31 @@ describe("la IA al comprar", () => {
   });
 
   it("compra si le queda para cumplirla", () => {
-    expect(choose(target + RULES.cardCost)).toEqual({ type: "buy" });
+    expect(choose(target + RULES.cardCost.brimstone)).toEqual({ type: "buy" });
+  });
+});
+
+describe("la IA al cambiar de misión", () => {
+  /** Baal, sin recursos ni tropas: lo único útil que puede hacer es cambiar una misión. */
+  const choose = (missions: MissionId[]) => {
+    const state = openGame();
+    for (const sector of state.sectors) if (sector.home !== null) sector.units = army({});
+    for (const player of state.players) Object.assign(player, { missions: [], hand: [] });
+    state.missions = ["wells", "chaos", "rampart"];
+    const tech = { war: 2, industry: 2, abyss: 0 };
+    Object.assign(state.players[0], { missions, souls: 0, brimstone: 0, tech });
+    state.round = 4;
+    return chooseAction(viewFor(state, 0));
+  };
+
+  it("se queda con la más avanzada", () => {
+    // Lleva 4 de las 5 tecnologías de Saber prohibido, y nada de Reliquias.
+    expect(choose(["scholar", "relics"])).toEqual({ type: "swap", mission: "relics" });
+    expect(choose(["relics", "scholar"])).toEqual({ type: "swap", mission: "relics" });
+  });
+
+  it("no cambia las que ya tiene casi hechas", () => {
+    expect(choose(["scholar", "master"])).toEqual({ type: "endTurn" });
   });
 });
 

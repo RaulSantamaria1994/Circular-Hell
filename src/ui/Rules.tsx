@@ -2,7 +2,6 @@ import {
   BUILDINGS,
   CARD_IDS,
   CARDS,
-  cardPrice,
   faceOf,
   MISSION_IDS,
   MISSIONS,
@@ -28,6 +27,7 @@ import { Die, Icon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
   CARD_TEXT,
+  cardPriceText,
   LEVEL_TEXT,
   MISSION_TEXT,
   needText,
@@ -84,7 +84,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </li>
       </ul>
       <p>
-        Comprar una carta no gasta acción. Cuesta {cardPrice("baal")} azufre, y no sabes cuál te
+        Comprar una carta no gasta acción. Cuesta {cardPriceText("baal")}, y no sabes cuál te
         tocará. En la mano caben {RULES.handLimit}.
       </p>
       <p>

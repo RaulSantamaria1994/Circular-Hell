@@ -50,12 +50,16 @@ const problem = (state: GameState, card: CardId, target: CardTarget) => {
 };
 
 describe("comprar cartas", () => {
-  it("cuesta azufre, no gasta acción y da la primera del mazo sin decir cuál", () => {
+  it("cuesta almas y azufre, no gasta acción y da la primera del mazo sin decir cuál", () => {
     const state = openGame();
     state.deck = ["gear", "quake"];
     const next = act(state, BUY);
     expect(next.players[0].hand).toHaveLength(1);
-    expect(next.players[0].brimstone).toBe(20 - RULES.cardCost);
+    const { souls, brimstone } = next.players[0];
+    expect({ souls, brimstone }).toEqual({
+      souls: 20 - RULES.cardCost.souls,
+      brimstone: 20 - RULES.cardCost.brimstone,
+    });
     expect(next.actionsLeft).toBe(RULES.actionsPerTurn);
     expect(lastEvent(next, "buy")).toEqual({ type: "buy", id: expect.any(Number), player: 0 });
     expect(viewFor(next, 1).players[0].hand).toEqual([null]);
@@ -72,15 +76,23 @@ describe("comprar cartas", () => {
   it("Mammón paga menos", () => {
     const state = openGame();
     state.active = 1;
-    expect(act(state, BUY).players[1].brimstone).toBe(20 - cardPrice("mammon"));
-    expect(cardPrice("mammon")).toBeLessThan(RULES.cardCost);
+    const { souls, brimstone } = act(state, BUY).players[1];
+    const price = cardPrice("mammon");
+    expect({ souls, brimstone }).toEqual({
+      souls: 20 - price.souls,
+      brimstone: 20 - price.brimstone,
+    });
+    expect(price.souls + price.brimstone).toBe(1);
   });
 
-  it("no se puede sin azufre ni con la mano llena", () => {
+  it("no se puede sin almas, sin azufre ni con la mano llena", () => {
     const state = openGame();
-    state.players[0].brimstone = RULES.cardCost - 1;
+    const price = cardPrice("baal");
+    Object.assign(state.players[0], { ...price, brimstone: price.brimstone - 1 });
     expect(reasonFor(state, BUY)).toMatch(/azufre/);
-    state.players[0].brimstone = RULES.cardCost;
+    Object.assign(state.players[0], { ...price, souls: price.souls - 1 });
+    expect(reasonFor(state, BUY)).toMatch(/almas/);
+    Object.assign(state.players[0], price);
     state.players[0].hand = Array(RULES.handLimit).fill("gear");
     expect(reasonFor(state, BUY)).toMatch(/caben/);
   });

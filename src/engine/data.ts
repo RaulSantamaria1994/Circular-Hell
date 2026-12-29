@@ -43,10 +43,12 @@ export const RULES = {
   buildingDefense: 1,
   /** Defensas por nivel que da un Bastión a su sector en cada ronda. */
   bastionDefense: 1,
+  /** Dados por nivel con los que lucha un Bastión sin tropas. */
+  bastionGuards: 2,
   /** Fuerza mínima del guardián que cuenta para una misión. */
   strongGuardian: 3,
-  /** Azufre que cuesta comprar una carta. */
-  cardCost: 2,
+  /** Lo que cuesta comprar una carta. */
+  cardCost: { souls: 1, brimstone: 1 },
   /** Almas que rebaja un Portal de nivel II en cada tropa. */
   portalDiscount: 1,
   awakenedGuardian: 3,
@@ -136,15 +138,17 @@ export const MISSION_IDS = Object.keys(MISSIONS) as MissionId[];
 
 export const FACTION_IDS: FactionId[] = ["baal", "mammon", "belcebu", "leviatan"];
 export const FACTIONS = {
-  baal: { plunder: 1 },
+  baal: { plunder: 2 },
   mammon: { brimstone: 1, cardDiscount: 1 },
   belcebu: { soulsPerOwnDeath: 1, soulsPerBattle: 2 },
   leviatan: { twistSouls: 1 },
 } as const;
 
-/** El azufre que paga cada demonio por una carta. */
-export const cardPrice = (faction: FactionId) =>
-  RULES.cardCost - (faction === "mammon" ? FACTIONS.mammon.cardDiscount : 0);
+/** Lo que paga cada demonio por una carta. */
+export const cardPrice = (faction: FactionId): Record<Resource, number> => ({
+  souls: RULES.cardCost.souls,
+  brimstone: RULES.cardCost.brimstone - (faction === "mammon" ? FACTIONS.mammon.cardDiscount : 0),
+});
 
 /** A qué se apunta una carta: un anillo y su giro, solo el sentido, un anillo, un sector, dos o una misión. */
 export type CardAim = "spin" | "sense" | "ring" | "sector" | "pair" | "mission";

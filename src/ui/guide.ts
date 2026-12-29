@@ -1,6 +1,5 @@
 import {
   type Action,
-  cardPrice,
   countUnits,
   createGame,
   FACTION_IDS,
@@ -15,7 +14,7 @@ import {
   type Sector,
 } from "../engine/index.ts";
 import type { Match } from "./storage.ts";
-import { MISSION_TEXT, TAB_TEXT, type Tab } from "./text.ts";
+import { cardPriceText, MISSION_TEXT, TAB_TEXT, type Tab } from "./text.ts";
 
 /** Las lecciones de la primera partida, en orden. */
 export const LESSON_IDS = [
@@ -160,10 +159,10 @@ export const LESSONS: Record<LessonId, Lesson> = {
   },
   cards: {
     title: "Cartas",
-    text: `Cambian el tablero y las reglas. Se compran a ciegas por ${cardPrice("baal")} azufre, sin gastar acción. Jugarlas no cuesta nada, pero gasta una acción.`,
+    text: `Cambian el tablero y las reglas. Se compran a ciegas por ${cardPriceText("baal")}, sin gastar acción. Jugarlas no cuesta nada, pero gasta una acción.`,
     wants: (_, action) => action.type === "buy" || action.type === "card",
     now: () => "Juega tu carta o pulsa Comprar carta.",
-    blocked: "Te falta azufre para comprar una: acaba el turno para cosechar más.",
+    blocked: "Te faltan almas o azufre para comprar una: acaba el turno para cosechar más.",
     tab: "hand",
   },
   research: {

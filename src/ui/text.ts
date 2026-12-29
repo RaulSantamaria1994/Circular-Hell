@@ -4,6 +4,7 @@ import {
   BUILDINGS,
   type BuildingId,
   type CardId,
+  cardPrice,
   countUnits,
   EFFECTS,
   type Effect,
@@ -32,6 +33,14 @@ export const plural = (count: number, one: string, many: string) =>
 
 export const resourceText = (resource: Resource, count: number) =>
   resource === "souls" ? plural(count, "alma", "almas") : `${count} azufre`;
+/** Lo que le cuesta una carta a este demonio. */
+export const cardPriceText = (faction: FactionId) => {
+  const price = cardPrice(faction);
+  return (["souls", "brimstone"] as const)
+    .filter((resource) => price[resource] > 0)
+    .map((resource) => resourceText(resource, price[resource]))
+    .join(" y ");
+};
 
 export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passive: string }> = {
   baal: {
@@ -42,7 +51,7 @@ export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passiv
   mammon: {
     name: "Mammón",
     sin: "Avaricia",
-    passive: `Cosecha ${FACTIONS.mammon.brimstone} azufre más en cada turno y cada carta le cuesta ${FACTIONS.mammon.cardDiscount} menos.`,
+    passive: `Cosecha ${FACTIONS.mammon.brimstone} azufre más en cada turno y cada carta le cuesta ${FACTIONS.mammon.cardDiscount} azufre menos.`,
   },
   belcebu: {
     name: "Belcebú",
@@ -182,8 +191,8 @@ export const BUILDING_TEXT: Record<
     name: "Bastión",
     place: "Cualquiera",
     effects: [
-      `Da ${plural(RULES.bastionDefense, "escudo", "escudos")} en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 1.`,
-      `Da ${RULES.bastionDefense * 2} escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza 2.`,
+      `Da ${plural(RULES.bastionDefense, "escudo", "escudos")} en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza ${RULES.bastionGuards}.`,
+      `Da ${RULES.bastionDefense * 2} escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza ${RULES.bastionGuards * 2}.`,
     ],
   },
   portal: {

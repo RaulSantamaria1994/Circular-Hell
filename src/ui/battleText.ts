@@ -1,6 +1,7 @@
 // Nombres y textos de las tácticas y los dados.
 import {
   type Face,
+  RULES,
   type Sector,
   type Stance,
   TACTICS,
@@ -130,7 +131,7 @@ export function wallsText({ guardian, building, level, units, revealed }: Sector
   const empty = units.imp + units.colossus + units.hound === 0;
   if (building === "bastion")
     return empty
-      ? `Sin tropas, su Bastión tira ${plural(level, "dado", "dados")} de Coloso y suma ${shields}.`
+      ? `Sin tropas, su Bastión tira ${level * RULES.bastionGuards} dados de Coloso y suma ${shields}.`
       : `Su Bastión le da ${shields} en cada ronda.`;
   return building && !empty ? `Su edificio le da ${shields} en la primera ronda.` : null;
 }
