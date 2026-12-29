@@ -124,7 +124,7 @@ El tercero cuenta los mensajes de todos y se guarda con la sala, para no olvidar
 
 Al pasarse, el servidor corta a quien envía. Quien tenga el enlace puede dejar así fuera a los demás, y mientras tanto la IA juega por ellos. El juego online está pensado para gente que se conoce.
 
-Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 8 ms de media. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma. Un mensaje que no cambia nada solo gasta cuando toca guardar la cuenta.
+Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 6 ms de media y 150 como mucho. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma. Un mensaje que no cambia nada solo gasta cuando toca guardar la cuenta.
 
 Sin cuentas, nada impide que alguien entre con dos navegadores y lleve dos demonios.
 

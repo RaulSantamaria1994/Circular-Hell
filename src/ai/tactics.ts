@@ -21,6 +21,8 @@ import { overlooks, type Skill } from "./skill.ts";
 
 /** Veces que se prueba cada táctica contra lo que puede llevar el rival. */
 const TRIES = 60;
+/** Batallas de cada pronóstico del resto: bastan pocas, porque se promedian con las de los demás intentos. */
+const REST = 10;
 /** Lo que vale matar una tropa rival frente a perder una propia. */
 const KILL = 0.8;
 
@@ -66,6 +68,7 @@ export function chooseTactic(view: GameView, skill: Skill, prize: number): Actio
         else if (countUnits(attack) > 0 && clash.rounds > 1)
           ({ win, lost } = forecast(
             clashAt(next, attacker, attack, change[target.id], played + 1),
+            REST,
           ));
       }
       const fallen = countUnits(round[mine].losses) + lost[mine];
