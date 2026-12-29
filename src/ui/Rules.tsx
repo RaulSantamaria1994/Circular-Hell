@@ -88,7 +88,8 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </li>
         <li>
           Quien defiende suma el Bastión del sector y los de sus sectores vecinos. Si un giro los
-          separa, pierde esa protección. En un sector vacío y sin Bastión se entra sin batalla.
+          separa, pierde esa protección. Otro edificio del sector suma +{RULES.buildingDefense} por
+          nivel si hay tropas. En un sector vacío y sin Bastión se entra sin batalla.
         </li>
         <li>Quien gana por {RULES.pyrrhicMargin} o menos pierde una tropa, nunca la última.</li>
       </ul>

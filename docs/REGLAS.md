@@ -150,7 +150,7 @@ Hay batalla cuando entras en un sector con guardián, con tropas rivales o con u
 
 1. Quien ataca elige una carta de combate, o ninguna, sin enseñarla.
 2. Quien defiende elige la suya, o ninguna. Los guardianes no juegan cartas.
-3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Un guardián suma su fuerza.
+3. Cada bando tira un dado y suma el daño de sus tropas, sus mejoras, sus Forjas y su carta. Quien defiende suma además sus Bastiones, el del sector y los vecinos. Si el sector tiene otro edificio y tropas, suma +2 por nivel de ese edificio. Un guardián suma su fuerza.
 
 Gana la suma mayor. El empate es de quien defiende.
 

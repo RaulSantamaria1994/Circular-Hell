@@ -253,6 +253,7 @@ describe("mejoras y edificios especiales", () => {
     state = act(state, improve);
     expect(state.sectors[id].level).toBe(2);
     expect(state.players[0].brimstone).toBe(20 - 2 * BUILDINGS.mine.cost);
+    expect(state.players[0].souls).toBe(20 + 2 * RULES.mineYield);
     expect(reasonFor(state, improve)).toMatch(/nivel II/);
     state.sectors[id].owner = 1;
     expect(reasonFor(state, improve)).toMatch(/no es tuyo/);
