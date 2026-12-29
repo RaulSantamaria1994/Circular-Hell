@@ -23,17 +23,26 @@ class Client {
   autoplay = false;
   private played = -1;
   undone = 0;
+  /** Batallas en las que se cae, a mitad, y vuelve. */
+  drops = 0;
+  dropped = 0;
+  readonly code: string;
   readonly key: string;
   private socket: WebSocket;
 
   constructor(code: string, key: string = crypto.randomUUID()) {
+    this.code = code;
     this.key = key;
-    this.socket = new WebSocket(`${base.replace(/^http/, "ws")}/api/rooms/${code}`);
-    this.socket.onopen = () => this.send({ type: "hello", key });
-    this.socket.onclose = ({ code: reason }) => {
+    this.socket = this.connect();
+  }
+
+  private connect(): WebSocket {
+    const socket = new WebSocket(`${base.replace(/^http/, "ws")}/api/rooms/${this.code}`);
+    socket.onopen = () => this.send({ type: "hello", key: this.key });
+    socket.onclose = ({ code: reason }) => {
       this.closed = reason;
     };
-    this.socket.onmessage = ({ data }) => {
+    socket.onmessage = ({ data }) => {
       const message = JSON.parse(data) as ServerMessage;
       this.received++;
       if (message.type === "error") this.errors.push(message.reason);
@@ -42,6 +51,7 @@ class Client {
         if (this.autoplay) this.play();
       }
     };
+    return socket;
   }
 
   /** Juega como la IA cuando le toca, una vez por jugada. */
@@ -49,6 +59,16 @@ class Client {
     const { room } = this;
     if (!room?.view || room.phase !== "playing" || room.you !== decider(room.view)) return;
     if (this.played === room.move) return;
+    if (room.view.battle?.rounds.length === 1 && this.dropped < this.drops) {
+      this.dropped++;
+      this.autoplay = false;
+      this.close();
+      setTimeout(() => {
+        this.autoplay = true;
+        this.socket = this.connect();
+      }, 500);
+      return;
+    }
     this.played = room.move;
     // De vez en cuando se arrepiente: la IA repite después la misma acción.
     if (room.undo && room.move % 5 === 0) {
@@ -92,6 +112,7 @@ async function wholeMatch() {
   await Promise.all(clients.map((client) => client.until("entrar", () => true)));
   clients.forEach((client, i) => {
     client.autoplay = true;
+    client.drops = 2;
     client.send({ type: "sit", faction: FACTION_IDS[i], name: `Persona ${i + 1}` });
   });
   await clients[0].until("sentarse", (room) => room.seats.every((seat) => seat.name));
@@ -107,7 +128,9 @@ async function wholeMatch() {
   }
   const undone = clients.reduce((sum, client) => sum + client.undone, 0);
   assert(undone > 0, "Nadie ha podido deshacer.");
-  return `partida entera, ${ends[0].move} acciones, ${undone} deshechas y ${ends[0].view?.round} rondas`;
+  const dropped = clients.reduce((sum, client) => sum + client.dropped, 0);
+  assert(dropped > 0, "Nadie se ha caído en mitad de una batalla.");
+  return `partida entera, ${dropped} caídas en mitad de una batalla, ${ends[0].move} acciones, ${undone} deshechas y ${ends[0].view?.round} rondas`;
 }
 
 /** Una persona se cae, vuelve, y alguien manda basura. */
