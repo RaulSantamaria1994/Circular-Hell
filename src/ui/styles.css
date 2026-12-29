@@ -866,6 +866,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   pointer-events: none;
 }
 .effects .link {
+  fill: none;
   stroke: var(--deep);
   stroke-width: 22;
   stroke-linecap: round;
@@ -873,6 +874,12 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .effects .link + .link {
   stroke: var(--bone);
   stroke-width: 12;
+}
+.effects path.link {
+  stroke-width: 16;
+}
+.effects path.link + path.link {
+  stroke-width: 8;
 }
 .effects .chain .link + .link {
   stroke-dasharray: 1 20;

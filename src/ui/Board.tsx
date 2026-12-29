@@ -176,10 +176,15 @@ const effectKey = (effect: Effect) =>
   `${effect.card}-${"ring" in effect ? effect.ring : "sector" in effect ? effect.sector : effect.sectors.join("-")}-${effect.player}`;
 
 /** Lo que una carta en curso cambia en el tablero, con el color de quien la jugó. */
-function EffectMark({ view, effect }: { view: GameView; effect: Effect }) {
+function EffectMark({
+  view,
+  effect,
+  preview,
+}: Pick<BoardProps, "view" | "preview"> & { effect: Effect }) {
+  const turn = (ring: Ring) => (view.rotation[ring] + (preview.get(ring) ?? 0)) * 45;
   const heading = (sector: Sector) => {
     const [start, end] = arcOf(sector);
-    return (start + end) / 2 + view.rotation[sector.ring] * 45;
+    return (start + end) / 2 + turn(sector.ring);
   };
   const badge = ([x, y]: readonly [number, number]) => (
     <g
@@ -201,12 +206,7 @@ function EffectMark({ view, effect }: { view: GameView; effect: Effect }) {
           <circle className="shade" r={middle} strokeWidth={outer - inner} />
         )}
         {/* Entre dos sectores, y cada carta en un lado del anillo para que no se tapen. */}
-        {badge(
-          point(
-            middle,
-            (effect.card === "anchor" ? 22.5 : 202.5) + view.rotation[effect.ring] * 45,
-          ),
-        )}
+        {badge(point(middle, (effect.card === "anchor" ? 67.5 : 247.5) + turn(effect.ring)))}
       </>
     );
   }
@@ -218,12 +218,31 @@ function EffectMark({ view, effect }: { view: GameView; effect: Effect }) {
     const half = 180 / RING_SIZES[sector.ring];
     return badge(point(radius, heading(sector) - half + 2000 / radius));
   }
-  const ends = effect.sectors.map((id) => {
-    const sector = view.sectors[id];
+  const [from, to] = effect.sectors.toSorted((a, b) => a - b).map((id) => view.sectors[id]);
+  // Por el lado corto: de -180 a 180 grados.
+  const sweep = ((((heading(to) - heading(from)) % 360) + 540) % 360) - 180;
+  if (Math.abs(sweep) > 360 / RING_SIZES[Math.min(from.ring, to.ring) as Ring]) {
+    // Lejos uno de otro: por el borde de su anillo, para no tapar los sectores que quedan en medio.
+    const ring = Math.max(from.ring, to.ring) as Ring;
+    const inner = RADII[ring][0];
+    const radius = inner - GAP;
+    const [start, end] = [point(radius, heading(from)), point(radius, heading(to))];
+    const arc = `M${start}A${radius} ${radius} 0 0 ${sweep > 0 ? 1 : 0} ${end}`;
+    // Entre dos sectores, donde no hay piezas: cada carta en un extremo y al lado de la Tregua.
+    const corner = (Math.sign(sweep) * 180) / RING_SIZES[ring];
+    const border = effect.card === "bridge" ? heading(from) + corner : heading(to) - corner;
+    return (
+      <g className={effect.card}>
+        <path className="link" d={arc} />
+        <path className="link" d={arc} />
+        {badge(point(inner + 14, border - 700 / inner))}
+      </g>
+    );
+  }
+  const [[ax, ay], [bx, by]] = [from, to].map((sector) => {
     const [inner, outer] = RADII[sector.ring];
     return sector.ring === 0 ? ([0, 0] as const) : point((inner + outer) / 2, heading(sector));
   });
-  const [[ax, ay], [bx, by]] = ends;
   const [x, y] = [(ax + bx) / 2, (ay + by) / 2];
   // La línea no llega al centro de los sectores, para no tapar lo que hay en ellos.
   const length = Math.hypot(bx - ax, by - ay);
@@ -354,9 +373,12 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
         );
       })}
       <g className="effects">
-        {view.effects.map((effect) => (
-          <EffectMark key={effectKey(effect)} view={view} effect={effect} />
-        ))}
+        {/* Los Eclipses debajo, para que no oscurezcan las demás marcas. */}
+        {view.effects
+          .toSorted((a, b) => Number(b.card === "eclipse") - Number(a.card === "eclipse"))
+          .map((effect) => (
+            <EffectMark key={effectKey(effect)} view={view} effect={effect} preview={preview} />
+          ))}
       </g>
     </svg>
   );
