@@ -47,6 +47,7 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `Board.tsx` dibuja el tablero en SVG. Girar un anillo es una transformación de su grupo.
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja.
+- `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
 - `text.ts` contiene todos los nombres y textos del juego, y toma los números de los datos.
 
 Las fuentes van dentro de la aplicación, que no pide nada a otros servidores.
