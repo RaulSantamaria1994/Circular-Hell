@@ -76,7 +76,9 @@ export function useNews(
   useEffect(() => {
     const fresh = events.filter((event) => event.id > seen.current);
     seen.current = events.at(-1)?.id ?? 0;
-    play(cuesOf(fresh, people, holder));
+    // El resultado de una batalla propia suena al enseñarlo: antes diría cómo acaba.
+    const cues = cuesOf(fresh, people, holder);
+    play(cues.filter((cue) => cue !== "battleWon" && cue !== "battleLost"));
     const shown = fresh.findLast(
       (event): event is BattleEvent =>
         event.type === "battle" &&

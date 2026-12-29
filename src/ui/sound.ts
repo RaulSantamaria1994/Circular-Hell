@@ -1,4 +1,11 @@
-import type { GameEvent, PlayerId } from "../engine/index.ts";
+import {
+  type BattleRound,
+  countUnits,
+  type GameEvent,
+  otherSide,
+  type PlayerId,
+  type Side,
+} from "../engine/index.ts";
 
 /** Lo que puede sonar. «Far» es lo que pasa entre rivales: más bajo y prescindible. */
 export type Cue =
@@ -13,6 +20,11 @@ export type Cue =
   | "claimFar"
   | "attacked"
   | "hurry"
+  | "dice"
+  | "superior"
+  | "kill"
+  | "fall"
+  | "parry"
   | "battleWon"
   | "battleLost"
   | "battleFar"
@@ -54,7 +66,7 @@ const horn = (at: number, pitch: number, gain: number, length: number): Note[] =
   note("sawtooth", at, length, pitch, gain),
   note("sawtooth", at, length, pitch * 1.006, gain),
 ];
-const dice = (gain: number): Note[] =>
+const rattle = (gain: number): Note[] =>
   [0, 0.07, 0.13, 0.21, 0.27, 0.36].map((at, i) =>
     note("noise", at, 0.035, 1900 + (i % 3) * 700, gain),
   );
@@ -114,25 +126,25 @@ export const SCORES: Record<Cue, Score> = {
     notes: [0, 0.18, 0.36].flatMap((at) => bell(at, A4, 0.24, 0.3)),
     buzz: [60, 60, 60, 60, 60],
   },
+  dice: { notes: rattle(1.1) },
+  superior: { notes: [...horn(0, A3, 0.1, 0.12), ...horn(0.12, D4, 0.11, 0.26)] },
+  // Un tajo y el golpe.
+  kill: { notes: [note("noise", 0, 0.16, 2600, 1.5, 700), ...drum(0.1, 0.5)] },
+  fall: {
+    notes: [note("sawtooth", 0, 0.34, 120, 0.4, 48), ...drum(0.04, 0.6)],
+    buzz: [50],
+  },
+  // Hierro contra hierro: nadie cae.
+  parry: { notes: [...bell(0, 910, 0.16, 0.26), ...bell(0.09, 1180, 0.12, 0.3)] },
   battleWon: {
-    notes: [
-      ...dice(1.1),
-      ...drum(0.5, 0.6),
-      ...horn(0.5, D3, 0.1, 0.18),
-      ...horn(0.7, A3, 0.13, 0.55),
-    ],
+    notes: [...drum(0, 0.6), ...horn(0, D3, 0.1, 0.18), ...horn(0.2, A3, 0.13, 0.55)],
     buzz: [70],
   },
   battleLost: {
-    notes: [
-      ...dice(1.1),
-      ...drum(0.5, 0.6),
-      ...horn(0.5, F3, 0.1, 0.22),
-      ...horn(0.74, 103.8, 0.13, 0.7),
-    ],
+    notes: [...drum(0, 0.6), ...horn(0, F3, 0.1, 0.22), ...horn(0.24, 103.8, 0.13, 0.7)],
     buzz: [120, 70, 160],
   },
-  battleFar: { notes: [...dice(0.4), ...drum(0.42, 0.2)] },
+  battleFar: { notes: [...rattle(0.4), ...drum(0.42, 0.2)] },
   turn: { notes: [...bell(0, A3, 0.26, 0.9), ...bell(0.22, D4, 0.26, 1.1)], buzz: [50] },
   victory: {
     notes: [
@@ -209,6 +221,18 @@ export function cuesOf(
   if (heard.has("victory")) return ["victory"];
   if (heard.has("defeat")) return ["defeat"];
   return [...heard];
+}
+
+/** Lo que suena al descubrir una ronda de batalla, desde el bando de quien mira. */
+export function roundCues(round: BattleRound, mine: Side): Cue[] {
+  const killed = countUnits(round[otherSide(mine)].losses) > 0;
+  const lost = countUnits(round[mine].losses) > 0;
+  const cues: Cue[] = ["dice"];
+  if (round.superior === mine) cues.push("superior");
+  if (killed) cues.push("kill");
+  if (lost) cues.push("fall");
+  if (!killed && !lost) cues.push("parry");
+  return cues;
 }
 
 const KEY = "circular-hell:sonido";

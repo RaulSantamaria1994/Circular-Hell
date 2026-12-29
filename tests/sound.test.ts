@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GameEvent } from "../src/engine/index.ts";
-import { type Cue, cuesOf, lengthOf, play, SCORES, setSound, soundOn } from "../src/ui/sound.ts";
+import { type BattleRound, type GameEvent, noUnits } from "../src/engine/index.ts";
+import {
+  type Cue,
+  cuesOf,
+  lengthOf,
+  play,
+  roundCues,
+  SCORES,
+  setSound,
+  soundOn,
+} from "../src/ui/sound.ts";
 
 const HUMANS = [true, false, false, false];
 const cues = (...events: object[]) => cuesOf(events as GameEvent[], HUMANS);
@@ -37,6 +46,19 @@ describe("qué suena", () => {
     expect(cuesOf(events, humans, null)).toEqual(["battleWon"]);
   });
 
+  it("una ronda suena según quién cae y de quién es la superioridad", () => {
+    const round = (superior: string | null, attack: number, defense: number) =>
+      ({
+        superior,
+        attack: { losses: { ...noUnits(), imp: attack } },
+        defense: { losses: { ...noUnits(), hound: defense } },
+      }) as BattleRound;
+    expect(roundCues(round("attack", 0, 2), "attack")).toEqual(["dice", "superior", "kill"]);
+    expect(roundCues(round("attack", 0, 2), "defense")).toEqual(["dice", "fall"]);
+    expect(roundCues(round(null, 1, 1), "attack")).toEqual(["dice", "kill", "fall"]);
+    expect(roundCues(round("defense", 0, 0), "attack")).toEqual(["dice", "parry"]);
+  });
+
   it("los giros de un rival suenan más bajo que los propios y los de la rueda", () => {
     expect(cues({ type: "rotate", player: null }, { type: "turn", player: 0 })).toEqual([
       "spin",
@@ -65,6 +87,7 @@ describe("los sonidos", () => {
       "claim",
       "attacked",
       "hurry",
+      "fall",
       "battleWon",
       "battleLost",
       "turn",
