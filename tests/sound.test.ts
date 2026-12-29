@@ -37,10 +37,6 @@ describe("qué suena", () => {
     expect(cuesOf(events, humans, null)).toEqual(["battleWon"]);
   });
 
-  it("la cría de Belcebú no suena como una invocación", () => {
-    expect(cues({ type: "turn", player: 0 }, { type: "recruit", player: 0 })).toEqual(["turn"]);
-  });
-
   it("los giros de un rival suenan más bajo que los propios y los de la rueda", () => {
     expect(cues({ type: "rotate", player: null }, { type: "turn", player: 0 })).toEqual([
       "spin",
@@ -67,6 +63,7 @@ describe("los sonidos", () => {
     const buzzing = (Object.keys(SCORES) as Cue[]).filter((cue) => SCORES[cue].buzz);
     expect(buzzing).toEqual([
       "claim",
+      "attacked",
       "hurry",
       "battleWon",
       "battleLost",

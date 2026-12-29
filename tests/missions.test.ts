@@ -3,8 +3,6 @@ import {
   actionCost,
   type CardTarget,
   type GameState,
-  harvestOf,
-  legalActions,
   MISSION_IDS,
   MISSIONS,
   type MissionId,
@@ -117,12 +115,13 @@ describe("misiones", () => {
     for (const [sector, terrain] of [
       [inner, "ruins"],
       [middle, "bones"],
-      [place(sectorAt(state, 2, 1), 0, { wraith: 1, champion: 1 }), "crater"],
+      [place(sectorAt(state, 2, 1), 0, { hound: 2 }), "crater"],
     ] as [typeof inner, Terrain][])
       sector.terrain = terrain;
     expect(progress("relics")).toBe(3);
     expect(progress("host")).toBe(4);
-    expect(progress("elites")).toBe(2);
+    // Los dos de aquí y el de la ciudadela.
+    expect(progress("pack")).toBe(3);
     place(state.sectors[0], 0, { colossus: 2 });
     expect([progress("court"), progress("giants")]).toEqual([2, 2]);
     Object.assign(inner, { building: "altar", level: 2 });
@@ -210,7 +209,8 @@ describe("lo que cuenta en el turno", () => {
     const from = place(sectorAt(state, 3, 0), 0, { imp: 1 });
     const to = place(sectorAt(state, 2, 0), 1, { colossus: 5 });
     const units = army({ imp: 1 });
-    state = act(state, { type: "march", from: from.id, to: to.id, units });
+    const march = { type: "march", from: from.id, to: to.id, units } as const;
+    state = withDice(state, march, (b) => !b.attackerWins);
     expect(missionProgress(state, 1, "holdout")).toBe(1);
     expect(missionProgress(state, 0, "holdout")).toBe(0);
     state.players[1].missions = ["holdout"];
@@ -248,22 +248,13 @@ describe("tecnologías", () => {
     expect(missions).toHaveLength(RULES.secretMissions + 1);
   });
 
-  it("las tropas especiales necesitan tecnología, y la propia es única", () => {
+  it("Veteranos cuenta las ramas que han llegado al nivel II", () => {
     const state = openGame();
-    state.players[0].souls = 40;
-    const { id } = sectorAt(state, 3, 0);
-    const recruit = (units: Parameters<typeof army>[0]) =>
-      ({ type: "recruit", sector: id, units: army(units) }) as const;
-    for (const type of ["wraith", "reaver", "champion"] as const)
-      expect(reasonFor(state, recruit({ [type]: 1 }))).toMatch(/tecnología/);
-    expect(
-      legalActions(state).some((a) => a.type === "recruit" && a.units.wraith + a.units.reaver > 0),
-    ).toBe(false);
-    state.players[0].tech = { war: 3, industry: 0, abyss: 2 };
-    expect(reasonFor(state, recruit({ wraith: 1, reaver: 1 }))).toBeNull();
-    expect(reasonFor(state, recruit({ champion: 2 }))).toMatch(/una unidad propia/);
-    const next = act(state, recruit({ champion: 1 }));
-    expect(reasonFor(next, recruit({ champion: 1 }))).toMatch(/una unidad propia/);
+    const progress = () => missionProgress(state, 0, "veterans");
+    state.players[0].tech = { war: 1, industry: 2, abyss: 0 };
+    expect(progress()).toBe(1);
+    state.players[0].tech = { war: 3, industry: 2, abyss: 1 };
+    expect(progress()).toBe(2);
   });
 
   it("completar una rama deja sin coste de acción lo suyo", () => {
@@ -286,42 +277,5 @@ describe("tecnologías", () => {
     const state = openGame();
     Object.assign(state.sectors[0], { owner: 1, building: "pandemonium", level: 2 });
     expect(pass(state).actionsLeft).toBe(RULES.actionsPerTurn + 1);
-  });
-});
-
-describe("tropas especiales", () => {
-  it("un Espectro solo cruza sectores ajenos; con Cerberos, solo los propios", () => {
-    const state = openGame();
-    const from = place(sectorAt(state, 3, 0), 0, { wraith: 1, hound: 1, imp: 1 });
-    const middle = place(sectorAt(state, 2, 0), 1, { colossus: 3 });
-    const to = sectorAt(state, 1, 0);
-    const march = (units: Parameters<typeof army>[0]) =>
-      reasonFor(state, { type: "march", from: from.id, to: to.id, units: army(units) });
-    expect(march({ wraith: 1 })).toBeNull();
-    expect(march({ wraith: 1, hound: 1 })).not.toBeNull();
-    expect(march({ wraith: 1, imp: 1 })).not.toBeNull();
-    middle.owner = 0;
-    expect(march({ wraith: 1, hound: 1 })).toBeNull();
-  });
-
-  it("cada unidad propia hace lo suyo", () => {
-    const [mammon, belcebu, leviatan] = [1, 2, 3] as const;
-    const state = openGame();
-    const before = harvestOf(state, mammon).souls;
-    place(sectorAt(state, 3, 2), mammon, { champion: 1 });
-    expect(harvestOf(state, mammon).souls).toBe(before + 3);
-
-    const nest = place(sectorAt(state, 2, 2), belcebu, { champion: 1 });
-    expect(pass(state, 2).sectors[nest.id].units).toEqual(army({ champion: 1, imp: 1 }));
-    place(nest, belcebu, { champion: 1, hound: 4 });
-    expect(pass(state, 2).sectors[nest.id].units).toEqual(army({ champion: 1, hound: 4 }));
-
-    const swim = place(sectorAt(state, 2, 6), leviatan, { champion: 1, imp: 1 });
-    const turn = pass(state, 3);
-    const far = sectorAt(turn, 2, 3).id;
-    const march = (units: Parameters<typeof army>[0]) =>
-      reasonFor(turn, { type: "march", from: swim.id, to: far, units: army(units) });
-    expect(march({ champion: 1 })).toBeNull();
-    expect(march({ champion: 1, imp: 1 })).not.toBeNull();
   });
 });

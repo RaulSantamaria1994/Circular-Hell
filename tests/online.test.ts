@@ -24,6 +24,7 @@ import {
   TRAFFIC,
   tick as tickWith,
 } from "../src/online/room.ts";
+import { place, sectorAt } from "./helpers.ts";
 
 const ANA = "clave-de-ana-000000000";
 const BRUNO = "clave-de-bruno-0000000";
@@ -315,6 +316,89 @@ describe("el reloj", () => {
     expect(turnOf(room)).toMatchObject({ key: ANA, away: false, leftAt: null });
   });
 
+  /** Ana ataca a Bruno con lo que ha pasado `spent` desde que empezó su turno. */
+  function ambush(spent = 60_000) {
+    const room = playing();
+    const now = until(room, ANA);
+    const state = room.state as GameState;
+    const [ana, bruno] = [ANA, BRUNO].map(
+      (key) => room.seats.findIndex((seat) => seat.key === key) as PlayerId,
+    );
+    const from = place(sectorAt(state, 2, 0), ana, { colossus: 5 });
+    const to = place(sectorAt(state, 2, 1), bruno, { colossus: 5 });
+    for (const sector of [from, to]) Object.assign(sector, { revealed: true, guardian: 0 });
+    state.actionsLeft = 3;
+    const march: Action = { type: "march", from: from.id, to: to.id, units: from.units };
+    expect(act(room, ANA, march, now + spent)).toBeNull();
+    return { room, now: now + spent, left: TIMES.turn - spent };
+  }
+  const choose = (room: Room, key: string, now: number) => {
+    const { view } = roomView(room, key, now);
+    if (!view) throw new Error("No juega.");
+    expect(act(room, key, legalActions(view)[0], now)).toBeNull();
+  };
+
+  it("el turno se para mientras el otro elige táctica, y sigue donde estaba", () => {
+    const { room, now, left } = ambush();
+    expect(roomView(room, ANA, now).left).toBe(left);
+    choose(room, ANA, now + 1000);
+    expect(turnOf(room).key).toBe(BRUNO);
+    expect(roomView(room, BRUNO, now + 1000).left).toBe(TIMES.defense);
+    choose(room, BRUNO, now + 41_000);
+    expect(roomView(room, ANA, now + 41_000).left).toBe(left - 1000);
+    // En la ronda siguiente, quien defiende vuelve a tener su tiempo entero.
+    choose(room, ANA, now + 42_000);
+    expect(roomView(room, BRUNO, now + 42_000).left).toBe(TIMES.defense);
+  });
+
+  it("si quien defiende se cae en mitad de la batalla, la acaba la IA y puede volver", () => {
+    const { room, now, left } = ambush();
+    choose(room, ANA, now);
+    disconnect(room, BRUNO, now + 1000);
+    const late = now + 1000 + TIMES.grace;
+    expect(dueAt(room)).toBe(late);
+    tick(room, late);
+    expect(turnOf(room)).toMatchObject({ key: BRUNO, away: true });
+    tick(room, late + TIMES.aiTactic);
+    expect(room.state?.battle?.rounds).toHaveLength(1);
+    expect(turnOf(room).key).toBe(ANA);
+    expect(roomView(room, ANA, late + TIMES.aiTactic).left).toBe(left);
+    tell(room, BRUNO, { type: "hello", key: BRUNO }, late + 5000);
+    choose(room, ANA, late + 5000);
+    expect(turnOf(room)).toMatchObject({ key: BRUNO, away: false });
+    choose(room, BRUNO, late + 6000);
+  });
+
+  it("si quien ataca se cae en mitad de la batalla, la IA la acaba y sigue su turno", () => {
+    const { room, now } = ambush();
+    choose(room, ANA, now);
+    choose(room, BRUNO, now);
+    disconnect(room, ANA, now);
+    let time = now;
+    for (let i = 0; room.state?.battle; i++) {
+      expect(i).toBeLessThan(20);
+      if (turnOf(room).key === BRUNO) choose(room, BRUNO, time);
+      else {
+        time = dueAt(room) as number;
+        tick(room, time);
+      }
+    }
+    expect(turnOf(room)).toMatchObject({ key: ANA, away: true });
+    expect(room.turnLeft).toBeNull();
+  });
+
+  it("quien vuelve mientras su rival se defiende también tiene medio minuto", () => {
+    const { room, now } = ambush(TIMES.turn - 1000);
+    choose(room, ANA, now);
+    const seat = room.seats.find((other) => other.key === ANA);
+    if (!seat) throw new Error("Falta Ana.");
+    seat.away = true;
+    tell(room, ANA, { type: "back" }, now);
+    expect(seat.away).toBe(false);
+    choose(room, BRUNO, now);
+    expect(roomView(room, ANA, now).left).toBe(TIMES.comeback);
+  });
+
   it("el margen de quien vuelve se da una vez por turno", () => {
     const ways: ((room: Room, now: number) => void)[] = [
       (room, now) => tell(room, ANA, { type: "back" }, now),
@@ -462,7 +546,7 @@ describe("los mensajes", () => {
     expect(parse({ type: "undo", move: 3, extra: 1 })).toEqual({ type: "undo", move: 3 });
     expect(parse({ type: "undo" })).toBeNull();
     expect(parse({ type: "act", move: 1.5, action: { type: "endTurn" } })).toBeNull();
-    const units = { imp: -1, hound: 0, wraith: 0, reaver: 0, colossus: 0, champion: 0 };
+    const units = { imp: -1, hound: 0, colossus: 0 };
     for (const action of [
       { type: "march", from: 0, to: 1, units },
       { type: "march", from: 0, to: 99, units: { ...units, imp: 1 } },
@@ -474,6 +558,10 @@ describe("los mensajes", () => {
       { type: "card", card: "edict", target: { mission: "constructor" } },
       { type: "twist", ring: 4, spin: 1 },
       { type: "burn", card: "quake", gain: "souls" },
+      { type: "tactic" },
+      { type: "tactic", tactics: "clash" },
+      { type: "tactic", tactics: ["constructor"] },
+      { type: "tactic", tactics: ["clash", "line", "speed", "dodge"] },
     ])
       expect(parsed(action), JSON.stringify(action)).toBeNull();
   });
