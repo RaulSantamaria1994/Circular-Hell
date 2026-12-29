@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
-import { type Action, noUnits } from "../src/engine/index.ts";
+import { type Action, createGame, noUnits, type PlayerId } from "../src/engine/index.ts";
 import { guidedMatch, lessonOf } from "../src/ui/guide.ts";
 import type { Match } from "../src/ui/storage.ts";
 import { advance, rewind } from "../src/ui/turn.ts";
+import { handoffTo } from "../src/ui/useMatch.ts";
 import { act, sectorAt } from "./helpers.ts";
 
 const play = (match: Match, action: Action) => advance(match, action, act(match.state, action));
@@ -60,4 +61,16 @@ it("al acabar el turno se olvida lo que se podía deshacer, no lo aprendido", ()
   expect([ended.past, ended.taught]).toEqual([[], []]);
   expect(ended.guide).toEqual(expect.arrayContaining(marched.guide ?? ["falta"]));
   expect(rewind(ended)).toBe(ended);
+});
+
+it("si juega la IA y nadie tiene el dispositivo, se le da a la siguiente persona", () => {
+  const people = [true, false, true, false];
+  const to = (active: PlayerId, holder: PlayerId | null) =>
+    handoffTo({ ...createGame({ seed: 3 }), active }, people, holder);
+  // Al recargar no se sabe quién mira: ni la IA ni otra persona pueden quedar a la vista.
+  expect([to(1, null), to(3, null)]).toEqual([2, 0]);
+  expect([to(0, null), to(2, null)]).toEqual([0, 2]);
+  // Con el dispositivo en la mano, la IA juega sin pedirlo, y cada persona lo pide en su turno.
+  expect([to(1, 0), to(3, 2), to(0, 0)]).toEqual([null, null, null]);
+  expect([to(2, 0), to(0, 2)]).toEqual([2, 0]);
 });
