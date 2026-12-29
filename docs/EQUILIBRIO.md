@@ -19,15 +19,15 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 26,3 % | 28,3 % |
-| Gana Mammón | 21,5 % | 17,9 % |
-| Gana Belcebú | 21,9 % | 26,7 % |
-| Gana Leviatán | 30,3 % | 27,1 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 23,2 / 27,8 / 22,4 / 26,7 % | 24,9 / 27,9 / 24,4 / 22,8 % |
-| Rondas, media | 11,1 | 11,0 |
-| Minutos estimados, media | 95 | 94 |
-| Minutos estimados, 80 % central | 77 a 114 | 75 a 111 |
-| Ventaja media del ganador | 7,3 | 7,4 |
+| Gana Baal | 27,2 % | 27,9 % |
+| Gana Mammón | 21,0 % | 17,2 % |
+| Gana Belcebú | 21,9 % | 26,5 % |
+| Gana Leviatán | 29,9 % | 28,3 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 23,6 / 27,4 / 21,8 / 27,2 % | 26,4 / 27,9 / 23,5 / 22,2 % |
+| Rondas, media | 11,0 | 11,0 |
+| Minutos estimados, media | 94 | 93 |
+| Minutos estimados, 80 % central | 76 a 112 | 75 a 110 |
+| Ventaja media del ganador | 7,2 | 7,3 |
 
 De cada 100 de Dominio, 50 salen de misiones públicas, 35 de secretas y 15 del Trono. Cada demonio cumple entre 6 y 7 misiones por partida, y quien gana, casi 8. Hay unas 43 batallas por partida, dos de cada tres entre demonios, y quien ataca gana el 86 %.
 
@@ -41,11 +41,11 @@ Las cartas se compran a ciegas por 2 azufre y se juegan sin coste. Se fueron las
 
 | Por demonio y partida | Antes | Ahora |
 | --- | --- | --- |
-| Cartas jugadas, también las de combate y las rápidas | 8,9 | 3,2 |
+| Cartas jugadas, también las de combate y las rápidas | 8,9 | 3,1 |
 | Cartas quemadas | 4,0 | No existe |
-| Cartas compradas | No existe | 3,5 |
+| Cartas compradas | No existe | 3,1 |
 
-Ahora las cartas compiten por el azufre con los edificios y las tecnologías: cada demonio investiga 3,4 niveles en vez de algo más de 4, y sobra menos azufre. Desde la ronda 9 quedan 2,1 sin gastar al acabar el turno, en vez de 3,0. Antes de esa ronda quedan 3,2 almas y 0,4 azufre.
+Ahora las cartas compiten por el azufre con los edificios y las tecnologías: cada demonio investiga 3,4 niveles en vez de algo más de 4, y sobra menos azufre. Desde la ronda 9 quedan 2,3 sin gastar al acabar el turno, en vez de 3,0. Antes de esa ronda quedan 3,2 almas y 0,4 azufre.
 
 Por partida, entre los cuatro, las que más se juegan son Grieta (1,4 veces), Falla (1,2), Vórtice y Seísmo (1,1). Las que menos, Ancla (0,1), Erupción y Eclipse (0,2).
 
@@ -147,6 +147,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Edificios que defienden su sector y Coliseo que da cartas | 24 % | 30 % | 22 % | 24 % |
 | La IA cuenta lo que da un edificio al momento y su defensa | 24 % | 29 % | 22 % | 26 % |
 | Cartas a ciegas, sin coste al jugarlas ni cartas de combate, y Mammón las compra por 1 menos | 27 % | 20 % | 24 % | 29 % |
+| La IA no gasta en cartas el azufre que pide una misión, y no se repite una carta en curso | 28 % | 19 % | 24 % | 29 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
@@ -159,9 +160,9 @@ Con las misiones, los costes y la meta también se ajustaron:
 
 - La IA no pacta ni se alía contra quien va ganando, y las personas sí.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
-- Mammón gana el 19,7 % de media, el que menos, y con la semilla 11 se queda en el 17,9 %, una décima por debajo del límite. En 720 partidas el margen es de unos 3 puntos. No se ha corregido porque el combate va a cambiar y habrá que volver a medir.
+- Mammón gana el 19,1 % de media, el que menos, y con la semilla 11 se queda en el 17,2 %, por debajo del límite. En 720 partidas el margen es de unos 3 puntos. No se ha corregido porque el combate va a cambiar y habrá que volver a medir.
 - Quien gana construye casi el doble de Bastiones que la media. No se sabe si gana por eso o si los construye porque va ganando.
 - La IA completa Industria 0,2 veces por jugador y partida, Guerra otras 0,2 y casi nunca Abismo, menos de 0,1. Puede que valore mal jugar cartas sin gastar acción o que la rama sea floja.
-- Las misiones que más se cumplen son Columna infernal, Saqueo, Asedio y Hueste. Las que menos, Tributo de fuego, Muralla y Avalancha.
+- Las misiones que más se cumplen son Columna infernal, Saqueo, Asedio y Hueste. Las que menos, Muralla, Avalancha y Tributo de fuego.
 - La IA juega poco Ancla, Eclipse, Erupción, Cadena y Puente: menos de una vez cada dos partidas. Son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
 - Si divierte, solo lo dicen las partidas con personas.
