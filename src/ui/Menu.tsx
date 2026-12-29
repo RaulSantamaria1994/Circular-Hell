@@ -2,9 +2,10 @@ import { useState } from "react";
 import { SKILLS, type Skill } from "../ai/skill.ts";
 import { createGame, FACTION_IDS, type FactionId, viewFor } from "../engine/index.ts";
 import { Board } from "./Board.tsx";
+import { createRoom } from "./connection.ts";
 import { guidedMatch } from "./guide.ts";
 import { Icon } from "./icons.tsx";
-import type { Match } from "./storage.ts";
+import { lastRoom, loadMatch, type Match } from "./storage.ts";
 import { FACTION_TEXT, SKILL_TEXT } from "./text.ts";
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -23,17 +24,20 @@ const showcase = (() => {
   for (const sector of state.sectors) sector.revealed = true;
   return viewFor(state, 0);
 })();
+/** El juego en un solo fichero se abre sin servidor. */
+const HAS_SERVER = import.meta.env.MODE !== "single";
 const NO_TARGETS = new Map<number, string>();
 
 export function Menu({
-  saved,
   onStart,
   onRules,
+  onRoom,
 }: {
-  saved: Match | null;
   onStart: (match: Match) => void;
   onRules: () => void;
+  onRoom: (code: string) => void;
 }) {
+  const [saved] = useState(loadMatch);
   const [humans, setHumans] = useState<FactionId[]>(["baal"]);
   const [skill, setSkill] = useState<Skill>("normal");
   const [turns, setTurns] = useState(0);
@@ -65,12 +69,17 @@ export function Menu({
       <div className="masthead">
         <h1>Circular Hell</h1>
         <p>Cuatro demonios, un trono y un infierno que gira bajo sus pies.</p>
-        <button type="button" onClick={() => onStart(guidedMatch())}>
-          ¿Primera vez? Juega una partida guiada
-        </button>
+        <div className="start">
+          <button type="button" onClick={() => onStart(guidedMatch())}>
+            ¿Primera vez? Juega una partida guiada
+          </button>
+          {HAS_SERVER && <RoomButtons onRoom={onRoom} />}
+        </div>
       </div>
       <fieldset>
-        <legend>Toca los demonios que llevan personas. La IA juega el resto.</legend>
+        <legend>
+          En este dispositivo: toca los demonios que llevan personas. La IA juega el resto.
+        </legend>
         {FACTION_IDS.map((faction) => {
           const { name, sin, passive } = FACTION_TEXT[faction];
           const human = humans.includes(faction);
@@ -126,5 +135,35 @@ export function Menu({
         </button>
       </div>
     </main>
+  );
+}
+
+function RoomButtons({ onRoom }: { onRoom: (code: string) => void }) {
+  const [last] = useState(lastRoom);
+  const [state, setState] = useState<"idle" | "creating" | "failed">("idle");
+  const create = async () => {
+    setState("creating");
+    try {
+      onRoom(await createRoom());
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <>
+      {last && (
+        <button type="button" onClick={() => onRoom(last)}>
+          Volver a la partida a distancia
+        </button>
+      )}
+      <button type="button" disabled={state === "creating"} onClick={create}>
+        {state === "creating" ? "Creando la sala" : "Jugar a distancia"}
+      </button>
+      {state === "failed" && (
+        <p className="problem" role="alert">
+          No se ha podido crear la sala. Comprueba la conexión y vuelve a intentarlo.
+        </p>
+      )}
+    </>
   );
 }

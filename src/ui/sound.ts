@@ -12,6 +12,7 @@ export type Cue =
   | "claim"
   | "claimFar"
   | "attacked"
+  | "hurry"
   | "battleWon"
   | "battleLost"
   | "battleFar"
@@ -108,6 +109,10 @@ export const SCORES: Record<Cue, Score> = {
       ...drum(0.4, 0.5),
     ],
     buzz: [90, 60, 90, 60, 180],
+  },
+  hurry: {
+    notes: [0, 0.18, 0.36].flatMap((at) => bell(at, A4, 0.24, 0.3)),
+    buzz: [60, 60, 60, 60, 60],
   },
   battleWon: {
     notes: [

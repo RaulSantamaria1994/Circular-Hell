@@ -14,14 +14,24 @@ export interface Match {
 
 const KEY = "circular-hell:partida";
 
-export function saveMatch(match: Match | null): void {
+/** Sin almacenamiento el juego sigue; solo se olvida al cerrar. */
+function read(key: string): string | null {
   try {
-    if (match) localStorage.setItem(KEY, JSON.stringify(match));
-    else localStorage.removeItem(KEY);
+    return localStorage.getItem(key);
   } catch {
-    // Sin almacenamiento la partida sigue; solo se pierde al cerrar.
+    return null;
   }
 }
+function write(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Nada que hacer.
+  }
+}
+
+export const saveMatch = (match: Match | null) => write(KEY, match && JSON.stringify(match));
 
 /** La partida guardada, o `null` si no hay, no se puede leer o es de otra versión. */
 export function parseMatch(text: string | null): Match | null {
@@ -44,10 +54,27 @@ export function parseMatch(text: string | null): Match | null {
   }
 }
 
-export function loadMatch(): Match | null {
-  try {
-    return parseMatch(localStorage.getItem(KEY));
-  } catch {
-    return null;
+export const loadMatch = () => parseMatch(read(KEY));
+
+const DEVICE = "circular-hell:dispositivo";
+const NICKNAME = "circular-hell:apodo";
+const ROOM = "circular-hell:sala";
+
+let device: string | null = null;
+/** La clave con la que este dispositivo recupera su demonio en una sala. No dice nada de la persona. */
+export function deviceKey(): string {
+  device ??= read(DEVICE);
+  if (!device) {
+    device = [...crypto.getRandomValues(new Uint8Array(16))]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+    write(DEVICE, device);
   }
+  return device;
 }
+
+export const nickname = () => read(NICKNAME) ?? "";
+export const saveNickname = (name: string) => write(NICKNAME, name);
+/** La última sala en la que te sentaste, para volver desde la portada. */
+export const lastRoom = () => read(ROOM);
+export const rememberRoom = (code: string | null) => write(ROOM, code);

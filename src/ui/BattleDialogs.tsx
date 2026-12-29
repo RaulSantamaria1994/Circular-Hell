@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   alliesOf,
   type BattleCardId,
@@ -27,9 +28,11 @@ import {
 /** Elección de carta de un bando antes de tirar los dados. */
 export function BattleChoice({
   view,
+  clock,
   onChoose,
 }: {
   view: GameView;
+  clock?: ReactNode;
   onChoose: (card: BattleCardId | null) => void;
 }) {
   const { battle, viewer } = view;
@@ -63,6 +66,7 @@ export function BattleChoice({
         <b>{attacking ? defense : attack}</b>, y cada bando suma un dado.
         {battle.defender !== null && " El rival elige su carta sin ver la tuya."}
       </p>
+      {clock && <p>Te quedan {clock}</p>}
       <div className="choices">
         <button type="button" onClick={() => onChoose(null)}>
           <span>

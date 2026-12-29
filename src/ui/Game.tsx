@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import {
   type Action,
   CARDS,
@@ -17,6 +17,7 @@ import {
 } from "../engine/index.ts";
 import { BattleChoice, BattleReport } from "./BattleDialogs.tsx";
 import { Board } from "./Board.tsx";
+import { Clock } from "./Clock.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { GuidePanel } from "./GuidePanel.tsx";
 import { lessonOf, promptOf } from "./guide.ts";
@@ -27,7 +28,6 @@ import { cardLabels, clashOf, type Intent, marchLabels, percent, previewOf } fro
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
 import { setSound, soundOn } from "./sound.ts";
-import type { Match } from "./storage.ts";
 import {
   AIM_TEXT,
   CARD_TEXT,
@@ -45,28 +45,35 @@ import {
   toPlayer,
   UNIT_TEXT,
 } from "./text.ts";
-import { type Pace, useMatch } from "./useMatch.ts";
+import type { MatchControls, Pace } from "./useMatch.ts";
+import { seatText } from "./useRoom.ts";
 
 const NONE: Intent = { type: "none" };
 
 export function Game({
-  match,
+  game,
+  pace,
   onExit,
   onRules,
 }: {
-  match: Match;
+  game: MatchControls;
+  /** Velocidad de la IA, si se puede elegir. */
+  pace?: { now: Pace; set: (pace: Pace) => void };
   onExit: () => void;
   onRules: () => void;
 }) {
-  const [pace, setPace] = useState<Pace>("normal");
-  const game = useMatch(match, pace);
-  const { view, myTurn, turnOf, handoff, battle, over } = game;
+  const { view, myTurn, turnOf, handoff, battle, over, online } = game;
+  const clock = online?.until != null && !over && <Clock until={online.until} />;
   const [selected, setSelected] = useState<number | null>(null);
   const [marching, setMarching] = useState<Units>(noUnits);
   const [intent, setIntent] = useState<Intent>(NONE);
   const [tab, setTab] = useState<Tab>("missions");
   const [sound, setSoundState] = useState(soundOn);
   const [chronicle, setChronicle] = useState(false);
+  // La portada y la sala son más largas que la pantalla: la partida se abre por el tablero.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const me = view.players[view.viewer];
   const sector = selected === null ? null : view.sectors[selected];
 
@@ -172,6 +179,7 @@ export function Game({
             onClick={() => send({ type: "endTurn" })}
           >
             {myTurn ? "Acabar turno" : `Juega ${playerName(view, turnOf)}`}
+            {clock}
           </button>
         </div>
 
@@ -255,14 +263,16 @@ export function Game({
           <button type="button" className="quiet" onClick={onRules}>
             Reglas
           </button>
-          <button
-            type="button"
-            className="quiet"
-            aria-pressed={pace === "fast"}
-            onClick={() => setPace(pace === "fast" ? "normal" : "fast")}
-          >
-            IA rápida
-          </button>
+          {pace && (
+            <button
+              type="button"
+              className="quiet"
+              aria-pressed={pace.now === "fast"}
+              onClick={() => pace.set(pace.now === "fast" ? "normal" : "fast")}
+            >
+              IA rápida
+            </button>
+          )}
           <button
             type="button"
             className="quiet"
@@ -282,7 +292,11 @@ export function Game({
 
       {battle && !over && <BattleReport view={view} battle={battle} onClose={game.closeBattle} />}
       {!battle && handoff === null && view.battle && myTurn && (
-        <BattleChoice view={view} onChoose={(card) => send({ type: "battleCard", card })} />
+        <BattleChoice
+          view={view}
+          clock={clock}
+          onChoose={(card) => send({ type: "battleCard", card })}
+        />
       )}
       {handoff !== null && (
         <Dialog
@@ -318,6 +332,22 @@ export function Game({
           </button>
         </Dialog>
       )}
+      {online && !over && (online.away || online.lost) && (
+        <div className="notice" role="alert">
+          <p>
+            {online.lost
+              ? "Sin conexión. Volviendo a entrar."
+              : online.returning
+                ? "Se te ha acabado el tiempo. Vuelves en el turno siguiente."
+                : "La IA está jugando por ti."}
+          </p>
+          {!online.lost && !online.returning && (
+            <button type="button" className="primary" onClick={online.back}>
+              Seguir yo
+            </button>
+          )}
+        </div>
+      )}
       {over && <Ending game={game} onExit={onExit} />}
     </main>
   );
@@ -331,10 +361,10 @@ const marchLabel = (
   return clash ? percent(clash.win) : "";
 };
 
-function Rivals({ game }: { game: ReturnType<typeof useMatch> }) {
-  const { view, humans, skill, turnOf } = game;
+function Rivals({ game }: { game: MatchControls }) {
+  const { view, humans, skill, turnOf, online } = game;
   return (
-    <header className="rivals">
+    <header className={`rivals${online ? " named" : ""}`}>
       <ul>
         {view.players.map((player) => (
           <li
@@ -345,7 +375,12 @@ function Rivals({ game }: { game: ReturnType<typeof useMatch> }) {
             <Icon name={player.faction} size={26} />
             <span>
               <b>{FACTION_TEXT[player.faction].name}</b>
-              <small>{humans[player.id] ? "Persona" : "IA"}</small>
+              {(online
+                ? seatText(online.seats[player.id])
+                : [humans[player.id] ? "Persona" : "IA"]
+              ).map((text) => (
+                <small key={text}>{text}</small>
+              ))}
             </span>
             <strong title={`Dominio, de ${RULES.dominionGoal}`}>{player.dominion}</strong>
             <span className="detail">
@@ -398,7 +433,7 @@ function IntentPanel({
   onCancel,
   onConfirm,
 }: {
-  view: ReturnType<typeof useMatch>["view"];
+  view: MatchControls["view"];
   intent: Intent;
   onChange: (intent: Intent) => void;
   onCancel: () => void;
@@ -510,8 +545,8 @@ function IntentPanel({
   );
 }
 
-function Ending({ game, onExit }: { game: ReturnType<typeof useMatch>; onExit: () => void }) {
-  const { view } = game;
+function Ending({ game, onExit }: { game: MatchControls; onExit: () => void }) {
+  const { view, online } = game;
   const order = ranking(view);
   const winner = view.players[order[0]];
   const land = (id: PlayerId) => view.sectors.filter((s) => s.owner === id).length;
@@ -525,7 +560,10 @@ function Ending({ game, onExit }: { game: ReturnType<typeof useMatch>; onExit: (
         {order.map((id) => (
           <li key={id} className={`of-${view.players[id].faction}`}>
             <Icon name={view.players[id].faction} size={24} />
-            <b>{playerName(view, id)}</b>
+            <b>
+              {playerName(view, id)}
+              {online && <small>{online.seats[id].name ?? "IA"}</small>}
+            </b>
             <span>{land(id) === 1 ? "1 sector" : `${land(id)} sectores`}</span>
             <strong>{view.players[id].dominion}</strong>
           </li>
