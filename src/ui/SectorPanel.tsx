@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   type Action,
+  actionCost,
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
@@ -80,6 +81,13 @@ export function SectorPanel(props: SectorPanelProps) {
   const mine = sector.owner === view.viewer;
   const active = mine && myTurn;
   const garrison = countUnits(sector.units);
+  // La primera marcha del turno puede ser gratis.
+  const marchCost = actionCost(view, {
+    type: "march",
+    from: sector.id,
+    to: sector.id,
+    units: marching,
+  });
   const canRecruit = sector.terrain === "citadel" || sector.building === "portal";
   const canBuild = active && sector.terrain !== "citadel" && !sector.building;
   const buildings = BUILDING_IDS.filter((id) => buildingFits(sector, id)).sort(
@@ -112,7 +120,7 @@ export function SectorPanel(props: SectorPanelProps) {
             <p>Elige las tropas y toca un sector iluminado.</p>
           ) : (
             <Why>
-              {view.actionsLeft === 0
+              {view.actionsLeft < marchCost
                 ? "No te quedan acciones."
                 : countUnits(marching) === 0
                   ? "Elige qué tropas marchan."

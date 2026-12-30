@@ -7,6 +7,7 @@ import {
   createGame,
   type GameState,
   type Sector,
+  TECH_BRANCHES,
   TILES,
   viewFor,
 } from "../src/engine/index.ts";
@@ -25,6 +26,22 @@ const notesOf = (state: GameState, sector: Sector) => {
 const textOf = (notes: { title: string; line: string; more: string[] }[]) =>
   notes.map(({ title, line, more }) => [title, line, ...more].join(" ")).join("\n");
 const none = () => {};
+/** El panel de un sector en el turno del primer demonio, sin tropas elegidas. */
+function panelOf(state: GameState, sector: Sector) {
+  const view = viewFor(state, 0);
+  return renderToStaticMarkup(
+    createElement(SectorPanel, {
+      view,
+      sector: view.sectors[sector.id],
+      myTurn: true,
+      marching: army({}),
+      canMarch: false,
+      onMarching: none,
+      onAction: none,
+      onClose: none,
+    }),
+  );
+}
 
 describe("explicación de un sector", () => {
   it("un sector oculto dice lo que puede salir en su anillo, y no lo que hay", () => {
@@ -102,6 +119,48 @@ describe("explicación de un sector", () => {
     expect(textOf(notesOf(state, home))).toContain("No se conquista");
   });
 
+  it("con una Tregua no promete que se pueda entrar", () => {
+    const state = openGame();
+    const sector =
+      sectorAt(state, 3, 0).home === null ? sectorAt(state, 3, 0) : sectorAt(state, 3, 1);
+    const lines = () => notesOf(state, sector).map(({ line }) => line);
+    const wait = "No puedes entrar mientras dure la Tregua.";
+    const cases: [string, () => void][] = [
+      ["Es tuyo al entrar, sin batalla.", none],
+      ["Está sin defensa y es tuyo al entrar.", () => place(sector, 1, {})],
+      ["Hasta que entre otro demonio.", () => place(sector, 0, {})],
+      ["Es tuyo al entrar.", () => Object.assign(sector, { owner: null, revealed: false })],
+    ];
+    for (const [free, set] of cases) {
+      set();
+      state.effects = [];
+      expect(lines()).toContain(free);
+      expect(lines()).not.toContain(wait);
+      state.effects = [{ player: 2, card: "truce", sector: sector.id }];
+      const own = sector.owner === 0;
+      expect(lines().includes(wait), free).toBe(!own);
+      expect(lines().includes(free), free).toBe(own);
+    }
+  });
+
+  it("cada nivel de un edificio se entiende sin leer el otro, y no habla de «tú»", () => {
+    const condition = {
+      arena: "vence a otro demonio",
+      forge: "En cada ronda",
+      portal: "Permite invocar",
+      pandemonium: "acción más",
+      bastion: "a quien defiende",
+    };
+    for (const [id, text] of Object.entries(condition))
+      for (const effect of BUILDING_TEXT[id as keyof typeof condition].effects)
+        expect(effect, id).toContain(text);
+    const state = openGame();
+    for (const branch of TECH_BRANCHES) state.players[1].tech[branch] = 3;
+    expect(textOf(demonNotes(viewFor(state, 0), 1))).not.toMatch(
+      /\b(tienes|robas|vuelves|empiezas|puedes|invocas|tu|tus|tuyo|tuya)\b/i,
+    );
+  });
+
   it("el anillo dice si va a girar, también cuando está anclado", () => {
     const state = openGame();
     state.wheel = { ring: 2, spin: 1 };
@@ -170,27 +229,26 @@ describe("motivo de un botón apagado", () => {
     const poor = openGame();
     const sector = poor.sectors.find(({ terrain }) => terrain === "ruins") as Sector;
     place(sector, 0, {});
-    const panel = () => {
-      const seen = viewFor(poor, 0);
-      return renderToStaticMarkup(
-        createElement(SectorPanel, {
-          view: seen,
-          sector: seen.sectors[sector.id],
-          myTurn: true,
-          marching: army({}),
-          canMarch: false,
-          onMarching: none,
-          onAction: none,
-          onClose: none,
-        }),
-      );
-    };
+    const panel = () => panelOf(poor, sector);
     expect(panel()).toContain("Necesita Abismo I.");
     expect(panel()).not.toContain("Te falta azufre.");
     poor.players[0].brimstone = 0;
     expect(panel().split("Te falta azufre.")).toHaveLength(2);
     expect(panel()).toContain("Necesita Abismo I.");
     expect(panel()).not.toContain("title=");
+  });
+
+  it("sin acciones, no esconde la marcha gratis de Marcha forzada", () => {
+    const tired = openGame();
+    tired.actionsLeft = 0;
+    const home = tired.sectors.find((s) => s.home === 0) as Sector;
+    const panel = () => panelOf(tired, home);
+    expect(panel()).toContain("No te quedan acciones.");
+    tired.players[0].tech.war = 3;
+    expect(panel()).toContain("Elige qué tropas marchan.");
+    expect(panel()).not.toContain("No te quedan acciones.");
+    tired.marched = true;
+    expect(panel()).toContain("No te quedan acciones.");
   });
 
   it("fuera de tu turno, investigar no dice lo que le falta a otro", () => {

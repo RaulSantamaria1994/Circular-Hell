@@ -8,6 +8,7 @@ import {
   eliteOf,
   type GameView,
   guardsOf,
+  inTruce,
   isDefended,
   isWheelHeld,
   nextHarvest,
@@ -118,8 +119,19 @@ function roomText(sector: Sector): string[] {
 }
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
+/** La misma nota sobre cómo se entra en un sector, que espera si lo protege una Tregua. */
+const closed = (view: GameView, sector: Sector, note: Note): Note =>
+  inTruce(view, sector) && sector.owner !== view.viewer
+    ? {
+        ...note,
+        line: "No puedes entrar mientras dure la Tregua.",
+        more: [`Al acabar la Tregua: ${lower(note.line)}`, ...note.more],
+      }
+    : note;
+
 /** Lo que puede haber en un sector oculto: las losetas de su anillo. */
-function hiddenNotes({ ring }: Sector): Note[] {
+function hiddenNotes(view: GameView, sector: Sector): Note[] {
+  const { ring } = sector;
   if (ring === 0) return [];
   const terrains = [...new Set(TILES[ring].map(({ terrain }) => TERRAIN_TEXT[terrain]))];
   const strengths = [...new Set(TILES[ring].map(({ guardian }) => guardian))].sort((a, b) => a - b);
@@ -135,12 +147,12 @@ function hiddenNotes({ ring }: Sector): Note[] {
       ],
     },
     safe
-      ? {
+      ? closed(view, sector, {
           icon: "guardian",
           title: "Sin guardián",
           line: "Es tuyo al entrar.",
           more: [`En el ${RING_TEXT[ring]} no hay guardianes.`],
-        }
+        })
       : guardianNote(listText(strengths.map(String), "o"), "tantos dados de Coloso como su fuerza"),
   ];
 }
@@ -214,7 +226,7 @@ function claimNote(view: GameView, sector: Sector): Note {
     return {
       icon,
       title,
-      line: "Está sin defensa: es tuyo al entrar.",
+      line: "Está sin defensa y es tuyo al entrar.",
       more: [building ? "Te quedas también su edificio." : "No hay batalla."],
     };
   const guards = guardsOf(sector);
@@ -258,7 +270,7 @@ function ringNote(view: GameView, { ring }: Sector): Note {
 export function sectorNotes(view: GameView, sector: Sector): Note[] {
   const { terrain, guardian, building, units, owner, ring } = sector;
   const notes: Note[] = [];
-  if (terrain === null) notes.push(...hiddenNotes(sector));
+  if (terrain === null) notes.push(...hiddenNotes(view, sector));
   else notes.push(terrainNote(sector, terrain, sectorName(view, sector)));
   if (guardian > 0)
     notes.push(guardianNote(String(guardian), `${plural(guardian, "dado", "dados")} de Coloso`));
@@ -270,7 +282,7 @@ export function sectorNotes(view: GameView, sector: Sector): Note[] {
       line: `En un sector caben ${RULES.stackLimit} tropas.`,
       more: troopLines(view.players[owner], typesOf(units)),
     });
-  if (terrain !== null && guardian === 0) notes.push(claimNote(view, sector));
+  if (terrain !== null && guardian === 0) notes.push(closed(view, sector, claimNote(view, sector)));
   if (ring > 0) notes.push(ringNote(view, sector));
   return notes;
 }

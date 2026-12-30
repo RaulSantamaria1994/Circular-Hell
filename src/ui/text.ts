@@ -174,7 +174,7 @@ export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
   },
 };
 
-/** Nombre, dónde se levanta y lo que hace en cada nivel. */
+/** Nombre, dónde se levanta y lo que hace en cada nivel. Cada texto se lee solo, y habla de su dueño: puede ser un rival. */
 export const BUILDING_TEXT: Record<
   BuildingId,
   { name: string; place: string; effects: [string, string] }
@@ -192,7 +192,7 @@ export const BUILDING_TEXT: Record<
     place: "Cualquiera",
     effects: [
       `Da ${plural(RULES.bastionDefense, "escudo", "escudos")} en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza ${RULES.bastionGuards}.`,
-      `Da ${RULES.bastionDefense * 2} escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza ${RULES.bastionGuards * 2}.`,
+      `Da ${RULES.bastionDefense * 2} escudos en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza ${RULES.bastionGuards * 2}.`,
     ],
   },
   portal: {
@@ -200,39 +200,39 @@ export const BUILDING_TEXT: Record<
     place: "Cualquiera",
     effects: [
       "Permite invocar tropas en el sector.",
-      `Las tropas que invocas en él cuestan ${resourceText("souls", RULES.portalDiscount)} menos cada una.`,
+      `Permite invocar tropas en el sector, y cada una cuesta ${resourceText("souls", RULES.portalDiscount)} menos.`,
     ],
   },
   altar: {
     name: "Altar",
     place: "Ruinas",
     effects: [
-      `Tienes ${plural(RULES.altarMissions, "misión secreta", "misiones secretas")} más.`,
-      `Tienes ${RULES.altarMissions * 2} misiones secretas más.`,
+      `Su dueño tiene ${plural(RULES.altarMissions, "misión secreta", "misiones secretas")} más.`,
+      `Su dueño tiene ${RULES.altarMissions * 2} misiones secretas más.`,
     ],
   },
   arena: {
     name: "Coliseo",
     place: "Osario",
     effects: [
-      `Robas ${plural(RULES.arenaCards, "carta", "cartas")} cada vez que vences a otro demonio, al atacar o al defender.`,
-      `Robas ${RULES.arenaCards * 2} cartas.`,
+      `Su dueño roba ${plural(RULES.arenaCards, "carta", "cartas")} cada vez que vence a otro demonio, al atacar o al defender.`,
+      `Su dueño roba ${RULES.arenaCards * 2} cartas cada vez que vence a otro demonio, al atacar o al defender.`,
     ],
   },
   forge: {
     name: "Forja",
     place: "Cráter",
     effects: [
-      "En cada ronda de batalla vuelves a tirar un dado que haya fallado.",
-      "Vuelves a tirar dos dados que hayan fallado.",
+      "En cada ronda de batalla, su dueño vuelve a tirar un dado que haya fallado.",
+      "En cada ronda de batalla, su dueño vuelve a tirar dos dados que hayan fallado.",
     ],
   },
   pandemonium: {
     name: "Pandemónium",
     place: "Trono",
     effects: [
-      `Empiezas tu turno con ${plural(RULES.pandemoniumActions, "acción", "acciones")} más.`,
-      `Además, puedes cumplir ${RULES.claimsPerTurn[2]} misiones por turno.`,
+      `Su dueño empieza el turno con ${plural(RULES.pandemoniumActions, "acción", "acciones")} más.`,
+      `Su dueño empieza el turno con ${plural(RULES.pandemoniumActions, "acción", "acciones")} más y puede cumplir ${RULES.claimsPerTurn[2]} misiones por turno.`,
     ],
   },
 };

@@ -201,7 +201,7 @@ export function Game({
             type="button"
             className="wealth"
             aria-haspopup="dialog"
-            aria-label={`Tu ficha. Almas: ${me.souls}. Azufre: ${me.brimstone}.${myTurn ? ` Acciones: ${view.actionsLeft}.` : ""}`}
+            aria-label={`Tu ficha. Almas: ${me.souls}, más ${income.souls} en la próxima cosecha. Azufre: ${me.brimstone}, más ${income.brimstone}.${myTurn ? ` Acciones: ${view.actionsLeft}.` : ""}`}
             onClick={() => setSheet(view.viewer)}
           >
             <span>
