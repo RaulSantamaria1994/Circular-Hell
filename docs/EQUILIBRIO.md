@@ -47,7 +47,13 @@ Casi nadie conquistaba el Trono: con cinco tropas, el máximo por sector, se ven
 
 La columna de fuerza 5 sale de 360 partidas con la semilla 3, y la de fuerza 3, de las 1440 del resultado.
 
-El ganador saca un punto más de ventaja, pero la partida no se decide antes: quien va en cabeza al empezar la ronda 9 gana el 63 % de las veces, y antes el 59 %. Quien conquista primero el Trono gana dos de cada tres partidas, igual que antes, y una de cada dos si no iba en cabeza. Esto último sale de unas 85 partidas con cada guardián: es una orientación.
+El ganador saca un punto más de ventaja y la partida dura media ronda menos. No se sabe si además se decide antes: harían falta muchas más partidas. Estas cuentas solo orientan:
+
+| Quién gana | Guardián de fuerza 5 | Guardián de fuerza 3 |
+| --- | --- | --- |
+| Quien va en cabeza al empezar la ronda 9 | 47 de 79 | 52 de 82 |
+| Quien conquista primero el Trono | 21 de 29 | 35 de 52 |
+| Quien lo conquista primero sin ir en cabeza | 11 de 19 | 16 de 31 |
 
 Se probó también, con unas 40 partidas por opción:
 
@@ -61,7 +67,9 @@ Se probó también, con unas 40 partidas por opción:
 | Fuerza 3 y el premio | 78 % |
 | Fuerza 2 | 77 % |
 
-Con el guardián en 3, el premio apenas cambia nada y daría Dominio por una batalla.
+El margen de esta tabla es de unos 15 puntos, así que no distingue fuerza 3 de fuerza 4. Se eligió 3 porque con ella el mejor ejército de cinco tropas vence más de la mitad de las veces, el 54 %; con fuerza 4 se queda en el 48 %.
+
+El premio se descartó porque daría Dominio por una batalla, y con el guardián en 3 no se ve que haga falta.
 
 ## Combate
 

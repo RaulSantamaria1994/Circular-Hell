@@ -144,7 +144,7 @@ function hiddenNotes(view: GameView, sector: Sector): Note[] {
       line: "Se descubre cuando alguien entra.",
       more: [
         `En el ${RING_TEXT[ring]} puede ser ${listText(terrains, "o")}.`,
-        "Cuanto más dentro, más da y más fuerte es su guardián.",
+        "Cuanto más dentro, más suele dar.",
       ],
     },
     safe

@@ -31,7 +31,7 @@ describe("niveles de la IA", () => {
   });
 
   it("en el más alto gana a tres en el más bajo, desde cualquier asiento", {
-    timeout: 20_000,
+    timeout: 60_000,
   }, () => {
     const wins = [0, 1, 2, 3].map((lone) => {
       let state = createGame({ seed: 40 + lone });

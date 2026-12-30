@@ -209,9 +209,13 @@ function report(results: Summary[], seed: number, skill: Skill): void {
   console.log("\nOrigen del Dominio:");
   for (const key of group("source:"))
     console.log(`  ${key}: ${percent(get(`source:${key}`), dominion)}`);
+  const crowned = get("throneGames");
+  const when = crowned
+    ? `, la primera vez en la ronda ${(get("throneRound") / crowned).toFixed(1)} de media`
+    : "";
   const perGame = (key: string) => (get(key) / games).toFixed(1);
   console.log(
-    `Trono: se conquista en el ${percent(get("throneGames"), games)} de las partidas, la primera vez en la ronda ${(get("throneRound") / get("throneGames")).toFixed(1)} de media; por partida, cambia de manos ${perGame("throneCaptures")} veces y da Dominio ${perGame("throneHarvests")}.`,
+    `Trono: se conquista en el ${percent(crowned, games)} de las partidas${when}; por partida, cambia de manos ${perGame("throneCaptures")} veces y da Dominio ${perGame("throneHarvests")}.`,
   );
   console.log(
     `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}; el demonio atacado resiste: ${percent(get("stands"), get("battlesBetweenPlayers"))}; rondas entre demonios: ${(get("rounds") / get("battlesBetweenPlayers")).toFixed(1)}.`,
