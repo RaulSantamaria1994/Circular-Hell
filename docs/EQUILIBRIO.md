@@ -19,19 +19,49 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 27,6 % | 25,6 % |
-| Gana Mammón | 24,3 % | 24,7 % |
-| Gana Belcebú | 23,3 % | 25,7 % |
-| Gana Leviatán | 24,7 % | 24,0 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 25,3 / 24,7 / 23,6 / 26,4 % | 26,5 / 23,2 / 22,8 / 27,5 % |
-| Rondas, media | 13,0 | 13,0 |
-| Minutos estimados, media | 116 | 117 |
-| Minutos estimados, 80 % central | 94 a 136 | 94 a 137 |
-| Ventaja media del ganador | 5,5 | 5,6 |
+| Gana Baal | 27,4 % | 23,3 % |
+| Gana Mammón | 23,6 % | 25,4 % |
+| Gana Belcebú | 22,9 % | 24,7 % |
+| Gana Leviatán | 26,1 % | 26,5 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 26,4 / 23,2 / 23,9 / 26,5 % | 28,1 / 21,4 / 24,3 / 26,3 % |
+| Rondas, media | 12,5 | 12,5 |
+| Minutos estimados, media | 112 | 112 |
+| Minutos estimados, 80 % central | 85 a 134 | 83 a 135 |
+| Ventaja media del ganador | 6,5 | 6,8 |
 
-De cada 100 de Dominio, 50 salen de misiones públicas, 47 de secretas y 3 del Trono. Cada demonio cumple 6 misiones por partida, y quien gana, algo más de 8.
+De cada 100 de Dominio, 48 salen de misiones públicas, 46 de secretas y 6 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, casi 8.
 
-Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate.
+Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono.
+
+## Trono
+
+Casi nadie conquistaba el Trono: con cinco tropas, el máximo por sector, se vencía a su guardián de fuerza 5 entre el 24 y el 36 % de las veces. Con fuerza 3 es entre el 35 y el 54 %, según las tropas.
+
+| Medida | Guardián de fuerza 5 | Guardián de fuerza 3 |
+| --- | --- | --- |
+| Partidas en las que se conquista | 35 % | 64 % |
+| Ronda de la primera conquista, media | 9,5 | 9,0 |
+| Veces que da Dominio por partida | 0,8 | 1,8 |
+| Parte del Dominio que sale del Trono | 2,7 % | 5,8 % |
+| Pandemónium construidos por partida, entre los cuatro | 0,2 | 0,4 |
+
+La columna de fuerza 5 sale de 360 partidas con la semilla 3, y la de fuerza 3, de las 1440 del resultado.
+
+El ganador saca un punto más de ventaja, pero la partida no se decide antes: quien va en cabeza al empezar la ronda 9 gana el 63 % de las veces, y antes el 59 %. Quien conquista primero el Trono gana dos de cada tres partidas, igual que antes, y una de cada dos si no iba en cabeza. Esto último sale de unas 85 partidas con cada guardián: es una orientación.
+
+Se probó también, con unas 40 partidas por opción:
+
+| Opción | Partidas en las que se conquista |
+| --- | --- |
+| Fuerza 5 y 3 de Dominio por cosecha | 54 % |
+| Fuerza 5 y un premio de 2 de Dominio por la primera conquista | 63 % |
+| Fuerza 4 | 64 % |
+| Fuerza 4 y el premio | 79 % |
+| Fuerza 3 | 72 % |
+| Fuerza 3 y el premio | 78 % |
+| Fuerza 2 | 77 % |
+
+Con el guardián en 3, el premio apenas cambia nada y daría Dominio por una batalla.
 
 ## Combate
 
@@ -191,6 +221,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Batallas por rondas con tres tropas y tácticas; Baal sin +1, Belcebú con tope y meta en 22 | 22 % | 24 % | 25 % | 29 % |
 | Cartas por 1 alma y 1 azufre, Bastión vacío de 2 dados y la IA calcula qué gana al cambiar de misión | 14 % | 32 % | 25 % | 29 % |
 | Baal saquea 2 almas y la IA valora mejor el Bastión | 27 % | 25 % | 25 % | 24 % |
+| Guardián del Trono de fuerza 3 | 25 % | 25 % | 24 % | 26 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
@@ -204,7 +235,7 @@ Con las misiones, los costes y la meta también se ajustaron:
 
 - La IA no pacta ni se alía contra quien va ganando, y las personas sí.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
-- Cada demonio cambia 2,7 misiones por partida. Eran 6,5 cuando la IA lo hacía por no encontrar nada mejor; ahora calcula qué ganaría de media con otra.
+- Cada demonio cambia 2,6 misiones por partida. Eran 6,5 cuando la IA lo hacía por no encontrar nada mejor; ahora calcula qué ganaría de media con otra.
 - Todos investigan Industria I. Guerra I la investigan tres de cada cuatro demonios, y Abismo I, seis de cada diez.
 - Las misiones que más se cumplen son Guardia negra, Gigantes y Asedio. Las que menos, Avalancha y Fiebre amarilla.
 - La IA juega poco Ancla, Despertar y Cadena: son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
