@@ -19,6 +19,7 @@ import { choiceTips, endTip, roundTips } from "./battleGuide.ts";
 import {
   BEATS_TEXT,
   improvised,
+  lossText,
   orderText,
   STANCE_TEXT,
   TACTIC_TEXT,
@@ -40,15 +41,7 @@ import {
   roundCues,
   sideSeen,
 } from "./sound.ts";
-import {
-  LOST_TEXT,
-  playerName,
-  plural,
-  resourceText,
-  sectorName,
-  toPlayer,
-  unitsText,
-} from "./text.ts";
+import { LOST_TEXT, playerName, plural, resourceText, sectorName, toPlayer } from "./text.ts";
 
 const SIDES: Side[] = ["attack", "defense"];
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -73,11 +66,14 @@ function RoundPart({
   view,
   who,
   part,
+  isGuard,
   superior,
 }: {
   view: GameView;
   who: PlayerId | null;
   part: RoundSide;
+  /** Lo defiende un guardián o un Bastión vacío. */
+  isGuard: boolean;
   superior: boolean;
 }) {
   const { tactic, version, beaten, dice, attack, guard, support, losses } = part;
@@ -110,16 +106,22 @@ function RoundPart({
           <Icon name="horn" size={18} /> {support}
         </span>
       </p>
-      <p>
-        {countUnits(losses) > 0
-          ? `${countUnits(losses) > 1 ? "Mueren" : "Muere"} ${unitsText(losses)}.`
-          : "Sin bajas."}
-      </p>
+      <p>{lossText(losses, isGuard)}</p>
     </section>
   );
 }
 
-const Round = ({ view, round, who }: { view: GameView; round: BattleRound; who: Fighters }) => (
+const Round = ({
+  view,
+  round,
+  who,
+  guards,
+}: {
+  view: GameView;
+  round: BattleRound;
+  who: Fighters;
+  guards: number;
+}) => (
   <div className="sides">
     {SIDES.map((side) => (
       <RoundPart
@@ -127,6 +129,7 @@ const Round = ({ view, round, who }: { view: GameView; round: BattleRound; who: 
         view={view}
         who={who[side]}
         part={round[side]}
+        isGuard={guards > 0 && side === "defense"}
         superior={round.superior === side}
       />
     ))}
@@ -223,7 +226,7 @@ export function BattleChoice({
   if (last && rounds.length > seen)
     return (
       <Dialog title={`Ronda ${rounds.length} de ${RULES.battleRounds}`} className="battle">
-        <Round view={view} round={last} who={who} />
+        <Round view={view} round={last} who={who} guards={guards} />
         {learned && <Tips tips={roundTips(last, mine)} />}
         {time}
         <button
@@ -333,13 +336,13 @@ export function BattleChoice({
   );
 }
 
-function Outcome({ view, side }: { view: GameView; side: BattleSide }) {
+function Outcome({ view, side, lost }: { view: GameView; side: BattleSide; lost: string }) {
   const { player, units, losses } = side;
   return (
     <p className={player === null ? "" : `of-${view.players[player].faction}`}>
       <b>{capital(playerName(view, player))}</b>
       <span>
-        {countUnits(losses)} de {countUnits(units)} bajas
+        {countUnits(losses)} de {countUnits(units)} {lost}
       </span>
     </p>
   );
@@ -364,7 +367,7 @@ export function BattleReport({
   learned?: LessonId[];
   onClose: () => void;
 }) {
-  const { attack, defense, attackerWins, rounds, spoils, cards } = battle;
+  const { attack, defense, attackerWins, rounds, guards, spoils, cards } = battle;
   const [shown, setShown] = useState(Math.min(seen, rounds.length - 1));
   const winner = attackerWins ? attack : defense;
   const name = capital(playerName(view, winner.player));
@@ -389,13 +392,18 @@ export function BattleReport({
         </div>
       )}
       {round && (
-        <Round view={view} round={round} who={{ attack: attack.player, defense: defense.player }} />
+        <Round
+          view={view}
+          round={round}
+          who={{ attack: attack.player, defense: defense.player }}
+          guards={guards}
+        />
       )}
       {ended && (
         <>
           <div className="armies">
-            <Outcome view={view} side={attack} />
-            <Outcome view={view} side={defense} />
+            <Outcome view={view} side={attack} lost="bajas" />
+            <Outcome view={view} side={defense} lost={guards > 0 ? "dados perdidos" : "bajas"} />
           </div>
           <p>
             {!attackerWins &&

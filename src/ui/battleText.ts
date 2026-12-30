@@ -1,5 +1,6 @@
 // Nombres y textos de las tácticas y los dados.
 import {
+  countUnits,
   type Face,
   RULES,
   type Sector,
@@ -13,7 +14,7 @@ import {
   type VersionId,
   versionOf,
 } from "../engine/index.ts";
-import { plural, UNIT_TEXT } from "./text.ts";
+import { plural, UNIT_TEXT, unitsText } from "./text.ts";
 
 export const STANCE_TEXT: Record<Stance, string> = {
   offense: "Ofensiva",
@@ -122,6 +123,14 @@ export const FACE_TEXT: Record<Face, string> = {
   both: "apoyo y defensa",
   either: "apoyo o defensa",
 };
+
+/** Lo que pierde un bando en una ronda. Un guardián o un Bastión vacío pierden dados, no tropas. */
+export function lossText(losses: Units, isGuard: boolean): string {
+  const lost = countUnits(losses);
+  if (isGuard)
+    return lost > 0 ? `Pierde ${plural(lost, "dado", "dados")}.` : "No pierde ningún dado.";
+  return lost > 0 ? `${lost > 1 ? "Mueren" : "Muere"} ${unitsText(losses)}.` : "Sin bajas.";
+}
 
 /** Con qué se defiende un sector además de sus tropas, o `null` si con nada. */
 export function wallsText({ guardian, building, level, units, revealed }: Sector): string | null {
