@@ -8,7 +8,10 @@ import {
   createGame,
   decider,
   type GameState,
+  isWheelHeld,
   legalActions,
+  missionProgress,
+  nextHarvest,
   type PlayerId,
   pickerOf,
   RULES,
@@ -112,6 +115,64 @@ describe("elegir pecado", () => {
         expect(action.type).toBe("pick");
         state = act(state, action);
       }
+    }
+  });
+});
+
+describe("entre una ronda y la siguiente", () => {
+  /** El cuarto acaba su turno y toca elegir pecado. */
+  const nextRound = (prepare: (state: GameState) => void) => {
+    const state = openGame();
+    state.active = 3;
+    prepare(state);
+    const next = act(state, { type: "endTurn" });
+    expect(pickerOf(next)).not.toBeNull();
+    return next;
+  };
+
+  it("lo que hizo el cuarto en su turno no cuenta para nadie", () => {
+    const state = nextRound((before) => {
+      before.missions[0] = "chaos";
+      before.feats.cards = 2;
+      Object.assign(before, { claims: 1, marched: true, passiveUsed: true, borrowed: true });
+      expect(missionProgress(before, 3, "chaos")).toBe(2);
+    });
+    for (const id of [0, 1, 2, 3] as const) expect(missionProgress(state, id, "chaos")).toBe(0);
+    expect(state).toMatchObject({
+      claims: 0,
+      marched: false,
+      passiveUsed: false,
+      borrowed: false,
+      boons: [],
+    });
+  });
+
+  it("la próxima cosecha que se anuncia es la que llega, sea de quien sea el Eclipse", () => {
+    for (const player of [0, 1, 2, 3] as const)
+      for (const owner of [0, 1, 2, 3] as const) {
+        let state = nextRound((before) => {
+          before.wheel = { ring: 1, spin: 1 };
+          before.effects = [{ player, card: "eclipse", ring: 2 }];
+          Object.assign(sectorAt(before, 2, 0), { owner, terrain: "souls", yield: 4 });
+        });
+        const { souls } = nextHarvest(viewFor(state, owner), owner);
+        // Quien juega después del Eclipse ya lo encuentra acabado; quien juega antes, no.
+        expect(souls, `de ${player} para ${owner}`).toBe(
+          RULES.citadelSouls + (player <= owner ? 4 : 0),
+        );
+        state = choose(state);
+        while (state.active !== owner) state = act(state, { type: "endTurn" });
+        expect(lastEvent(state, "harvest")).toMatchObject({ player: owner, souls });
+      }
+  });
+
+  it("el Ancla del primero acaba con la ronda: la rueda avisa de que girará", () => {
+    for (const player of [0, 1, 2, 3] as const) {
+      const state = nextRound((before) => {
+        before.effects = [{ player, card: "anchor", ring: 2 }];
+      });
+      state.wheel = { ring: 2, spin: 1 };
+      expect(isWheelHeld(state)).toBe(false);
     }
   });
 });

@@ -437,7 +437,9 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players" | "effect
 
 /** Lo que dará la próxima cosecha de un jugador: algunos efectos habrán acabado para entonces. */
 export function nextHarvest(state: PublicState, id: PlayerId) {
-  const wait = (player: PlayerId) => (player - state.active + 3) % 4;
+  // Mientras se elige pecado nadie ha empezado su turno: el último en jugar fue el cuarto.
+  const last = pickerOf(state) === null ? state.active : 3;
+  const wait = (player: PlayerId) => (player - last + 3) % 4;
   const effects = state.effects.filter((effect) => wait(effect.player) > wait(id));
   return harvestOf({ ...state, effects }, id);
 }
@@ -446,17 +448,23 @@ export function nextHarvest(state: PublicState, id: PlayerId) {
 export const turnActions = (state: Pick<GameState, "sectors">, id: PlayerId): number =>
   RULES.actionsPerTurn + (levelsOf(state, id, "pandemonium") > 0 ? RULES.pandemoniumActions : 0);
 
-function startTurn(state: GameState): void {
-  const player = state.players[state.active];
-  state.effects = state.effects.filter((effect) => effect.player !== player.id);
-  const gain = harvestOf(state, player.id);
-  state.actionsLeft = turnActions(state, player.id);
+/** Olvida el turno anterior y acaba lo que duraba hasta el de quien juega ahora. */
+function clearTurn(state: GameState): void {
+  state.effects = state.effects.filter((effect) => effect.player !== state.active);
+  state.actionsLeft = 0;
   state.passiveUsed = false;
   state.marched = false;
   state.boons = [];
   state.borrowed = false;
   state.feats = noFeats();
   state.claims = 0;
+}
+
+function startTurn(state: GameState): void {
+  clearTurn(state);
+  const player = state.players[state.active];
+  const gain = harvestOf(state, player.id);
+  state.actionsLeft = turnActions(state, player.id);
   player.souls += gain.souls;
   player.brimstone += gain.brimstone;
   player.dominion += gain.dominion;
@@ -497,8 +505,8 @@ function endTurn(state: GameState): void {
   }
   state.round++;
   state.active = 0;
-  state.actionsLeft = 0;
-  state.boons = [];
+  // Entre ronda y ronda se elige pecado, y lo del cuarto no es de nadie más.
+  clearTurn(state);
   for (const sin of SIN_IDS) state.sins[sin].by = null;
 }
 
