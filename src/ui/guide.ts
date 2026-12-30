@@ -197,7 +197,8 @@ export const LESSONS: Record<LessonId, Lesson> = {
   farewell: {
     title: "Ya sabes jugar",
     text: "Lo demás se aprende sobre la marcha: edificios especiales, tácticas y cartas que giran los anillos.",
-    now: () => "Lo tienes todo en Reglas, al final de la pantalla.",
+    now: () =>
+      "Toca un sector, un demonio, tus recursos o la rueda para saber qué es. El resto está en Reglas, al final de la pantalla.",
   },
 };
 

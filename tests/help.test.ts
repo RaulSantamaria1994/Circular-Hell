@@ -1,0 +1,205 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  BUILDING_IDS,
+  buildingFits,
+  createGame,
+  type GameState,
+  type Sector,
+  TILES,
+  viewFor,
+} from "../src/engine/index.ts";
+import { Hand } from "../src/ui/Hand.tsx";
+import { demonNotes, sectorNotes, sharedReason, wheelNotes } from "../src/ui/help.ts";
+import { Missions } from "../src/ui/Missions.tsx";
+import { Research } from "../src/ui/Research.tsx";
+import { SectorPanel } from "../src/ui/SectorPanel.tsx";
+import { BUILDING_TEXT, CARD_TEXT, MISSION_TEXT } from "../src/ui/text.ts";
+import { act, army, openGame, place, sectorAt } from "./helpers.ts";
+
+const notesOf = (state: GameState, sector: Sector) => {
+  const view = viewFor(state, 0);
+  return sectorNotes(view, view.sectors[sector.id]);
+};
+const textOf = (notes: { title: string; line: string; more: string[] }[]) =>
+  notes.map(({ title, line, more }) => [title, line, ...more].join(" ")).join("\n");
+const none = () => {};
+
+describe("explicación de un sector", () => {
+  it("un sector oculto dice lo que puede salir en su anillo, y no lo que hay", () => {
+    const state = createGame({ seed: 7 });
+    const texts = ([1, 2, 3] as const).map((ring) => {
+      const hidden = state.sectors.filter((s) => s.ring === ring && !s.revealed);
+      const all = hidden.map((sector) => textOf(notesOf(state, sector)));
+      expect(new Set(all).size, `anillo ${ring}`).toBe(1);
+      return all[0];
+    });
+    expect(texts[0]).toContain("Guardián de fuerza 3 o 4");
+    expect(texts[0]).toContain("un pozo de almas, un filón de azufre, unas ruinas o un osario");
+    expect(texts[1]).toContain("Guardián de fuerza 1, 2 o 3");
+    expect(texts[1]).toContain("un cráter");
+    expect(texts[2]).toContain("Sin guardián");
+    expect(texts[2]).toContain("un pozo de almas o un filón de azufre.");
+    expect(TILES[3].every(({ guardian }) => guardian === 0)).toBe(true);
+  });
+
+  it("cada cosa que hay en el sector tiene su explicación, sin repetir ninguna", () => {
+    const state = createGame({ seed: 7 });
+    for (const sector of state.sectors) sector.revealed = true;
+    const sector = sectorAt(state, 2, 0);
+    Object.assign(sector, { terrain: "souls", yield: 3, guardian: 2 });
+    expect(notesOf(state, sector).map(({ title }) => title)).toEqual([
+      "Pozo de almas",
+      "Guardián de fuerza 2",
+      "Anillo medio",
+    ]);
+    place(sector, 1, { imp: 2, hound: 1 });
+    Object.assign(sector, { guardian: 0, building: "mine", level: 1 });
+    const notes = notesOf(state, sector);
+    expect(notes.map(({ title }) => title)).toEqual([
+      "Pozo de almas",
+      "Mina, nivel I",
+      "2 Diablillos y 1 Cerbero",
+      "Es de Mammón",
+      "Anillo medio",
+    ]);
+    expect(notes[0].line).toBe("Da 5 almas en cada cosecha.");
+    for (const { sectors } of [state, openGame()])
+      for (const any of sectors) {
+        const icons = notesOf(state, any).map(({ icon }) => icon);
+        expect(new Set(icons).size).toBe(icons.length);
+      }
+  });
+
+  it("dice qué edificios caben mientras no haya ninguno", () => {
+    const state = openGame();
+    for (const sector of state.sectors.filter(({ home }) => home === null)) {
+      const text = textOf(notesOf(state, sector));
+      for (const id of BUILDING_IDS)
+        expect(text.includes(BUILDING_TEXT[id].name)).toBe(buildingFits(sector, id));
+    }
+    const ruins = state.sectors.find(({ terrain }) => terrain === "ruins") as Sector;
+    expect(textOf(notesOf(state, ruins))).toContain("hace falta Abismo I");
+    Object.assign(ruins, { owner: 0, building: "portal", level: 1 });
+    expect(textOf(notesOf(state, ruins))).not.toContain("Altar");
+  });
+
+  it("dice cómo se conquista según quién lo tiene y con qué se defiende", () => {
+    const state = openGame();
+    const sector = sectorAt(state, 2, 0);
+    const claim = () => textOf(notesOf(state, sector));
+    expect(claim()).toContain("Sin dueño Es tuyo al entrar");
+    place(sector, 0, {});
+    expect(claim()).toContain("Es tuyo Hasta que entre otro demonio.");
+    place(sector, 1, {});
+    expect(claim()).toContain("Está sin defensa");
+    Object.assign(sector, { building: "bastion", level: 2 });
+    expect(claim()).toContain("Tira 4 dados de Coloso, suma 2 escudos");
+    place(sector, 1, { imp: 1 });
+    expect(claim()).toContain("matar a todos sus defensores");
+    const home = state.sectors.find((s) => s.home === 1) as Sector;
+    expect(textOf(notesOf(state, home))).toContain("No se conquista");
+  });
+
+  it("el anillo dice si va a girar, también cuando está anclado", () => {
+    const state = openGame();
+    state.wheel = { ring: 2, spin: 1 };
+    const line = (ring: number) => notesOf(state, sectorAt(state, ring, 0)).at(-1)?.line;
+    expect(line(2)).toBe("Gira al acabar la ronda, 1 paso a derechas.");
+    expect(line(1)).toBe("No gira al acabar esta ronda.");
+    state.effects = [{ player: 0, card: "anchor", ring: 2 }];
+    expect(line(2)).toBe("No gira al acabar esta ronda.");
+    expect(wheelNotes(viewFor(state, 0))[0].title).toBe("El anillo medio no gira");
+  });
+});
+
+describe("ficha de un demonio", () => {
+  it("cuenta lo que se ve de un rival, y nada de lo secreto", () => {
+    const state = openGame();
+    const rival = state.players[1];
+    Object.assign(rival, { souls: 9, dominion: 6, hand: ["gear", "truce"] });
+    rival.tech.war = 3;
+    place(state.sectors.find((s) => s.home === 1) as Sector, 1, { colossus: 2 });
+    rival.missions = ["lands", "court"];
+    const text = textOf(demonNotes(viewFor(state, 0), 1));
+    expect(text).toContain("6 de Dominio");
+    expect(text).toContain("9 almas");
+    expect(text).toContain("Guerra III");
+    expect(text).toContain("Está mejorado");
+    expect(text).toContain("2 cartas en mano");
+    expect(text).toContain("2 misiones secretas");
+    for (const id of ["gear", "truce"] as const) expect(text).not.toContain(CARD_TEXT[id].name);
+    for (const id of ["lands", "court"] as const) expect(text).not.toContain(MISSION_TEXT[id].name);
+    rival.hand = ["vortex", "chain"];
+    rival.missions = ["wells", "veins"];
+    expect(textOf(demonNotes(viewFor(state, 0), 1))).toBe(text);
+  });
+
+  it("dice las acciones que tendrá, con su Pandemónium", () => {
+    const state = openGame();
+    const title = () => demonNotes(viewFor(state, 0), 0)[3].title;
+    expect(title()).toBe("3 acciones por turno");
+    Object.assign(sectorAt(state, 0, 0), { owner: 0, building: "pandemonium", level: 1 });
+    expect(title()).toBe("4 acciones por turno");
+  });
+});
+
+describe("motivo de un botón apagado", () => {
+  const state = openGame();
+  state.actionsLeft = 0;
+  state.players[0].hand = ["gear", "anchor"];
+  const view = viewFor(state, 0);
+  const said = (html: string) => html.split("No te quedan acciones.").length - 1;
+
+  it("lo que vale para todos los botones se dice una vez", () => {
+    expect(sharedReason(["a", "a"])).toBe("a");
+    expect(sharedReason(["a", "b"])).toBeNull();
+    expect(sharedReason(["a"])).toBeNull();
+    expect(sharedReason([null, null])).toBeNull();
+    const props = { view, myTurn: true, onAction: none };
+    for (const html of [
+      renderToStaticMarkup(createElement(Hand, { ...props, bought: null, onPlay: none })),
+      renderToStaticMarkup(createElement(Research, props)),
+      renderToStaticMarkup(createElement(Missions, props)),
+    ])
+      expect(said(html)).toBe(1);
+  });
+
+  it("al construir, cada edificio dice lo suyo si no es lo mismo", () => {
+    const poor = openGame();
+    const sector = poor.sectors.find(({ terrain }) => terrain === "ruins") as Sector;
+    place(sector, 0, {});
+    const panel = () => {
+      const seen = viewFor(poor, 0);
+      return renderToStaticMarkup(
+        createElement(SectorPanel, {
+          view: seen,
+          sector: seen.sectors[sector.id],
+          myTurn: true,
+          marching: army({}),
+          canMarch: false,
+          onMarching: none,
+          onAction: none,
+          onClose: none,
+        }),
+      );
+    };
+    expect(panel()).toContain("Necesita Abismo I.");
+    expect(panel()).not.toContain("Te falta azufre.");
+    poor.players[0].brimstone = 0;
+    expect(panel().split("Te falta azufre.")).toHaveLength(2);
+    expect(panel()).toContain("Necesita Abismo I.");
+    expect(panel()).not.toContain("title=");
+  });
+
+  it("fuera de tu turno, investigar no dice lo que le falta a otro", () => {
+    const next = act(openGame(), { type: "endTurn" });
+    next.players[next.active].brimstone = 0;
+    const html = renderToStaticMarkup(
+      createElement(Research, { view: viewFor(next, 0), myTurn: false, onAction: none }),
+    );
+    expect(html).toContain("Podrás investigar en tu turno.");
+    expect(html).not.toContain("Te falta azufre.");
+  });
+});

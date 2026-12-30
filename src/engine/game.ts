@@ -396,12 +396,15 @@ export function nextHarvest(state: PublicState, id: PlayerId) {
   return harvestOf({ ...state, effects }, id);
 }
 
+/** Las acciones con las que un demonio empieza su turno. */
+export const turnActions = (state: Pick<GameState, "sectors">, id: PlayerId): number =>
+  RULES.actionsPerTurn + (levelsOf(state, id, "pandemonium") > 0 ? RULES.pandemoniumActions : 0);
+
 function startTurn(state: GameState): void {
   const player = state.players[state.active];
   state.effects = state.effects.filter((effect) => effect.player !== player.id);
   const gain = harvestOf(state, player.id);
-  state.actionsLeft = RULES.actionsPerTurn;
-  if (levelsOf(state, player.id, "pandemonium") > 0) state.actionsLeft += RULES.pandemoniumActions;
+  state.actionsLeft = turnActions(state, player.id);
   state.passiveUsed = false;
   state.marched = false;
   state.feats = noFeats();

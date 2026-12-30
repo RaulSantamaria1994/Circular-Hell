@@ -221,7 +221,7 @@ El nivel III te ahorra acciones:
 
 | Nivel III | Qué hace |
 | --- | --- |
-| Marcha forzada | Tu primera marcha de cada turno no gasta acción. |
+| Marcha forzada | La primera marcha de cada turno no gasta acción. |
 | Obra sin descanso | Construir y mejorar edificios no gasta acción. |
 | Conjuro libre | Jugar cartas no gasta acción. |
 
@@ -235,7 +235,7 @@ Las tres cuestan lo mismo y se pueden invocar desde el principio. Lo que cambia 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Diablillo | 2 almas | blanco | fallo | fallo | fallo | apoyo o defensa | apoyo y defensa | ataque | Industria II | Ataca poco, pero apoya y defiende mucho. |
 | Coloso | 2 almas | negro | fallo | fallo | fallo | defensa | ataque | ataque | Guerra II | Ataca y defiende. |
-| Cerbero | 2 almas | rojo | fallo | fallo | fallo | apoyo | ataque | ataque | Abismo II | Ataca y apoya. Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente. |
+| Cerbero | 2 almas | rojo | fallo | fallo | fallo | apoyo | ataque | ataque | Abismo II | Ataca y apoya. Si marcha sin otras tropas, cruza un sector de su dueño y llega al siguiente. |
 
 En los dados, el tridente es un ataque; el escudo con cuernos, una defensa; el cuerno de guerra, un apoyo, y el hueso roto, un fallo.
 

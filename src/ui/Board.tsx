@@ -124,7 +124,7 @@ function SectorContent({
         );
       })}
       <g transform={`translate(${terrainX} ${terrainY})`}>
-        {!revealed && <Glyph name="guardian" x={0} y={0} size={46} className="unknown" />}
+        {!revealed && <Glyph name="unknown" x={0} y={0} size={46} className="unknown" />}
         {terrain === "throne" && <Glyph name="throne" x={0} y={guardian ? -28 : 0} size={60} />}
         {terrain === "citadel" && <Glyph name="citadel" x={0} y={0} size={44} />}
         {terrain !== null &&

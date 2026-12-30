@@ -88,5 +88,5 @@ export function cardProblem(view: GameView, card: CardId): string | null {
   if (options.some((action) => whyNot(view, action) === null)) return null;
   return view.actionsLeft < actionCost(view, options[0])
     ? "No te quedan acciones."
-    : "Ahora no hay a qué apuntarla.";
+    : "Ahora no hay a qué apuntar.";
 }
