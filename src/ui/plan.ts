@@ -11,6 +11,7 @@ import {
   type SpinRing,
   spinsOf,
   type Units,
+  type WheelFace,
   whyNot,
 } from "../engine/index.ts";
 
@@ -20,12 +21,14 @@ export type Intent =
   | { type: "attack"; action: Action & { type: "march" } }
   | { type: "spin"; card: CardId | null; ring: 1 | 2 | 3; steps: number }
   | { type: "ring"; card: CardId; ring: SpinRing }
+  | { type: "bid"; face: WheelFace }
   | { type: "mission"; card: CardId }
   | { type: "pick"; card: CardId; first: number | null };
 
 /** Pasos que giraría cada anillo con lo que se prepara, para enseñarlo antes de confirmar. */
 export function previewOf(view: GameView, intent: Intent): Map<number, number> {
   if (intent.type === "ring") return new Map([[intent.ring, 0]]);
+  if (intent.type === "bid") return new Map([[intent.face.ring, intent.face.spin]]);
   if (intent.type !== "spin") return new Map();
   const { card, ring, steps } = intent;
   return new Map<SpinRing, number>(card ? spinsOf(view, card, ring, steps) : [[ring, steps]]);

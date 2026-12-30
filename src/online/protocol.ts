@@ -169,9 +169,12 @@ export function parseAction(data: unknown): Action | null {
       return target && { type, card, target };
     }
     case "twist":
-      return isOneOf([1, 2, 3] as const, data.ring) && isOneOf([1, -1] as const, data.spin)
-        ? { type, ring: data.ring, spin: data.spin }
-        : null;
+    case "bid": {
+      const { ring, spin, souls } = data;
+      if (!isOneOf([1, 2, 3] as const, ring) || !isOneOf([1, -1] as const, spin)) return null;
+      if (type === "twist") return { type, ring, spin };
+      return Number.isInteger(souls) ? { type, ring, spin, souls: souls as number } : null;
+    }
     default:
       return null;
   }

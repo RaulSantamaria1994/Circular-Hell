@@ -36,6 +36,8 @@ El estado es JSON: se guarda, se envía y se recupera sin pérdida. La semilla d
 
 Cada ronda empieza eligiendo pecado. `state.sins` dice quién tiene cada uno y cuántas almas guarda, y `pickerOf` a quién le toca elegir, que sale de ahí y del Dominio. Mientras alguien elige, `decider` lo devuelve a él y solo `pick` es legal; el primer turno empieza con la última elección. `state.boons` tiene los pecados que quien juega aún puede aprovechar, el suyo y el que haya pagado. `boonFor` dice cuál ahorra una acción.
 
+`state.wheel` es el giro que anuncia la rueda y `state.bids`, las almas puestas en la ronda, en orden. Qué girará lo dice siempre `leadingSpin`: lo usan el motor, la IA y la interfaz. Los dos son públicos.
+
 Una batalla en curso está en `state.battle`: las tropas que marchan, las tácticas de cada bando y las rondas jugadas. Mientras dura, `decider` devuelve a quien le toca elegir táctica y ninguna otra acción es legal. `battle.ts` juega una ronda a partir de dos ejércitos, dos tácticas y la semilla, sin mirar el tablero. `tactics.ts` tiene las caras de los dados y las 15 tácticas, y `combat.ts` calcula qué ejército presenta cada bando, con sus tecnologías y edificios.
 
 `viewFor` quita las manos y las misiones secretas de los rivales, las tácticas del otro bando, los mazos, la semilla, los giros futuros de la bolsa y el contenido de los sectores ocultos. Comprar una carta anota en la crónica quién compra, no qué carta es.
@@ -70,6 +72,7 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida, y deshacer una acción quita lo que enseñó. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja. Dentro de una batalla, los consejos salen de `battleGuide.ts`, que lee la vista y la ronda, y los enseña `BattleDialogs.tsx`.
 - `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. Una batalla de quien mira la pantalla suena ronda a ronda, la primera vez que se enseña cada una, y no al llegar el suceso. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
 - `help.ts` explica lo que se ve en la partida: qué hay en un sector, la ficha de cada demonio y la rueda. Escribe a partir de la vista y de los datos, así que no puede contar lo que esa persona no ve, y un edificio nuevo sale sin tocarlo. `HelpPanel.tsx` lo dibuja en desplegables y tiene `Why`, el motivo de un botón apagado. Ningún motivo va en `title`, que con el dedo no se ve.
+- `Wheel.tsx` tiene la ventana de la rueda, que cualquiera puede abrir en cualquier momento, y el panel para pujar. El panel va debajo del tablero, que enseña cómo quedaría el giro. Cada toque pone un alma y es una acción aparte, así que se deshacen de una en una.
 - `Rules.tsx` enseña las reglas por capítulos. El primero reúne todos los símbolos y sale de `glossary.ts`: un dibujo nuevo sin explicar no compila.
 - `text.ts` contiene todos los nombres y textos del juego, y toma los números de los datos.
 

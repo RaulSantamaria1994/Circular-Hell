@@ -5,10 +5,12 @@ import {
   costOf,
   countUnits,
   isAnchored,
+  isSameSpin,
   neighbors,
   noUnits,
   onlyHas,
   subsetsOf,
+  WHEEL_FACES,
 } from "./board.ts";
 import {
   BUILDING_IDS,
@@ -341,6 +343,10 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (![1, 2, 3].includes(action.ring) || Math.abs(action.spin) !== 1)
         return "Elige un anillo.";
       return isAnchored(state, action.ring) ? "Ese anillo está anclado." : null;
+    case "bid":
+      if (!WHEEL_FACES.some((face) => isSameSpin(face, action))) return "Elige un giro.";
+      if (!isCount(action.souls) || action.souls < 1) return "Elige cuántas almas pones.";
+      return player.souls < action.souls ? "Te faltan almas." : null;
     case "endTurn":
       return null;
   }
@@ -398,6 +404,9 @@ export function legalActions(state: PublicState): Action[] {
     for (const target of cardTargets(state, card)) options.push({ type: "card", card, target });
   for (const ring of SPIN_RINGS)
     for (const spin of SPINS) options.push({ type: "twist", ring, spin });
+  for (const face of WHEEL_FACES)
+    for (let souls = 1; souls <= player.souls; souls++)
+      options.push({ type: "bid", ...face, souls });
 
   for (const mission of [...state.missions, ...player.missions])
     if (mission) options.push({ type: "claim", mission });

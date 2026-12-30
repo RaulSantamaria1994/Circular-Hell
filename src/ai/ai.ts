@@ -20,6 +20,9 @@ import {
   inTruce,
   isDefended,
   isEclipsed,
+  isSameSpin,
+  isWheelHeld,
+  leadingSpin,
   legalActions,
   levelsOf,
   MISSION_IDS,
@@ -46,6 +49,8 @@ import {
   UNIT_TYPES,
   UNITS,
   type Units,
+  WHEEL_FACES,
+  type WheelFace,
   yieldOf,
 } from "../engine/index.ts";
 import { clashAt, forecast, HIDDEN_GUARDIAN } from "./forecast.ts";
@@ -64,6 +69,8 @@ const ACTION = 3;
 const SPARE = 7;
 /** Lo que vale tener una tropa más, sin contar dónde está. */
 const TROOP = 4.8;
+/** Parte de lo que mejora un giro que se cuenta al pujar por él: otro puede pujar más. */
+const BID = 0.6;
 /** Una acción que vale menos que esto no compensa gastarla. */
 const MIN_ACTION_VALUE = 0.4;
 
@@ -77,7 +84,7 @@ export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
   let best: Action | null = null;
   let bestValue = MIN_ACTION_VALUE;
   for (const action of options) {
-    if (action.type === "endTurn" || action.type === "claim") continue;
+    if (["endTurn", "claim", "bid"].includes(action.type)) continue;
     const value =
       action.type === "borrow"
         ? borrowValue(view, action.sin, before, hope)
@@ -87,11 +94,44 @@ export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
       bestValue = value;
     }
   }
-  if (best) return best;
+  const next = chooseBid(view, options, before, bestValue) ?? best;
+  if (next) return next;
   // Las misiones se cumplen al final: durante el turno puede aparecer una mejor.
   const claims = options.filter((action) => action.type === "claim");
   claims.sort((a, b) => MISSIONS[b.mission].dominion - MISSIONS[a.mission].dominion);
   return claims[0] ?? { type: "endTurn" };
+}
+
+/** Las almas justas para que gane un giro mejor, si eso vale más que `floor`, lo mejor que hay que hacer. */
+function chooseBid(
+  view: GameView,
+  options: Action[],
+  before: number,
+  floor: number,
+): Action | null {
+  const now = leadingSpin(view);
+  const worth = ({ ring, spin }: WheelFace) =>
+    isWheelHeld(view, { ring, spin }) ? 0 : spinValue(view, [[ring, spin]], before);
+  const wins = (bid: WheelFace & { souls: number }) =>
+    isSameSpin(
+      leadingSpin({ ...view, bids: [...view.bids, { ...bid, player: view.viewer }] }),
+      bid,
+    );
+  const current = worth(now);
+  let best: Action | null = null;
+  let bestValue = floor;
+  for (const face of WHEEL_FACES) {
+    if (isSameSpin(face, now)) continue;
+    // Van de menos a más almas: la primera que gana es la más barata.
+    const bid = options.find((o) => o.type === "bid" && isSameSpin(o, face) && wins(o));
+    if (bid?.type !== "bid") continue;
+    const value = (worth(face) - current) * BID - bid.souls * RESOURCE;
+    if (value > bestValue) {
+      best = bid;
+      bestValue = value;
+    }
+  }
+  return best;
 }
 
 /** Lo que vale para quien mira tener este pecado en un turno con este tablero. */
@@ -597,13 +637,16 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
       return spinValue(view, spins, before) + refund - SPENT;
     }
     case "clock": {
-      // Cambiar la rueda vale la diferencia entre el giro elegido y el anunciado.
-      const chosen = spinValue(view, [[target.ring ?? 1, target.steps ?? 1]], before);
-      const announced = spinValue(view, [[view.wheel.ring, view.wheel.spin]], before);
+      // Vale lo que cambia el giro que va ganando: nada, si gana con almas y no por anunciado.
+      const wheel: WheelFace = { ring: target.ring ?? 1, spin: (target.steps ?? 1) > 0 ? 1 : -1 };
+      const [now, after] = [view, { ...view, wheel }].map(leadingSpin);
+      const change =
+        spinValue(view, [[after.ring, after.spin]], before) -
+        spinValue(view, [[now.ring, now.spin]], before);
       const room = RULES.handLimit - view.players[me].hand.length + 1;
       // Robar una carta solo repone la que se gasta.
       const drawn = Math.min(EFFECTS.clockCards, room);
-      return (chosen - announced) * 0.5 + (drawn - 1) * SPENT;
+      return change * 0.5 + (drawn - 1) * SPENT;
     }
     case "quake": {
       if (sector.owner === me || sector.owner === null || !sector.building) return -5;
@@ -641,8 +684,8 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
     case "truce":
       return passing(view, { player: me, card, sector: sector.id }, before) - SPENT;
     case "anchor": {
-      // Solo se sabe qué anillo iba a girar con la rueda.
-      const { ring, spin } = view.wheel;
+      // Solo se sabe qué anillo va a girar con la rueda.
+      const { ring, spin } = leadingSpin(view);
       const held = ring === target.ring ? -spinValue(view, [[ring, spin]], before) * 0.5 : 0;
       return held - SPENT;
     }

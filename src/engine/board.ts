@@ -1,5 +1,5 @@
 import { CARDS, UNIT_TYPES, UNITS } from "./data.ts";
-import type { CardId, PublicState, Sector, SpinRing, Units, UnitType } from "./types.ts";
+import type { CardId, PublicState, Sector, SpinRing, Units, UnitType, WheelFace } from "./types.ts";
 
 /** Casillas de 45° en las que se divide cada anillo. */
 export const SLOTS = 8;
@@ -64,15 +64,37 @@ export const isEclipsed = (board: Pick<Board, "effects">, sector: Sector) =>
       effect.card === "eclipse" && effect.ring === sector.ring && effect.player !== sector.owner,
   );
 
+/** Los seis giros que puede hacer la rueda. */
+export const WHEEL_FACES: WheelFace[] = ([1, 2, 3] as const).flatMap((ring): WheelFace[] => [
+  { ring, spin: 1 },
+  { ring, spin: -1 },
+]);
+
+export const isSameSpin = (a: WheelFace, b: WheelFace) => a.ring === b.ring && a.spin === b.spin;
+
+type Wheel = Pick<PublicState, "wheel" | "bids">;
+
+/** Las almas que tiene un giro, sumando las de todos. */
+export const soulsOn = ({ bids }: Pick<Wheel, "bids">, face: WheelFace) =>
+  bids.reduce((sum, bid) => (isSameSpin(bid, face) ? sum + bid.souls : sum), 0);
+
+/** El giro que hará la rueda si nadie puja más: el que más almas tiene o, si empatan, el anunciado. */
+export function leadingSpin(state: Wheel): WheelFace {
+  const souls = WHEEL_FACES.map((face) => soulsOn(state, face));
+  const most = Math.max(...souls);
+  const leaders = WHEEL_FACES.filter((_, i) => souls[i] === most);
+  return leaders.length === 1 ? leaders[0] : state.wheel;
+}
+
 /** Si la rueda encontrará anclado su anillo al acabar la ronda. Caduca lo que se jugó en la anterior. */
-export const isWheelHeld = ({
-  effects,
-  wheel,
-  active,
-}: Pick<PublicState, "effects" | "wheel" | "active">) =>
-  effects.some(
-    (effect) => effect.card === "anchor" && effect.ring === wheel.ring && effect.player <= active,
+export function isWheelHeld(
+  state: Wheel & Pick<PublicState, "effects" | "active">,
+  { ring } = leadingSpin(state),
+): boolean {
+  return state.effects.some(
+    (effect) => effect.card === "anchor" && effect.ring === ring && effect.player <= state.active,
   );
+}
 
 /** Lo que gira cada anillo con una carta de giro. */
 export function spinsOf(

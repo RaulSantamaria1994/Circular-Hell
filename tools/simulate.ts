@@ -12,6 +12,8 @@ import {
   FACTION_IDS,
   type FactionId,
   type GameEvent,
+  isSameSpin,
+  leadingSpin,
   type PlayerId,
   ranking,
   UNIT_TYPES,
@@ -86,7 +88,12 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
     }
     if (["march", "recruit", "build", "research", "swap", "card"].includes(event.type))
       seconds += SECONDS.action;
-    if (event.type === "buy") seconds += SECONDS.quick;
+    if (event.type === "buy" || event.type === "bid") seconds += SECONDS.quick;
+    if (event.type === "bid") {
+      bump(totals, "bids");
+      bump(totals, "bidSouls", event.souls);
+      bump(totals, `bidder:${event.player}`);
+    }
     if (event.type === "card") bump(totals, `card:${event.card}`);
     if (event.type === "battle") {
       seconds += event.rounds.length * SECONDS.round;
@@ -123,6 +130,12 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
       bump(totals, `souls:${stage}`, souls);
       bump(totals, `brimstone:${stage}`, brimstone);
       if (brimstone >= RICH) bump(totals, `rich:${stage}`);
+    }
+    if (action.type === "endTurn" && state.active === 3) {
+      bump(totals, "wheels");
+      if (state.bids.length > 0) bump(totals, "wheelsBid");
+      if (new Set(state.bids.map((bid) => bid.player)).size > 1) bump(totals, "wheelsFought");
+      if (!isSameSpin(leadingSpin(state), state.wheel)) bump(totals, "wheelsChanged");
     }
     const result = applyAction(state, action);
     if (!result.ok) throw new Error(`${result.reason} ${JSON.stringify(action)}`);
@@ -227,6 +240,10 @@ function report(results: Summary[], seed: number, skill: Skill): void {
   );
   console.log(
     `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}; el demonio atacado resiste: ${percent(get("stands"), get("battlesBetweenPlayers"))}; rondas entre demonios: ${(get("rounds") / get("battlesBetweenPlayers")).toFixed(1)}.`,
+  );
+  const wheels = (key: string) => percent(get(key), get("wheels"));
+  console.log(
+    `Rueda: por partida se puja ${perGame("bids")} veces, ${perGame("bidSouls")} almas; con pujas acaba el ${wheels("wheelsBid")} de las rondas, con las de varios demonios el ${wheels("wheelsFought")}, y el giro anunciado cambia en el ${wheels("wheelsChanged")}; pujan por orden de turno ${[0, 1, 2, 3].map((s) => percent(get(`bidder:${s}`), get("bids"))).join(", ")}.`,
   );
   console.log("\nPor jugador y partida (media / ganador):");
   for (const key of group("count:").sort())

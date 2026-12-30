@@ -145,7 +145,8 @@ export const LESSONS: Record<LessonId, Lesson> = {
   spin: {
     title: "El infierno gira",
     text: "Al acabar cada ronda gira un anillo, con todas sus tropas y edificios. Cambian tus vecinos: a quién atacas y quién te ataca.",
-    now: () => "La rueda, junto al número de ronda, dice qué anillo girará.",
+    now: () =>
+      "La rueda, junto al número de ronda, dice qué anillo girará. Tócala: con almas puedes cambiarlo.",
   },
   missions: {
     title: "Misiones",

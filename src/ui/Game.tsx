@@ -9,14 +9,17 @@ import {
   isAnchored,
   isRepeated,
   isWheelHeld,
+  leadingSpin,
   nextHarvest,
   noUnits,
   pickerOf,
   RULES,
   type SpinRing,
+  soulsOn,
   spinLimit,
   TECH_BRANCHES,
   type Units,
+  type WheelFace,
   whyNot,
 } from "../engine/index.ts";
 import { BattleChoice, BattleReport } from "./BattleDialogs.tsx";
@@ -57,8 +60,10 @@ import {
   MISSION_TEXT,
   playerName,
   RING_TEXT,
+  resourceText,
   SKILL_TEXT,
   sectorName,
+  sideText,
   spinText,
   TAB_TEXT,
   type Tab,
@@ -69,6 +74,7 @@ import {
 } from "./text.ts";
 import type { MatchControls, Pace } from "./useMatch.ts";
 import { seatText } from "./useRoom.ts";
+import { BidPanel, RingChoice, WheelDialog } from "./Wheel.tsx";
 
 const NONE: Intent = { type: "none" };
 
@@ -95,6 +101,8 @@ export function Game({
   const [selected, setSelected] = useState<number | null>(null);
   const [marching, setMarching] = useState<Units>(noUnits);
   const [intent, setIntent] = useState<Intent>(NONE);
+  // A distancia el turno se puede acabar solo, con algo a medio preparar.
+  if (!myTurn && intent.type !== "none") setIntent(NONE);
   const [tab, setTab] = useState<Tab>("missions");
   const [sound, setSoundState] = useState(soundOn);
   const [chronicle, setChronicle] = useState(false);
@@ -163,6 +171,12 @@ export function Game({
     else if (aim === "ring") setIntent({ type: "ring", card, ring: looseRing(view, card) });
     else if (aim === "mission") setIntent({ type: "mission", card });
     else setIntent({ type: "pick", card, first: null });
+  };
+
+  const bidFor = (face: WheelFace) => {
+    setSheet(null);
+    setSelected(null);
+    setIntent({ type: "bid", face });
   };
 
   const last = view.events.at(-1);
@@ -333,6 +347,9 @@ export function Game({
                     <Icon name="spin" /> Girar un anillo gratis
                   </button>
                 )}
+                <button type="button" onClick={() => bidFor(leadingSpin(view))}>
+                  <Icon name="spin" /> Pujar por la rueda
+                </button>
                 <Why>{because("Comprar carta", cantBuy)}</Why>
                 {me.faction === "leviatan" && <Why>{because("Girar un anillo", cantTwist)}</Why>}
                 <p>Toca un sector tuyo para marchar, invocar, construir o mejorar un edificio.</p>
@@ -446,7 +463,16 @@ export function Game({
           </button>
         </Dialog>
       )}
-      {sheet !== null && <HelpDialog view={view} sheet={sheet} onClose={() => setSheet(null)} />}
+      {sheet === "wheel" && (
+        <WheelDialog
+          view={view}
+          onPick={myTurn && !view.battle ? bidFor : undefined}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet !== null && sheet !== "wheel" && (
+        <HelpDialog view={view} sheet={sheet} onClose={() => setSheet(null)} />
+      )}
       {chronicle && (
         <Dialog title="Crónica" onClose={() => setChronicle(false)}>
           <ol className="chronicle">
@@ -492,6 +518,8 @@ const looseRing = (view: MatchControls["view"], card: CardId | null): SpinRing =
 
 function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) => void }) {
   const { view, humans, skill, turnOf, online } = game;
+  const { ring, spin } = leadingSpin(view);
+  const souls = soulsOn(view, { ring, spin });
   return (
     <header className={`rivals${online ? " named" : ""}`}>
       <ul>
@@ -547,7 +575,7 @@ function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) =>
         ))}
       </ul>
       <button type="button" className="wheel" aria-haspopup="dialog" onClick={() => onAsk("wheel")}>
-        <Icon name="spin" size={26} flip={view.wheel.spin < 0} />
+        <Icon name="spin" size={26} flip={spin < 0} />
         <span>
           <b>
             Ronda {view.round} de {RULES.maxRounds}
@@ -555,8 +583,8 @@ function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) =>
           </b>
           <small>
             {isWheelHeld(view)
-              ? `El ${RING_TEXT[view.wheel.ring]} está anclado y no girará al acabar.`
-              : `Al acabar gira el ${RING_TEXT[view.wheel.ring]}, ${spinText(view.wheel.spin)}.`}{" "}
+              ? `El ${RING_TEXT[ring]} está anclado y no girará al acabar.`
+              : `Al acabar gira el ${RING_TEXT[ring]}, ${sideText(spin)}${souls > 0 ? `, con ${resourceText("souls", souls)}` : ""}.`}{" "}
             Meta: {RULES.dominionGoal} de Dominio.
           </small>
         </span>
@@ -580,6 +608,21 @@ function IntentPanel({
   onConfirm: (action: Action, keep?: number | null) => void;
 }) {
   if (intent.type === "none") return null;
+  if (intent.type === "bid") {
+    const { face } = intent;
+    return (
+      <BidPanel
+        view={view}
+        face={face}
+        onChange={(next) => onChange({ type: "bid", face: next })}
+        onBid={() => {
+          onConfirm({ type: "bid", ...face, souls: 1 });
+          onChange(intent);
+        }}
+        onClose={onCancel}
+      />
+    );
+  }
   if (intent.type === "pick") {
     const { card, first } = intent;
     const hint = AIM_TEXT[card]?.[first === null ? 0 : 1];
@@ -698,7 +741,7 @@ function IntentPanel({
       <h2>{card ? CARD_TEXT[card].name : "Girar un anillo"}</h2>
       <p>
         {card === "clock"
-          ? "Al acabar la ronda girará lo que elijas. El tablero enseña cómo quedaría."
+          ? "La rueda anunciará lo que elijas, y girará si ningún otro giro le gana con almas. El tablero enseña cómo quedaría."
           : everyRing
             ? "Elige hacia dónde giran el interior y el exterior. El medio va al contrario."
             : "El tablero enseña cómo quedaría."}
@@ -739,35 +782,5 @@ function IntentPanel({
         </button>
       </div>
     </section>
-  );
-}
-
-function RingChoice({
-  ring,
-  held,
-  heldText,
-  onChange,
-}: {
-  ring: SpinRing;
-  /** Anillos que no se pueden elegir, y por qué. */
-  held: (ring: SpinRing) => boolean;
-  heldText: string;
-  onChange: (ring: SpinRing) => void;
-}) {
-  return (
-    <div className="segments">
-      {([1, 2, 3] as SpinRing[]).map((id) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={id === ring}
-          disabled={held(id)}
-          onClick={() => onChange(id)}
-        >
-          {RING_TEXT[id].replace("anillo ", "")}
-          {held(id) && `, ${heldText}`}
-        </button>
-      ))}
-    </div>
   );
 }

@@ -26,7 +26,7 @@ import {
 } from "./battleText.ts";
 import { Dialog } from "./Dialog.tsx";
 import { GLOSSARY, MEANING } from "./glossary.ts";
-import { sinText } from "./help.ts";
+import { sinText, wheelText } from "./help.ts";
 import { Die, Icon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
@@ -143,8 +143,12 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </Chapter>
         <Chapter title="El infierno gira">
           <p>
-            Al acabar la ronda gira el anillo que anuncia la rueda. Todo lo que hay en el anillo
+            La rueda anuncia un giro, y al acabar la ronda se hace. Todo lo que hay en el anillo
             viaja con él, así que cambian tus vecinos.
+          </p>
+          <p>
+            En tu turno puedes pujar: pones almas en cualquiera de los seis giros, sin gastar acción
+            y a la vista de todos. {wheelText}
           </p>
         </Chapter>
         <Chapter title="Batalla">

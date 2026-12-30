@@ -4,10 +4,13 @@ import {
   countUnits,
   isAnchored,
   isEclipsed,
+  isSameSpin,
+  leadingSpin,
   noUnits,
   RING_SIZES,
   spinsOf,
   subtractUnits,
+  WHEEL_FACES,
 } from "./board.ts";
 import { forceOf, guardsOf, isDefended, levelsOf, yieldOf } from "./combat.ts";
 import {
@@ -58,7 +61,7 @@ import type {
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 const EVENT_MEMORY = 80;
 const SIDES: Side[] = ["attack", "defense"];
 
@@ -116,6 +119,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     sectors: createSectors(rng),
     rotation: [0, 0, 0, 0],
     wheel: { ring: 1, spin: 1 },
+    bids: [],
     wheelBag: [],
     deck: shuffle(
       rng,
@@ -294,6 +298,20 @@ function perform(state: GameState, action: Action): void {
       state.passiveUsed = true;
       rotate(state, action.ring, action.spin, player.id, "passive");
       return;
+    case "bid": {
+      const { ring, spin, souls } = action;
+      const bid = { player: player.id, ring, spin, souls };
+      player.souls -= souls;
+      state.bids.push({ ...bid });
+      // Las almas puestas seguidas en el mismo giro ocupan una sola línea de la crónica.
+      const last = state.events.at(-1);
+      if (last?.type === "bid" && last.player === player.id && isSameSpin(last, bid)) {
+        state.events.pop();
+        bid.souls += last.souls;
+      }
+      emit(state, { type: "bid", ...bid });
+      return;
+    }
     case "tactic":
       if (state.battle) pickTactics(state, state.battle, action.tactics);
       return;
@@ -405,11 +423,7 @@ function replacePublic(state: GameState, mission: MissionId): void {
 
 function drawWheel(state: GameState): WheelFace {
   if (state.wheelBag.length === 0) {
-    const faces = ([1, 2, 3] as const).flatMap((ring): WheelFace[] => [
-      { ring, spin: 1 },
-      { ring, spin: -1 },
-    ]);
-    state.wheelBag = shuffle(state, faces);
+    state.wheelBag = shuffle(state, WHEEL_FACES);
   }
   return state.wheelBag.pop() as WheelFace;
 }
@@ -487,10 +501,11 @@ function endTurn(state: GameState): void {
     startTurn(state);
     return;
   }
-  const { ring, spin } = state.wheel;
+  const { ring, spin } = leadingSpin(state);
   if (isAnchored(state, ring)) emit(state, { type: "held", ring });
   else rotate(state, ring, spin, null, "wheel");
   state.wheel = drawWheel(state);
+  state.bids = [];
   if (!state.publicClaimed) {
     const [mission] = state.missions;
     replacePublic(state, mission);
@@ -553,10 +568,7 @@ function playCard(state: GameState, player: Player, card: CardId, target: CardTa
   };
   switch (card) {
     case "clock":
-      state.wheel = {
-        ring,
-        spin: (target.steps as number) > 0 ? 1 : -1,
-      };
+      state.wheel = { ring, spin: (target.steps as number) > 0 ? 1 : -1 };
       emit(state, { type: "wheel", player: player.id, ...state.wheel });
       draw(state, player, EFFECTS.clockCards);
       return;

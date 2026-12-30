@@ -731,6 +731,8 @@ describe("los mensajes", () => {
       { type: "card", card: "quake" },
       { type: "card", card: "edict", target: { mission: "constructor" } },
       { type: "twist", ring: 4, spin: 1 },
+      { type: "bid", ring: 2, spin: 0, souls: 1 },
+      { type: "bid", ring: 2, spin: 1, souls: "1" },
       { type: "burn", card: "quake", gain: "souls" },
       { type: "tactic" },
       { type: "tactic", tactics: "clash" },

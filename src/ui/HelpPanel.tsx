@@ -1,6 +1,6 @@
 import type { GameView, PlayerId } from "../engine/index.ts";
 import { Dialog } from "./Dialog.tsx";
-import { demonNotes, type Note, wheelNotes } from "./help.ts";
+import { demonNotes, type Note } from "./help.ts";
 import { Icon } from "./icons.tsx";
 import { FACTION_TEXT } from "./text.ts";
 
@@ -39,15 +39,15 @@ export function HelpDialog({
   onClose,
 }: {
   view: GameView;
-  sheet: Sheet;
+  sheet: PlayerId;
   onClose: () => void;
 }) {
-  const faction = sheet === "wheel" ? null : view.players[sheet].faction;
-  const { name, passive } = faction ? FACTION_TEXT[faction] : { name: "La rueda", passive: null };
+  const { faction } = view.players[sheet];
+  const { name, passive } = FACTION_TEXT[faction];
   return (
-    <Dialog title={name} className={faction ? `help of-${faction}` : "help"} onClose={onClose}>
-      {passive && <p>{passive}</p>}
-      <Notes notes={sheet === "wheel" ? wheelNotes(view) : demonNotes(view, sheet)} />
+    <Dialog title={name} className={`help of-${faction}`} onClose={onClose}>
+      <p>{passive}</p>
+      <Notes notes={demonNotes(view, sheet)} />
       <button type="button" className="primary sticky" onClick={onClose}>
         Volver
       </button>

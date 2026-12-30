@@ -217,6 +217,7 @@ export function cuesOf(
       case "turn":
         return event.type;
       case "buy":
+      case "bid":
       case "swap":
       case "undo":
       case "pick":
