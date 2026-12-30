@@ -7,22 +7,27 @@ import {
   type GameEvent,
   type GameState,
   remember,
+  type Story,
   undo,
   viewFor,
 } from "../src/engine/index.ts";
+import { record } from "../src/engine/story.ts";
 import { rematch } from "../src/ui/newMatch.ts";
-import { act, army, finish, openGame, place, sectorAt } from "./helpers.ts";
+import { act, army, finish, lastEvent, openGame, place, sectorAt, withDice } from "./helpers.ts";
 
 /** Dominio de cada demonio según los tres orígenes. */
 const sums = ({ story }: GameState) =>
   story?.origins.map((from) => from.public + from.secret + from.throne);
+type BattleEvent = Extract<GameEvent, { type: "battle" }>;
+const deaths = ({ attack, defense, guards }: BattleEvent) =>
+  countUnits(attack.losses) + (guards > 0 ? 0 : countUnits(defense.losses));
 const dominions = ({ players }: GameState) => players.map((player) => player.dominion);
 
 it("en partidas enteras los tres orígenes suman el Dominio, también al deshacer", () => {
   for (const seed of [1, 2]) {
     let state = createGame({ seed });
     let past: GameState[] = [];
-    const battles = new Map<number, Extract<GameEvent, { type: "battle" }>>();
+    const battles = new Map<number, BattleEvent>();
     while (state.winner === null) {
       const next = act(state, chooseAction(viewFor(state, decider(state))));
       past = remember(past, state, next);
@@ -33,13 +38,11 @@ it("en partidas enteras los tres orígenes suman el Dominio, también al deshace
       for (const event of state.events) if (event.type === "battle") battles.set(event.id, event);
     }
     const dead = [...battles.values()]
-      .filter((battle) => battle.defense.player !== null && battle.guards === 0)
-      .map(({ attack, defense }) => countUnits(attack.losses) + countUnits(defense.losses));
+      .filter((battle) => battle.defense.player !== null)
+      .map(deaths);
     const fiercest = state.story?.battle?.event;
     expect(fiercest?.rounds).toEqual([]);
-    expect(
-      fiercest && countUnits(fiercest.attack.losses) + countUnits(fiercest.defense.losses),
-    ).toBe(Math.max(...dead));
+    expect(fiercest && deaths(fiercest)).toBe(Math.max(...dead));
     expect(viewFor(state, 0).story).toEqual(state.story);
   }
 }, 30_000);
@@ -55,6 +58,35 @@ it("una batalla contra un guardián no es la más dura", () => {
   );
   expect(after.events.some((event) => event.type === "battle")).toBe(true);
   expect(after.story?.battle).toBeNull();
+});
+
+it("el ataque a un Bastión sin tropas cuenta con las bajas de quien ataca", () => {
+  const state = openGame();
+  const from = sectorAt(state, 3, 0);
+  place(from, 0, { imp: 6 });
+  const to = sectorAt(state, 3, 1);
+  Object.assign(place(to, 1, {}), { building: "bastion", level: 2 });
+  const march = { type: "march", from: from.id, to: to.id, units: army({ imp: 5 }) } as const;
+  const after = withDice(
+    state,
+    march,
+    ({ attack, defense }) => countUnits(attack.losses) > 0 && countUnits(defense.losses) > 1,
+  );
+  const event = after.story?.battle?.event;
+  expect(event?.guards).toBeGreaterThan(0);
+  expect(event?.id).toBe(lastEvent(after, "battle").id);
+  // Los dados del Bastión no son tropas: basta una batalla con un muerto más para superarla.
+  const story = structuredClone(after.story) as Story;
+  const died = countUnits(lastEvent(after, "battle").attack.losses);
+  const worse: BattleEvent = {
+    ...lastEvent(after, "battle"),
+    id: 999,
+    guards: 0,
+    attack: { player: 0, units: army({ imp: 9 }), losses: army({ imp: died + 1 }) },
+    defense: { player: 1, units: army({ imp: 1 }), losses: army({}) },
+  };
+  record(story, 2, worse);
+  expect(story.battle?.event.id).toBe(999);
 });
 
 it("una partida empezada antes de contarse se puede seguir, sin historia", () => {

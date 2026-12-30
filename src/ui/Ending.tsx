@@ -59,16 +59,18 @@ export function Ending({
           </p>
         </section>
       )}
-      <p>
-        {online
-          ? online.awaited
-            ? "Ya te esperan en la sala para la revancha."
-            : "La revancha vuelve a la sala con todos en su demonio. Allí se puede cambiar."
-          : "La revancha es con las mismas personas, otro tablero y otro orden de turno."}
-      </p>
-      {error && (
+      {/* El aviso ocupa el sitio de la frase: los botones no se mueven bajo el dedo. */}
+      {error ? (
         <p className="problem" role="alert">
           {error}
+        </p>
+      ) : (
+        <p>
+          {online
+            ? online.awaited
+              ? "Ya te esperan en la sala para la revancha."
+              : "La revancha vuelve a la sala con todos en su demonio. Allí se puede cambiar."
+            : "La revancha es con las mismas personas, otro tablero y otro orden de turno."}
         </p>
       )}
       <div className="last">

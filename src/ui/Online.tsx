@@ -60,6 +60,8 @@ export function Online({ code, onExit, onRules }: Exits & { code: string }) {
   );
 }
 
+const STUCK_TEXT = "Sin conexión. Si sales ahora, tu demonio seguirá ocupado en la revancha.";
+
 type Entered = OnlineRoom & { room: RoomView };
 
 function OnlineGame({
@@ -70,15 +72,19 @@ function OnlineGame({
   onRules,
 }: Exits & { code: string; online: Entered; view: GameView }) {
   const game = useOnlineMatch(online, view);
+  const [warned, setWarned] = useState(false);
   const exit = () => {
     // Con la partida acabada, irse es dejar el demonio libre para la revancha.
     if (game.over) {
-      online.send({ type: "leave" });
+      if (!online.send({ type: "leave" }) && !warned) return setWarned(true);
       forgetRoom(code);
     }
     onExit();
   };
-  return <Game game={game} onExit={exit} onRules={onRules} onRematch={online.rematch} />;
+  const error = warned && game.online?.lost ? STUCK_TEXT : game.error;
+  return (
+    <Game game={{ ...game, error }} onExit={exit} onRules={onRules} onRematch={online.rematch} />
+  );
 }
 
 function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online: Entered }) {

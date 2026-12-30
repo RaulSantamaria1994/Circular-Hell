@@ -596,6 +596,21 @@ describe("la revancha", () => {
     expect(room.seats.some((seat) => seat.away || seat.returning)).toBe(false);
   });
 
+  it("quien estaba ausente y pierde la conexión sin salir conserva su demonio", () => {
+    const room = finished();
+    for (const seat of room.seats) if (seat.key === BRUNO) seat.away = true;
+    disconnect(room, BRUNO, START);
+    tell(room, ANA, { type: "rematch" });
+    expect(people(room)).toEqual({ baal: "Ana", mammon: "Bruno" });
+  });
+
+  it("quien sale en una pestaña y pide la revancha en otra conserva su demonio", () => {
+    const room = finished();
+    tell(room, ANA, { type: "leave" });
+    tell(room, ANA, { type: "rematch" });
+    expect(people(room)).toEqual({ baal: "Ana", mammon: "Bruno" });
+  });
+
   it("quien lee el final no lo pierde hasta que empieza otra partida", () => {
     const room = finished();
     const see = () => roomView(room, ANA, START);

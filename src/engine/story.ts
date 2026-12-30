@@ -8,15 +8,16 @@ export const newStory = (): Story => ({
 });
 
 type BattleEvent = Extract<GameEvent, { type: "battle" }>;
-const deaths = ({ attack, defense }: BattleEvent) =>
-  countUnits(attack.losses) + countUnits(defense.losses);
+/** Un Bastión sin tropas pelea con dados, y ahí solo muere quien ataca. */
+const deaths = ({ attack, defense, guards }: BattleEvent) =>
+  countUnits(attack.losses) + (guards > 0 ? 0 : countUnits(defense.losses));
 
 export function record(story: Story, round: number, event: GameEvent): void {
   if (event.type === "harvest") story.origins[event.player].throne += event.dominion;
   if (event.type === "claim")
     story.origins[event.player][event.secret ? "secret" : "public"] += event.dominion;
-  // Solo entre dos ejércitos. A igualdad de muertos, la última: es la que más se recuerda.
-  if (event.type === "battle" && event.defense.player !== null && event.guards === 0) {
+  // Los guardianes no son de nadie. A igualdad de muertos, la última: es la que más se recuerda.
+  if (event.type === "battle" && event.defense.player !== null) {
     const fallen = deaths(event);
     if (fallen > 0 && (!story.battle || fallen >= deaths(story.battle.event)))
       story.battle = { round, event: { ...event, rounds: [] } };

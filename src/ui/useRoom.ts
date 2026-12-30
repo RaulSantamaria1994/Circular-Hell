@@ -20,7 +20,8 @@ export interface OnlineRoom {
   ended: RoomView | null;
   /** Cuántas revanchas han empezado. */
   games: number;
-  send: (message: ClientMessage) => void;
+  /** Devuelve `false` si no hay conexión: el mensaje se pierde. */
+  send: (message: ClientMessage) => boolean;
   rematch: () => void;
 }
 
@@ -67,8 +68,9 @@ export function useRoom(code: string): OnlineRoom {
   }, [code]);
 
   const send = useCallback((message: ClientMessage) => {
-    const sent = connection.current?.send(message);
+    const sent = connection.current?.send(message) ?? false;
     setError(sent ? null : "Sin conexión. Espera un momento.");
+    return sent;
   }, []);
 
   return {

@@ -107,7 +107,7 @@ Los estados a los que se puede volver están en la sala, y cada dispositivo sabe
 
 ### Revancha
 
-Con la partida acabada, cualquiera sentado envía `rematch`. La sala vuelve a la espera con el mismo enlace, el mismo nivel de la IA y cada persona en su demonio. Volver al inicio desde el final envía `leave`: el nombre sigue en el final de los demás, y el demonio queda libre si hay revancha. También queda libre el de quien ya no estaba y había dejado el mando a la IA.
+Con la partida acabada, cualquiera sentado envía `rematch`. La sala vuelve a la espera con el mismo enlace, el mismo nivel de la IA y cada persona en su demonio. Volver al inicio desde el final envía `leave`: el nombre sigue en el final de los demás, y el demonio queda libre si hay revancha. Quien se ha desconectado sin salir conserva el suyo, aunque la IA jugara por él. Sin conexión no se puede dejar libre, y el final avisa antes de salir.
 
 El servidor borra la partida anterior al volver a la espera. Quien aún lee el final lo conserva en su pantalla (`follow`, en `useRoom.ts`) hasta que pide la revancha, sale o empieza la partida nueva.
 
