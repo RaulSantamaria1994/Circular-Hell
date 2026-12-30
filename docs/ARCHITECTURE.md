@@ -57,12 +57,13 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `useMatch.ts` lleva una partida local: aplica acciones, mueve la IA, decide quién mira la pantalla y guarda cada cambio.
 - `Board.tsx` dibuja el tablero en SVG. Girar un anillo es una transformación de su grupo.
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
-- `BattleDialogs.tsx` dibuja la batalla: la elección de táctica, el resultado de cada ronda y el final. `battleText.ts` tiene los textos de tácticas y dados.
+- `BattleDialogs.tsx` dibuja la batalla: la elección de táctica, el resultado de cada ronda y el final. `battleText.ts` tiene los textos de tácticas y dados, y explica qué ha hecho cada uno en una ronda ya jugada. No decide nada: lee el resultado del motor, y un test compara las dos cosas en cientos de rondas.
 - `turn.ts` calcula cómo queda una partida local tras cada acción y al deshacerla.
 - `useMatch.ts` lleva la partida local. Con varias personas, quién tiene el dispositivo no se guarda: al recargar, la partida pide a quién dárselo y la IA espera, para no enseñar lo secreto de nadie.
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida, y deshacer una acción quita lo que enseñó. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja. Dentro de una batalla, los consejos salen de `battleGuide.ts`, que lee la vista y la ronda, y los enseña `BattleDialogs.tsx`.
 - `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. Una batalla de quien mira la pantalla suena ronda a ronda, la primera vez que se enseña cada una, y no al llegar el suceso. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
 - `help.ts` explica lo que se ve en la partida: qué hay en un sector, la ficha de cada demonio y la rueda. Escribe a partir de la vista y de los datos, así que no puede contar lo que esa persona no ve, y un edificio nuevo sale sin tocarlo. `HelpPanel.tsx` lo dibuja en desplegables y tiene `Why`, el motivo de un botón apagado. Ningún motivo va en `title`, que con el dedo no se ve.
+- `Rules.tsx` enseña las reglas por capítulos. El primero reúne todos los símbolos y sale de `glossary.ts`: un dibujo nuevo sin explicar no compila.
 - `text.ts` contiene todos los nombres y textos del juego, y toma los números de los datos.
 
 Las fuentes van dentro de la aplicación, que no pide nada a otros servidores.

@@ -13,6 +13,8 @@ export function Dialog({ title, children, onClose, className = "" }: DialogProps
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Al abrirse, el navegador elige lo primero que se puede tocar. `autoFocus` llega antes y se pierde.
+    dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => dialog?.close();
   }, []);
   return (
