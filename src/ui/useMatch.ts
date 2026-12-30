@@ -92,6 +92,23 @@ export function isShared({ battle, active, sectors }: GameState, humans: boolean
   return typeof defender === "number" && humans[active] && humans[defender];
 }
 
+/**
+ * A quién hay que darle el dispositivo, que ahora tiene `holder`. Si no lo tiene nadie, como al
+ * recargar, y juega la IA, a la siguiente persona: la pantalla no enseña lo de la IA mientras.
+ */
+export function handoffTo(
+  state: GameState,
+  humans: boolean[],
+  holder: PlayerId | null,
+): PlayerId | null {
+  const turnOf = decider(state);
+  if (humans[turnOf]) return holder === turnOf ? null : turnOf;
+  if (holder !== null) return null;
+  const nextFrom = (from: PlayerId) =>
+    state.players.find(({ id }) => id >= from && humans[id])?.id ?? null;
+  return nextFrom(state.active) ?? nextFrom(0);
+}
+
 /** Lleva una partida local: aplica acciones, mueve la IA y decide quién mira la pantalla. */
 export function useMatch(initial: Match, pace: Pace): MatchControls {
   const [match, setMatch] = useState(initial);
@@ -105,8 +122,8 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
 
   const turnOf = decider(state);
   const over = state.winner !== null;
-  const handoff = !over && !battle && humans[turnOf] && holder !== turnOf ? turnOf : null;
-  const viewer = holder ?? turnOf;
+  const handoff = over || battle ? null : handoffTo(state, humans, holder);
+  const viewer = holder ?? handoff ?? turnOf;
   const view = useMemo(() => viewFor(state, viewer), [state, viewer]);
 
   const dispatch = useCallback((action: Action) => {
@@ -130,14 +147,14 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
   }, [attacked]);
 
   useEffect(() => {
-    if (over || battle || humans[turnOf]) return;
+    if (over || battle || handoff !== null || humans[turnOf]) return;
     const timer = setTimeout(
       () => dispatch(chooseAction(viewFor(state, turnOf), skill)),
       // Hasta que acaba la ronda de una batalla no hay nada que seguir.
       state.battle ? AI_DELAY.fast : AI_DELAY[pace],
     );
     return () => clearTimeout(timer);
-  }, [state, humans, skill, turnOf, over, battle, pace, dispatch]);
+  }, [state, humans, skill, turnOf, over, battle, handoff, pace, dispatch]);
 
   const myTurn = !over && turnOf === viewer && humans[viewer] && handoff === null;
   const goBack = () => {
@@ -157,7 +174,7 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
     myTurn,
     fighting: humans[viewer] && handoff === null && !battle && sideOf(state, viewer) !== null,
     whole: isShared(state, humans),
-    takeDevice: () => setHolder(turnOf),
+    takeDevice: () => setHolder(handoff),
     closeBattle,
     dispatch,
     undo: myTurn && match.past?.length ? goBack : null,
