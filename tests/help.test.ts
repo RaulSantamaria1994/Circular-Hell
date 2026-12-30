@@ -251,6 +251,20 @@ describe("motivo de un botón apagado", () => {
     expect(panel()).toContain("No te quedan acciones.");
   });
 
+  it("con la mesa de poderes vacía, no ofrece comprar ni dice que sea gratis", () => {
+    const state = openGame();
+    state.boons = ["envy"];
+    const html = () =>
+      renderToStaticMarkup(
+        createElement(Powers, { view: viewFor(state, 0), myTurn: true, onAction: none }),
+      );
+    expect(html()).toContain("Envidia");
+    state.table = [];
+    state.powerDeck = [];
+    expect(html()).toContain("Ya no quedan poderes.");
+    expect(html()).not.toContain("Envidia");
+  });
+
   it("fuera de tu turno, comprar un poder no dice lo que le falta a otro", () => {
     const next = endTurn(openGame());
     next.players[next.active].brimstone = 0;

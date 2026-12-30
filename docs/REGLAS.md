@@ -237,7 +237,7 @@ El saqueo de Baal también cuenta al vencer a un guardián.
 
 Hay 16 poderes, con una sola copia de cada uno. Cada partida empieza con 9 a la vista, al azar: el que compra un demonio ya no lo tiene ningún otro.
 
-- Comprar uno gasta una acción. El primero cuesta 3 azufre, y cada uno que ya tengas sube el precio en 1. En un mismo momento, todos te cuestan igual.
+- Comprar uno gasta una acción. El primero cuesta 4 azufre, y cada uno que ya tengas sube el precio en 1. En un mismo momento, todos te cuestan igual.
 - Es tuyo toda la partida, y puedes tener tantos como pagues.
 - Al acabar cada turno salen otros en el sitio de los comprados, mientras queden.
 
@@ -251,7 +251,7 @@ Hay 16 poderes, con una sola copia de cada uno. Cada partida empieza con 9 a la 
 | Obra sin descanso | Construir y mejorar edificios no gasta acción. |
 | Conjuro libre | Jugar cartas no gasta acción. |
 | Diezmo | Cada cosecha da 2 almas más. |
-| Veta eterna | Cada cosecha da 2 azufre más. |
+| Veta eterna | Cada cosecha da 1 alma y 1 azufre más. |
 | Oráculo | Cada cosecha da 1 carta más. |
 | Susurros | Permite tener 1 misión secreta más, y la da ya. |
 | Furia | En cada ronda de batalla se vuelve a tirar 1 dado que haya fallado. |

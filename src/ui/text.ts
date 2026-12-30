@@ -124,7 +124,7 @@ export const POWER_TEXT: Record<PowerId, { name: string; effect: string }> = {
   },
   vein: {
     name: "Veta eterna",
-    effect: `Cada cosecha da ${resourceText("brimstone", vein.brimstone ?? 0)} más.`,
+    effect: `Cada cosecha da ${resourceText("souls", vein.souls ?? 0)} y ${resourceText("brimstone", vein.brimstone ?? 0)} más.`,
   },
   oracle: {
     name: "Oráculo",

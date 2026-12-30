@@ -118,7 +118,7 @@ describe("lo que hace cada poder", () => {
 
   it("los de cosecha dan lo suyo en cada una", () => {
     const base = nextHarvest(openGame(), 0);
-    const { souls = 0 } = POWERS.tithe;
+    const souls = (POWERS.tithe.souls ?? 0) + (POWERS.vein.souls ?? 0);
     const { brimstone = 0 } = POWERS.vein;
     const { cards = 0 } = POWERS.oracle;
     expect(nextHarvest(withPower("tithe", "vein", "oracle"), 0)).toEqual({

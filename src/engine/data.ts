@@ -31,7 +31,7 @@ export const RULES = {
   /** Poderes que hay a la vista mientras queden. */
   tablePowers: 9,
   /** Azufre que cuesta el primer poder, y lo que sube por cada uno que ya se tiene. */
-  powerCost: 3,
+  powerCost: 4,
   powerStep: 1,
   /** Misiones que se cumplen por turno: sin Pandemónium y con cada nivel. */
   claimsPerTurn: [1, 1, 2],
@@ -101,7 +101,7 @@ export const POWERS: Record<PowerId, PowerSpec> = {
   works: { frees: ["build", "improve"] },
   spells: { frees: ["card"] },
   tithe: { souls: 2 },
-  vein: { brimstone: 2 },
+  vein: { souls: 1, brimstone: 1 },
   oracle: { cards: 1 },
   whispers: { missions: 1 },
   fury: { rerolls: 1 },

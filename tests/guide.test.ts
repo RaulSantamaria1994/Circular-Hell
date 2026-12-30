@@ -75,7 +75,7 @@ describe("primera partida guiada", () => {
     for (const id of ["march", "build", "recruit", "end"] as const) expect(rounds.get(id)).toBe(1);
     // Aunque en la primera ronda la ataque un demonio, la del guardián llega enseguida.
     expect(rounds.get("battle")).toBeLessThanOrEqual(2);
-    // Investigar espera a juntar azufre, y eso depende de cómo vayan las batallas.
+    // Comprar un poder espera a juntar azufre, y eso depende de cómo vayan las batallas.
     expect(Math.max(...rounds.values())).toBeLessThanOrEqual(6);
   });
 

@@ -134,7 +134,8 @@ describe("la IA al construir", () => {
     state.missions = ["wells", "chaos", "rampart"];
     state.players[0].missions = ["fireTribute"];
     Object.assign(state.players[0], { souls: 0, brimstone });
-    Object.assign(state, { actionsLeft: 1, round: 5 });
+    // Sin poderes a la venta: solo compite la Mina con el Tributo.
+    Object.assign(state, { actionsLeft: 1, round: 5, table: [] });
     for (const sector of state.sectors) if (sector.home === 0) place(sector, 0, {});
     const vein = place(sectorAt(state, 2, 0), 0, {});
     Object.assign(vein, { terrain: "brimstone", yield: 1 });
@@ -177,6 +178,8 @@ describe("la IA al cambiar de misión", () => {
     for (const player of state.players) Object.assign(player, { missions: [], hand: [] });
     state.missions = ["wells", "chaos", "rampart"];
     const powers: PowerId[] = ["tithe", "vein", "oracle", "reaper"];
+    // A los demás les saca uno: Supremacía queda a la mitad.
+    for (const player of state.players) player.powers = powers.slice(1);
     Object.assign(state.players[0], { missions, souls: 0, brimstone: 0, powers });
     state.round = 4;
     return chooseAction(viewFor(state, 0));

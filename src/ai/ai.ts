@@ -563,24 +563,27 @@ function actionValue(view: GameView, action: Action, before: number): number {
 const mineValue = (view: GameView, sector: Sector, rounds: number) =>
   RULES.mineYield * RESOURCE * 0.83 * (rounds - (isEclipsed(view, sector) ? 1 : 0));
 
-/** Puntos por ronda de cada poder, sin contar las tropas que lo aprovechan. */
+/**
+ * Puntos por ronda de cada poder, sin contar las tropas que lo aprovechan. Son parecidos porque lo
+ * que da cada uno, medido con el simulador, también lo es.
+ */
 const POWER_WORTH: Record<PowerId, number> = {
-  imps: 2.7,
-  colossi: 2.7,
-  hounds: 2.7,
-  haste: 6,
-  levy: 5,
-  works: 4,
-  spells: 4,
-  tithe: 2 * RESOURCE,
-  vein: 2 * RESOURCE,
-  oracle: CARD * 0.8,
-  whispers: 6,
-  fury: 5,
-  hide: 4,
-  reaper: 3,
-  wings: 4,
-  gates: 5,
+  imps: 4,
+  colossi: 4.5,
+  hounds: 4,
+  haste: 7,
+  levy: 7.5,
+  works: 7,
+  spells: 6.5,
+  tithe: 8,
+  vein: 8,
+  oracle: 6.5,
+  whispers: 6.5,
+  fury: 7,
+  hide: 7.5,
+  reaper: 7,
+  wings: 6.5,
+  gates: 7,
 };
 
 /** Lo que da un poder en lo que queda de partida. */
@@ -591,8 +594,10 @@ function powerValue(view: GameView, power: PowerId): number {
   const troops = elite
     ? view.sectors.reduce((sum, s) => sum + (s.owner === me ? s.units[elite] : 0), 0)
     : 0;
-  const perRound = POWER_WORTH[power] + 0.7 * troops;
-  return perRound * rounds - powerPrice(view.players[me]) * RESOURCE * 0.8;
+  const perRound = POWER_WORTH[power] + troops;
+  // El azufre que queda al final no sirve de nada.
+  const price = powerPrice(view.players[me]) * RESOURCE * 0.8 * Math.min(1, rounds / 4);
+  return perRound * rounds - price;
 }
 
 function marchValue(
