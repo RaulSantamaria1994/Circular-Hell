@@ -165,24 +165,24 @@ describe("lo que hace cada poder", () => {
     expect(costs(later)).toEqual([0, 0, 0, 0]);
   });
 
-  it("Alas negras deja cruzar un sector propio a cualquier tropa", () => {
-    const reach = (powers: PowerId[]) => {
-      const state = withPower(...powers);
-      const from = place(sectorAt(state, 3, 0), 0, { colossus: 1 });
-      const middle = place(sectorAt(state, 3, 1), 0, {});
-      const to = Object.assign(sectorAt(state, 3, 2), { owner: null, home: null });
-      const march = (): Action => ({
-        type: "march",
-        from: from.id,
-        to: to.id,
-        units: army({ colossus: 1 }),
+  it("Alas negras deja cruzar un sector a cualquier tropa, sea de quien sea", () => {
+    const reach = (...powers: PowerId[]) =>
+      ([0, 1, null] as const).map((owner) => {
+        const state = withPower(...powers);
+        const from = place(sectorAt(state, 3, 0), 0, { colossus: 1 });
+        Object.assign(sectorAt(state, 3, 1), { owner });
+        const to = Object.assign(sectorAt(state, 3, 2), { owner: null, home: null });
+        const units = army({ colossus: 1 });
+        return reasonFor(state, { type: "march", from: from.id, to: to.id, units });
       });
-      const open = reasonFor(state, march());
-      middle.owner = 1;
-      return [open, reasonFor(state, march())];
-    };
-    expect(reach([])).toEqual(["Está demasiado lejos.", "Está demasiado lejos."]);
-    expect(reach(["wings"])).toEqual([null, "Está demasiado lejos."]);
+    expect(reach()).toEqual(Array(3).fill("Está demasiado lejos."));
+    expect(reach("wings")).toEqual([null, null, null]);
+    const far = withPower("wings");
+    const from = place(sectorAt(far, 3, 0), 0, { colossus: 1 });
+    const to = sectorAt(far, 3, 3).id;
+    expect(reasonFor(far, { type: "march", from: from.id, to, units: from.units })).toMatch(
+      /demasiado lejos/,
+    );
   });
 
   it("Puertas abiertas deja invocar en todo lo propio", () => {

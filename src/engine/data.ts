@@ -86,7 +86,7 @@ interface PowerSpec {
   missions?: number;
   /** Dados fallados que se vuelven a tirar en cada ronda de batalla. */
   rerolls?: number;
-  /** Escudos de más en cada ronda para las tropas que defienden. */
+  /** Escudos de más en la primera ronda para las tropas que defienden. */
   walls?: number;
   /** Almas por cada tropa rival muerta. */
   reap?: number;

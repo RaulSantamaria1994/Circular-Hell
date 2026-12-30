@@ -140,7 +140,7 @@ export const POWER_TEXT: Record<PowerId, { name: string; effect: string }> = {
   },
   hide: {
     name: "Piel de piedra",
-    effect: `Las tropas que defienden tienen ${plural(hide.walls ?? 0, "escudo", "escudos")} más en cada ronda.`,
+    effect: `En la primera ronda, las tropas que defienden tienen ${plural(hide.walls ?? 0, "escudo", "escudos")} más.`,
   },
   reaper: {
     name: "Segador",
@@ -148,7 +148,7 @@ export const POWER_TEXT: Record<PowerId, { name: string; effect: string }> = {
   },
   wings: {
     name: "Alas negras",
-    effect: "Todas las tropas cruzan un sector propio al marchar, como los Cerberos.",
+    effect: "Todas las tropas pueden cruzar un sector al marchar, sea de quien sea.",
   },
   gates: { name: "Puertas abiertas", effect: "Permite invocar en cualquier sector propio." },
 };

@@ -574,15 +574,15 @@ const POWER_WORTH: Record<PowerId, number> = {
   haste: 7,
   levy: 7.5,
   works: 7,
-  spells: 6.5,
+  spells: 7.5,
   tithe: 8,
   vein: 8,
   oracle: 6.5,
   whispers: 6.5,
   fury: 7,
-  hide: 7.5,
+  hide: 7,
   reaper: 7,
-  wings: 6.5,
+  wings: 7,
   gates: 7,
 };
 

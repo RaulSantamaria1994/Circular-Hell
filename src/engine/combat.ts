@@ -58,6 +58,6 @@ export function forceOf(
     units,
     elite: eliteOf(owner),
     rerolls: levelsOf(state, player, "forge") + bonusOf(owner, "rerolls"),
-    walls: walls + (side === "defense" ? bonusOf(owner, "walls") : 0),
+    walls: walls + (side === "defense" && round === 0 ? bonusOf(owner, "walls") : 0),
   };
 }

@@ -267,9 +267,11 @@ describe("defender sin tropas y con edificios", () => {
       rerolls: 3,
       walls: 0,
     });
-    // Piel de piedra protege en todas las rondas, y solo a las tropas que defienden.
-    for (const round of [0, 1, 2])
-      expect(forceOf(state, "defense", 1, units, target, round).walls).toBe(1);
+    // Piel de piedra protege en la primera ronda, y solo a las tropas que defienden.
+    const walls = [0, 1, 2].map(
+      (round) => forceOf(state, "defense", 1, units, target, round).walls,
+    );
+    expect(walls).toEqual([1, 0, 0]);
     expect(forceOf(state, "attack", 0, units, target, 0)).toMatchObject({ elite: [], rerolls: 0 });
     // Un Bastión vacío no usa nada de eso.
     Object.assign(target, { building: "bastion", level: 1 });

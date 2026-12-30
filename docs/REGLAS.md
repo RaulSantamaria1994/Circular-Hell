@@ -255,12 +255,12 @@ Hay 16 poderes, con una sola copia de cada uno. Cada partida empieza con 9 a la 
 | Oráculo | Cada cosecha da 1 carta más. |
 | Susurros | Permite tener 1 misión secreta más, y la da ya. |
 | Furia | En cada ronda de batalla se vuelve a tirar 1 dado que haya fallado. |
-| Piel de piedra | Las tropas que defienden tienen 1 escudo más en cada ronda. |
+| Piel de piedra | En la primera ronda, las tropas que defienden tienen 1 escudo más. |
 | Segador | Da 1 alma por cada tropa rival que muere en una batalla propia. |
-| Alas negras | Todas las tropas cruzan un sector propio al marchar, como los Cerberos. |
+| Alas negras | Todas las tropas pueden cruzar un sector al marchar, sea de quien sea. |
 | Puertas abiertas | Permite invocar en cualquier sector propio. |
 
-Un poder que mejora una tropa vale para las que tienes y para las que invoques después. Piel de piedra protege a las tropas, no a un Bastión vacío.
+Un poder que mejora una tropa vale para las que tienes y para las que invoques después. Piel de piedra protege a las tropas, no a un Bastión vacío. Con Alas negras, el sector que cruzas ni se conquista ni se descubre.
 
 ## Tropas
 
