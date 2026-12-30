@@ -307,6 +307,21 @@ export type NewEvent = GameEvent extends infer E
     : never
   : never;
 
+/** De dónde ha sacado su Dominio un jugador. */
+export interface Origins {
+  public: number;
+  secret: number;
+  throne: number;
+}
+
+/** Lo que se cuenta al acabar. Es público: sale de sucesos que han visto todos. */
+export interface Story {
+  /** Uno por jugador. */
+  origins: Origins[];
+  /** La batalla entre dos demonios con más muertos, sin sus rondas. */
+  battle: { round: number; event: Extract<GameEvent, { type: "battle" }> } | null;
+}
+
 /** Lo que comparten el estado completo y la vista de un jugador. */
 export interface PublicState {
   version: number;
@@ -332,6 +347,8 @@ export interface PublicState {
   effects: Effect[];
   discard: CardId[];
   events: GameEvent[];
+  /** Falta en las partidas empezadas antes de que se contara. */
+  story?: Story;
   winner: PlayerId | null;
 }
 

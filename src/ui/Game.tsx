@@ -11,9 +11,7 @@ import {
   isWheelHeld,
   nextHarvest,
   noUnits,
-  type PlayerId,
   RULES,
-  ranking,
   type SpinRing,
   spinLimit,
   TECH_BRANCHES,
@@ -25,6 +23,7 @@ import { Board } from "./Board.tsx";
 import { wallsText } from "./battleText.ts";
 import { Clock } from "./Clock.tsx";
 import { Dialog } from "./Dialog.tsx";
+import { Ending } from "./Ending.tsx";
 import { GuidePanel } from "./GuidePanel.tsx";
 import { lessonOf, promptOf } from "./guide.ts";
 import { Hand } from "./Hand.tsx";
@@ -76,12 +75,14 @@ export function Game({
   pace,
   onExit,
   onRules,
+  onRematch,
 }: {
   game: MatchControls;
   /** Velocidad de la IA, si se puede elegir. */
   pace?: { now: Pace; set: (pace: Pace) => void };
   onExit: () => void;
   onRules: () => void;
+  onRematch: () => void;
 }) {
   const { view, myTurn, turnOf, handoff, battle, over, online } = game;
   const clock = online?.until != null && !over && <Clock until={online.until} />;
@@ -439,7 +440,7 @@ export function Game({
           )}
         </div>
       )}
-      {over && <Ending game={game} onExit={onExit} />}
+      {over && <Ending game={game} onExit={onExit} onRematch={onRematch} />}
     </main>
   );
 }
@@ -732,36 +733,5 @@ function RingChoice({
         </button>
       ))}
     </div>
-  );
-}
-
-function Ending({ game, onExit }: { game: MatchControls; onExit: () => void }) {
-  const { view, online } = game;
-  const order = ranking(view);
-  const winner = view.players[order[0]];
-  const land = (id: PlayerId) => view.sectors.filter((s) => s.owner === id).length;
-  return (
-    <Dialog
-      title={`${FACTION_TEXT[winner.faction].name} gobierna el infierno`}
-      className={`handoff of-${winner.faction}`}
-    >
-      <Icon name={winner.faction} size={120} />
-      <ol className="podium">
-        {order.map((id) => (
-          <li key={id} className={`of-${view.players[id].faction}`}>
-            <Icon name={view.players[id].faction} size={24} />
-            <b>
-              {playerName(view, id)}
-              {online && <small>{online.seats[id].name ?? "IA"}</small>}
-            </b>
-            <span>{land(id) === 1 ? "1 sector" : `${land(id)} sectores`}</span>
-            <strong>{view.players[id].dominion}</strong>
-          </li>
-        ))}
-      </ol>
-      <button type="button" className="primary" onClick={onExit}>
-        Volver al inicio
-      </button>
-    </Dialog>
   );
 }

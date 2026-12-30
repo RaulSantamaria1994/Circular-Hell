@@ -51,6 +51,8 @@ interface Seat {
   away: boolean;
   /** Ha vuelto sin margen: recupera el mando cuando acabe este turno. */
   returning: boolean;
+  /** Ha salido desde el final: si hay revancha, deja libre el demonio. Falta en las salas antiguas. */
+  left?: boolean;
 }
 
 export interface Room {
@@ -97,6 +99,7 @@ const emptySeat = (faction: FactionId): Seat => ({
   leftAt: null,
   away: false,
   returning: false,
+  left: false,
 });
 
 const seatOf = (room: Room, key: string) => room.seats.find((seat) => seat.key === key);
@@ -151,7 +154,14 @@ export function handle(
       return null;
     }
     case "leave":
-      if (!seat || phase === "over") return null;
+      if (!seat) return null;
+      if (phase === "over") {
+        // Su nombre sigue en el final de los demás. Si hay revancha, deja libre el demonio.
+        seat.left = true;
+        seat.leftAt ??= now;
+        checkEmpty(room, now);
+        return null;
+      }
       if (room.state && room.seats[decider(room.state)] === seat && !seat.away) room.movedAt = now;
       // Quien ocupe el asiento no deshace lo de quien se va.
       if (room.state && room.seats[room.state.active] === seat) room.past = [];
@@ -176,6 +186,15 @@ export function handle(
       room.turnLeft = null;
       return null;
     }
+    case "rematch":
+      // Otra persona se ha adelantado.
+      if (phase === "lobby") return null;
+      if (!seat) return "No juegas en esta partida.";
+      if (phase === "playing") return "La partida no ha terminado.";
+      // Puede haber salido en otra pestaña.
+      comeBack(room, seat, now);
+      reopen(room, now);
+      return null;
     case "act": {
       if (!room.state || !seat) return "No juegas en esta partida.";
       if (room.seats[decider(room.state)] !== seat) return "No es tu turno.";
@@ -197,6 +216,25 @@ export function handle(
       return null;
     }
   }
+}
+
+/** Vuelve a la sala de espera. Conserva a cada persona en su demonio, salvo a quien ha salido desde el final. */
+function reopen(room: Room, now: number): void {
+  for (const seat of room.seats) {
+    if (seat.left) Object.assign(seat, emptySeat(seat.faction));
+    seat.away = false;
+    seat.returning = false;
+  }
+  Object.assign(room, {
+    state: null,
+    past: [],
+    move: 0,
+    movedAt: now,
+    deadline: now,
+    turnLeft: null,
+    extended: [],
+    owners: [],
+  } satisfies Partial<Room>);
 }
 
 /** Se ha cerrado la última conexión de este dispositivo. */
@@ -300,6 +338,7 @@ function comeBack(room: Room, seat: Seat, now: number): void {
     room.emptySince = null;
   }
   seat.leftAt = null;
+  seat.left = false;
   if (!seat.away) return;
   seat.away = !hasTime(room, room.seats.indexOf(seat), now);
   seat.returning = seat.away;

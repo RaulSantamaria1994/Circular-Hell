@@ -5,18 +5,9 @@ import { Board } from "./Board.tsx";
 import { createRoom } from "./connection.ts";
 import { guidedMatch } from "./guide.ts";
 import { Icon } from "./icons.tsx";
+import { newMatch } from "./newMatch.ts";
 import { lastRoom, loadMatch, type Match } from "./storage.ts";
 import { FACTION_TEXT, SKILL_TEXT } from "./text.ts";
-
-const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
-
-/** Orden de turno al azar: así ningún demonio sale siempre primero. */
-function shuffled(items: FactionId[]): FactionId[] {
-  return items
-    .map((item) => ({ item, key: randomSeed() }))
-    .sort((a, b) => a.key - b.key)
-    .map(({ item }) => item);
-}
 
 /** Tablero de la portada: todos los sectores a la vista, sin partida detrás. */
 const showcase = (() => {
@@ -41,14 +32,6 @@ export function Menu({
   const [humans, setHumans] = useState<FactionId[]>(["baal"]);
   const [skill, setSkill] = useState<Skill>("normal");
   const [turns, setTurns] = useState(0);
-  const start = () => {
-    const factions = shuffled(FACTION_IDS);
-    onStart({
-      state: createGame({ seed: randomSeed(), factions }),
-      humans: factions.map((faction) => humans.includes(faction)),
-      skill,
-    });
-  };
   const toggle = (faction: FactionId) => {
     setTurns(turns + 1);
     setHumans((now) =>
@@ -120,7 +103,12 @@ export function Menu({
         </fieldset>
       )}
       <div className="start">
-        <button type="button" className="primary" disabled={humans.length === 0} onClick={start}>
+        <button
+          type="button"
+          className="primary"
+          disabled={humans.length === 0}
+          onClick={() => onStart(newMatch(humans, skill))}
+        >
           {humans.length === 0 ? "Elige al menos un demonio" : "Empezar partida"}
         </button>
         {saved && (

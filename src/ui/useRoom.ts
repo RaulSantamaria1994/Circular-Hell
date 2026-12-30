@@ -16,16 +16,37 @@ export interface OnlineRoom {
   error: string | null;
   /** Cuándo se le acaba el tiempo a quien decide, en el reloj de este dispositivo. */
   until: number | null;
-  send: (message: ClientMessage) => void;
+  /** El final de la partida anterior, mientras no se pida la revancha y otro ya la haya pedido. */
+  ended: RoomView | null;
+  /** Cuántas revanchas han empezado. */
+  games: number;
+  /** Devuelve `false` si no hay conexión: el mensaje se pierde. */
+  send: (message: ClientMessage) => boolean;
+  rematch: () => void;
+}
+
+type Seen = Pick<OnlineRoom, "ended" | "games">;
+
+/** Lo que queda de una partida acabada: quien lee su final no lo pierde porque otro quiera revancha. */
+export function follow(
+  { room: last, ended, games }: Seen & Pick<OnlineRoom, "room">,
+  room: RoomView,
+): Seen {
+  if (room.phase === "over") return { ended: room.view && room, games };
+  if (room.phase === "lobby") return { ended, games };
+  // Sin conexión se puede perder el final entero: la cuenta de jugadas ha vuelto a empezar.
+  const another = ended !== null || (last?.phase === "playing" && room.move < last.move);
+  return { ended: null, games: another ? games + 1 : games };
 }
 
 export function useRoom(code: string): OnlineRoom {
   const [link, setLink] = useState<Link>("connecting");
   const [error, setError] = useState<string | null>(null);
-  const [{ room, until }, setRoom] = useState<Pick<OnlineRoom, "room" | "until">>({
-    room: null,
-    until: null,
-  });
+  const [{ room, until, ended, games }, setRoom] = useState<
+    Pick<OnlineRoom, "room" | "until"> & Seen
+  >({ room: null, until: null, ended: null, games: 0 });
+  /** Quien ya ha pedido la revancha pasa a la sala en cuanto vuelve a abrirse. */
+  const [again, setAgain] = useState(false);
   const connection = useRef<Connection | null>(null);
 
   useEffect(() => {
@@ -37,7 +58,9 @@ export function useRoom(code: string): OnlineRoom {
         // Lo que salió mal en una jugada deja de importar en la siguiente.
         if (next.move !== move) setError(null);
         move = next.move;
-        setRoom({ room: next, until: next.left === null ? null : Date.now() + next.left });
+        const until = next.left === null ? null : Date.now() + next.left;
+        setRoom((seen) => ({ room: next, until, ...follow(seen, next) }));
+        if (next.phase === "playing") setAgain(false);
       },
     });
     connection.current = current;
@@ -45,11 +68,24 @@ export function useRoom(code: string): OnlineRoom {
   }, [code]);
 
   const send = useCallback((message: ClientMessage) => {
-    const sent = connection.current?.send(message);
+    const sent = connection.current?.send(message) ?? false;
     setError(sent ? null : "Sin conexión. Espera un momento.");
+    return sent;
   }, []);
 
-  return { room, link, error, until, send };
+  return {
+    room,
+    link,
+    error,
+    until,
+    ended: room?.phase === "lobby" && !again ? ended : null,
+    games,
+    send,
+    rematch: () => {
+      setAgain(true);
+      send({ type: "rematch" });
+    },
+  };
 }
 
 /** Lo que dice la partida de quién lleva un demonio, y de si está. */
@@ -61,7 +97,7 @@ export const seatText = ({ name, online, away }: SeatView): [who: string, state?
 
 /** Lleva una partida que está en el servidor: envía acciones y recibe vistas. */
 export function useOnlineMatch(
-  { room, link, error, until, send }: OnlineRoom & { room: RoomView },
+  { room, link, error, until, ended, send }: OnlineRoom & { room: RoomView },
   view: GameView,
 ): MatchControls {
   const { seats, skill, move } = room;
@@ -132,6 +168,7 @@ export function useOnlineMatch(
       away,
       returning,
       lost: link !== "open",
+      awaited: ended !== null,
       back: () => send({ type: "back" }),
     },
   };

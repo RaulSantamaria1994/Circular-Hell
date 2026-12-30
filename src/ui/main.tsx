@@ -7,16 +7,38 @@ import { createRoot } from "react-dom/client";
 import { codeOf, hashOf } from "./connection.ts";
 import { Game } from "./Game.tsx";
 import { Menu } from "./Menu.tsx";
+import { rematch } from "./newMatch.ts";
 import { Online } from "./Online.tsx";
 import { Rules } from "./Rules.tsx";
 import { wakeSound } from "./sound.ts";
 import type { Match } from "./storage.ts";
 import { type Pace, useMatch } from "./useMatch.ts";
 
-/** Una partida en este dispositivo. */
+interface Played {
+  match: Match;
+  pace: { now: Pace; set: (pace: Pace) => void };
+  onExit: () => void;
+  onRules: () => void;
+  onRematch: () => void;
+}
+
+const OneGame = ({ match, pace, ...exits }: Played) => (
+  <Game game={useMatch(match, pace.now)} pace={pace} {...exits} />
+);
+
+/** Las partidas en este dispositivo: la primera y sus revanchas. */
 function LocalGame({ match, ...exits }: { match: Match; onExit: () => void; onRules: () => void }) {
   const [pace, setPace] = useState<Pace>("normal");
-  return <Game game={useMatch(match, pace)} pace={{ now: pace, set: setPace }} {...exits} />;
+  const [{ number, current }, setPlayed] = useState({ number: 1, current: match });
+  return (
+    <OneGame
+      key={number}
+      match={current}
+      pace={{ now: pace, set: setPace }}
+      onRematch={() => setPlayed({ number: number + 1, current: rematch(current) })}
+      {...exits}
+    />
+  );
 }
 
 function App() {

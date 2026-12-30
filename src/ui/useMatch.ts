@@ -56,6 +56,8 @@ export interface MatchControls {
     /** Has pedido volver sin tiempo: te toca en el turno siguiente. */
     returning: boolean;
     lost: boolean;
+    /** Alguien ha pedido ya la revancha. */
+    awaited: boolean;
     back: () => void;
   };
 }

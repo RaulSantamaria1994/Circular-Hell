@@ -24,6 +24,7 @@ import {
   TRAFFIC,
   tick as tickWith,
 } from "../src/online/room.ts";
+import { follow } from "../src/ui/useRoom.ts";
 import { place, sectorAt } from "./helpers.ts";
 
 const ANA = "clave-de-ana-000000000";
@@ -534,6 +535,100 @@ it("una partida entera acaba, también tras guardarse y leerse en cada paso", ()
   expect(dueAt(room)).toBeNull();
 }, 30_000);
 
+describe("la revancha", () => {
+  /** La sala de Ana y Bruno con la partida acabada tras unas jugadas. */
+  const finished = () => {
+    const room = playing();
+    until(room, ANA);
+    act(room, ANA, { type: "endTurn" }, START);
+    if (room.state) room.state.winner = 0;
+    return room;
+  };
+  const people = (room: Room) =>
+    Object.fromEntries(room.seats.filter((s) => s.key).map((s) => [s.faction, s.name]));
+
+  it("vuelve a la sala con los mismos asientos, y la partida nueva empieza de cero", () => {
+    const room = finished();
+    room.skill = "easy";
+    room.extended = [0];
+    expect(tell(room, BRUNO, { type: "rematch" })).toBeNull();
+    expect(roomView(room, ANA, START)).toMatchObject({ phase: "lobby", move: 0, view: null });
+    expect(people(room)).toEqual({ baal: "Ana", mammon: "Bruno" });
+    // La otra persona también la pide: no pasa nada.
+    expect(tell(room, ANA, { type: "rematch" })).toBeNull();
+    // Se puede cambiar de demonio, y mirar en la partida nueva solo el que se lleva.
+    expect(tell(room, ANA, { type: "sit", faction: "belcebu", name: "Ana" })).toBeNull();
+    expect(tell(room, BRUNO, { type: "start" }, START + 1, 8)).toBeNull();
+    expect(room).toMatchObject({ skill: "easy", past: [], extended: [], turnLeft: null });
+    expect(room.owners.map(({ faction }) => faction).sort()).toEqual(["belcebu", "mammon"]);
+    expect(room.deadline).toBe(START + 1 + TIMES.turn);
+    const { view } = roomView(room, ANA, START + 1);
+    expect(view).toMatchObject({ round: 1, winner: null });
+    expect(view?.players[view.viewer].faction).toBe("belcebu");
+  });
+
+  it("solo la pide quien está sentado, y con la partida acabada", () => {
+    const room = playing();
+    expect(tell(room, ANA, { type: "rematch" })).toBe("La partida no ha terminado.");
+    const over = finished();
+    expect(tell(over, "otra-clave-0000000000", { type: "rematch" })).toMatch(/No juegas/);
+    expect(over.state).not.toBeNull();
+  });
+
+  it("quien sale al acabar sigue en el final, y deja libre su demonio en la revancha", () => {
+    const room = finished();
+    tell(room, BRUNO, { type: "leave" });
+    disconnect(room, BRUNO, START + 1);
+    const names = roomView(room, ANA, START).seats.map(({ name }) => name);
+    expect(names).toContain("Bruno");
+    tell(room, ANA, { type: "rematch" });
+    expect(people(room)).toEqual({ baal: "Ana" });
+  });
+
+  it("quien pierde la conexión un momento, o vuelve tras salir, conserva su demonio", () => {
+    const room = finished();
+    disconnect(room, ANA, START);
+    tell(room, BRUNO, { type: "leave" });
+    expect(room.emptySince).not.toBeNull();
+    tell(room, BRUNO, { type: "hello", key: BRUNO }, START + 5);
+    tell(room, BRUNO, { type: "rematch" }, START + 5);
+    expect(people(room)).toEqual({ baal: "Ana", mammon: "Bruno" });
+    expect(room.seats.some((seat) => seat.away || seat.returning)).toBe(false);
+  });
+
+  it("quien estaba ausente y pierde la conexión sin salir conserva su demonio", () => {
+    const room = finished();
+    for (const seat of room.seats) if (seat.key === BRUNO) seat.away = true;
+    disconnect(room, BRUNO, START);
+    tell(room, ANA, { type: "rematch" });
+    expect(people(room)).toEqual({ baal: "Ana", mammon: "Bruno" });
+  });
+
+  it("quien sale en una pestaña y pide la revancha en otra conserva su demonio", () => {
+    const room = finished();
+    tell(room, ANA, { type: "leave" });
+    tell(room, ANA, { type: "rematch" });
+    expect(people(room)).toEqual({ baal: "Ana", mammon: "Bruno" });
+  });
+
+  it("quien lee el final no lo pierde hasta que empieza otra partida", () => {
+    const room = finished();
+    const see = () => roomView(room, ANA, START);
+    const start = { room: null, ended: null, games: 0 };
+    const end = see();
+    const over = { room: end, ...follow(start, end) };
+    tell(room, BRUNO, { type: "rematch" });
+    const lobby = { room: see(), ...follow(over, see()) };
+    expect(lobby.ended).toBe(end);
+    tell(room, BRUNO, { type: "start" });
+    expect(follow(lobby, see())).toEqual({ ended: null, games: 1 });
+    // Sin conexión no se ve ni el final ni la sala: también es otra partida.
+    const missed = { room: { ...see(), move: 300 }, ended: null, games: 0 };
+    expect(follow(missed, see()).games).toBe(1);
+    expect(follow({ ...missed, room: see() }, see()).games).toBe(0);
+  });
+});
+
 describe("los mensajes", () => {
   const parse = (value: unknown) => parseMessage(JSON.stringify(value));
   const parsed = (action: unknown) => parse({ type: "act", move: 1, action });
@@ -563,6 +658,7 @@ describe("los mensajes", () => {
     expect(parse({ type: "skill", skill: "imposible" })).toBeNull();
     expect(parse({ type: "undo", move: 3, extra: 1 })).toEqual({ type: "undo", move: 3 });
     expect(parse({ type: "undo" })).toBeNull();
+    expect(parse({ type: "rematch", extra: 1 })).toEqual({ type: "rematch" });
     expect(parse({ type: "act", move: 1.5, action: { type: "endTurn" } })).toBeNull();
     const units = { imp: -1, hound: 0, colossus: 0 };
     for (const action of [
