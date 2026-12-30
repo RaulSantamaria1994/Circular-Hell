@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Action, decider, type GameView, sideOf } from "../engine/index.ts";
+import { type Action, decider, type GameView, pickerOf, sideOf } from "../engine/index.ts";
 import type { ClientMessage, RoomView, SeatView } from "../online/protocol.ts";
 import { type Connection, connect, type Link } from "./connection.ts";
 import { play } from "./sound.ts";
@@ -149,8 +149,8 @@ export function useOnlineMatch(
     turnOf,
     over,
     handoff: null,
-    // El reloj corre: la batalla en curso va antes que leer el resultado de otra.
-    battle: fighting ? null : battle,
+    // El reloj corre: lo que toca decidir va antes que leer el resultado de una batalla.
+    battle: fighting || (myTurn && pickerOf(view) !== null) ? null : battle,
     error,
     myTurn,
     fighting,
