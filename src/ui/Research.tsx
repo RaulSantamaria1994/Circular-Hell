@@ -1,4 +1,13 @@
-import { type Action, type GameView, RULES, TECH_BRANCHES, whyNot } from "../engine/index.ts";
+import {
+  type Action,
+  type GameView,
+  RULES,
+  TECH_BRANCHES,
+  type TechBranch,
+  whyNot,
+} from "../engine/index.ts";
+import { Why } from "./HelpPanel.tsx";
+import { sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
 import { LEVEL_TEXT, TECH_TEXT, techUnlock } from "./text.ts";
 
@@ -13,12 +22,16 @@ export function Research({
   onAction: (action: Action) => void;
 }) {
   const player = view.players[view.viewer];
+  const problemOf = (branch: TechBranch) =>
+    myTurn ? whyNot(view, { type: "research", branch }) : "Podrás investigar en tu turno.";
+  const shared = sharedReason(TECH_BRANCHES.filter((id) => player.tech[id] < 3).map(problemOf));
   return (
     <section className="research" aria-label="Tecnología">
       <p>Investigar gasta una acción y azufre. Cada rama se investiga en orden.</p>
+      <Why>{shared}</Why>
       {TECH_BRANCHES.map((branch) => {
         const level = player.tech[branch];
-        const problem = whyNot(view, { type: "research", branch });
+        const problem = problemOf(branch);
         return (
           <section key={branch} className="branch">
             <h3>{TECH_TEXT[branch].name}</h3>
@@ -38,17 +51,19 @@ export function Research({
               })}
             </ol>
             {level < 3 && (
-              <button
-                type="button"
-                disabled={!myTurn || problem !== null}
-                title={problem ?? undefined}
-                onClick={() => onAction({ type: "research", branch })}
-              >
-                Investigar {TECH_TEXT[branch].name} {LEVEL_TEXT[level + 1]}{" "}
-                <span className="cost">
-                  {RULES.techCost[level]} <Icon name="brimstone" size={16} />
-                </span>
-              </button>
+              <>
+                {!shared && <Why>{problem}</Why>}
+                <button
+                  type="button"
+                  disabled={problem !== null}
+                  onClick={() => onAction({ type: "research", branch })}
+                >
+                  Investigar {TECH_TEXT[branch].name} {LEVEL_TEXT[level + 1]}{" "}
+                  <span className="cost">
+                    {RULES.techCost[level]} <Icon name="brimstone" size={16} />
+                  </span>
+                </button>
+              </>
             )}
           </section>
         );

@@ -28,6 +28,8 @@ import { Dialog } from "./Dialog.tsx";
 import { GuidePanel } from "./GuidePanel.tsx";
 import { lessonOf, promptOf } from "./guide.ts";
 import { Hand } from "./Hand.tsx";
+import { HelpDialog, type Sheet, Why } from "./HelpPanel.tsx";
+import { because } from "./help.ts";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
 import {
@@ -97,6 +99,7 @@ export function Game({
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
   const me = view.players[view.viewer];
   const sector = selected === null ? null : view.sectors[selected];
 
@@ -168,6 +171,7 @@ export function Game({
   const income = nextHarvest(view, view.viewer);
   const price = cardPrice(me.faction);
   const cantBuy = whyNot(view, { type: "buy" });
+  const cantTwist = whyNot(view, { type: "twist", ring: looseRing(view, null), spin: 1 });
   const lesson = game.guide && !over ? lessonOf(game.guide) : undefined;
   const confirming = intent.type === "attack";
   const ready = targets.size > 0;
@@ -175,7 +179,7 @@ export function Game({
 
   return (
     <main className={`game of-${me.faction}`}>
-      <Rivals game={game} />
+      <Rivals game={game} onAsk={setSheet} />
 
       <div className="stage">
         <Board
@@ -193,19 +197,31 @@ export function Game({
 
       <aside className="desk">
         <div className="purse">
-          <span title="Almas">
-            <Icon name="souls" size={22} /> <b>{me.souls}</b> <small>+{income.souls}</small>
-          </span>
-          <span title="Azufre">
-            <Icon name="brimstone" size={22} /> <b>{me.brimstone}</b>{" "}
-            <small>+{income.brimstone}</small>
-          </span>
-          <span className="pips" role="img" aria-label={`Acciones: ${view.actionsLeft}`}>
-            {myTurn &&
-              Array.from({ length: Math.max(RULES.actionsPerTurn, view.actionsLeft) }, (_, i) => (
-                <i key={i} className={i < view.actionsLeft ? "full" : ""} />
-              ))}
-          </span>
+          <button
+            type="button"
+            className="wealth"
+            aria-haspopup="dialog"
+            aria-label={`Tu ficha. Almas: ${me.souls}, más ${income.souls} en la próxima cosecha. Azufre: ${me.brimstone}, más ${income.brimstone}.${myTurn ? ` Acciones: ${view.actionsLeft}.` : ""}`}
+            onClick={() => setSheet(view.viewer)}
+          >
+            <span>
+              <Icon name="souls" size={22} /> <b>{me.souls}</b> <small>+{income.souls}</small>
+            </span>
+            <span>
+              <Icon name="brimstone" size={22} /> <b>{me.brimstone}</b>{" "}
+              <small>+{income.brimstone}</small>
+            </span>
+            {myTurn && (
+              <span className="pips">
+                {Array.from(
+                  { length: Math.max(RULES.actionsPerTurn, view.actionsLeft) },
+                  (_, i) => (
+                    <i key={i} className={i < view.actionsLeft ? "full" : ""} />
+                  ),
+                )}
+              </span>
+            )}
+          </button>
           {myTurn && (
             <button
               type="button"
@@ -267,7 +283,6 @@ export function Game({
                 <button
                   type="button"
                   disabled={cantBuy !== null}
-                  title={cantBuy ?? undefined}
                   aria-label={`Comprar carta por ${cardPriceText(me.faction)}`}
                   onClick={() => {
                     send({ type: "buy" });
@@ -286,9 +301,7 @@ export function Game({
                 {me.faction === "leviatan" && (
                   <button
                     type="button"
-                    disabled={
-                      whyNot(view, { type: "twist", ring: looseRing(view, null), spin: 1 }) !== null
-                    }
+                    disabled={cantTwist !== null}
                     onClick={() =>
                       setIntent({ type: "spin", card: null, ring: looseRing(view, null), steps: 1 })
                     }
@@ -296,6 +309,8 @@ export function Game({
                     <Icon name="spin" /> Girar un anillo gratis
                   </button>
                 )}
+                <Why>{because("Comprar carta", cantBuy)}</Why>
+                {me.faction === "leviatan" && <Why>{because("Girar un anillo", cantTwist)}</Why>}
                 <p>Toca un sector tuyo para marchar, invocar, construir o mejorar un edificio.</p>
               </div>
             )}
@@ -387,6 +402,7 @@ export function Game({
             className="primary"
             onClick={() => {
               select(null);
+              setSheet(null);
               game.takeDevice();
             }}
           >
@@ -394,6 +410,7 @@ export function Game({
           </button>
         </Dialog>
       )}
+      {sheet !== null && <HelpDialog view={view} sheet={sheet} onClose={() => setSheet(null)} />}
       {chronicle && (
         <Dialog title="Crónica" onClose={() => setChronicle(false)}>
           <ol className="chronicle">
@@ -437,7 +454,7 @@ const isHeld = (view: MatchControls["view"], card: CardId | null, ring: SpinRing
 const looseRing = (view: MatchControls["view"], card: CardId | null): SpinRing =>
   SPIN_RINGS.find((ring) => !isHeld(view, card, ring)) ?? 2;
 
-function Rivals({ game }: { game: MatchControls }) {
+function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) => void }) {
   const { view, humans, skill, turnOf, online } = game;
   return (
     <header className={`rivals${online ? " named" : ""}`}>
@@ -448,47 +465,51 @@ function Rivals({ game }: { game: MatchControls }) {
             className={`of-${player.faction}${player.id === turnOf ? " active" : ""}`}
             aria-current={player.id === turnOf ? "true" : undefined}
           >
-            <Icon name={player.faction} size={26} />
-            <span>
-              <b>{FACTION_TEXT[player.faction].name}</b>
-              {(online
-                ? seatText(online.seats[player.id])
-                : [humans[player.id] ? "Persona" : "IA"]
-              ).map((text) => (
-                <small key={text}>{text}</small>
-              ))}
-            </span>
-            <strong title={`Dominio, de ${RULES.dominionGoal}`}>{player.dominion}</strong>
-            <span className="detail">
-              <span title="Almas">
-                <Icon name="souls" size={14} /> {player.souls}
+            <button type="button" aria-haspopup="dialog" onClick={() => onAsk(player.id)}>
+              <Icon name={player.faction} size={26} />
+              <span>
+                <b>{FACTION_TEXT[player.faction].name}</b>
+                {(online
+                  ? seatText(online.seats[player.id])
+                  : [humans[player.id] ? "Persona" : "IA"]
+                ).map((text) => (
+                  <small key={text}>{text}</small>
+                ))}
               </span>
-              <span title="Azufre">
-                <Icon name="brimstone" size={14} /> {player.brimstone}
-              </span>
-              <span title="Cartas en mano">
-                <Icon name="cards" size={14} /> {player.hand.length}
-              </span>
-              {TECH_BRANCHES.some((branch) => player.tech[branch] > 0) && (
-                <span className="known">
-                  {TECH_BRANCHES.filter((branch) => player.tech[branch] > 0)
-                    .map((branch) => `${TECH_TEXT[branch].name} ${LEVEL_TEXT[player.tech[branch]]}`)
-                    .join(", ")}
+              <strong title={`Dominio, de ${RULES.dominionGoal}`}>{player.dominion}</strong>
+              <span className="detail">
+                <span title="Almas">
+                  <Icon name="souls" size={14} /> {player.souls}
                 </span>
-              )}
-              {eliteOf(player).length > 0 && (
-                <span className="known">
-                  Mejores:{" "}
-                  {eliteOf(player)
-                    .map((id) => UNIT_TEXT[id].many)
-                    .join(", ")}
+                <span title="Azufre">
+                  <Icon name="brimstone" size={14} /> {player.brimstone}
                 </span>
-              )}
-            </span>
+                <span title="Cartas en mano">
+                  <Icon name="cards" size={14} /> {player.hand.length}
+                </span>
+                {TECH_BRANCHES.some((branch) => player.tech[branch] > 0) && (
+                  <span className="known">
+                    {TECH_BRANCHES.filter((branch) => player.tech[branch] > 0)
+                      .map(
+                        (branch) => `${TECH_TEXT[branch].name} ${LEVEL_TEXT[player.tech[branch]]}`,
+                      )
+                      .join(", ")}
+                  </span>
+                )}
+                {eliteOf(player).length > 0 && (
+                  <span className="known">
+                    Mejores:{" "}
+                    {eliteOf(player)
+                      .map((id) => UNIT_TEXT[id].many)
+                      .join(", ")}
+                  </span>
+                )}
+              </span>
+            </button>
           </li>
         ))}
       </ul>
-      <p className="wheel">
+      <button type="button" className="wheel" aria-haspopup="dialog" onClick={() => onAsk("wheel")}>
         <Icon name="spin" size={26} flip={view.wheel.spin < 0} />
         <span>
           <b>
@@ -502,7 +523,8 @@ function Rivals({ game }: { game: MatchControls }) {
             Meta: {RULES.dominionGoal} de Dominio.
           </small>
         </span>
-      </p>
+        <Icon name="unknown" size={18} />
+      </button>
     </header>
   );
 }
@@ -633,6 +655,7 @@ function IntentPanel({
   const action: Action = card
     ? { type: "card", card, target: { ring, steps } }
     : { type: "twist", ring, spin: steps > 0 ? 1 : -1 };
+  const problem = whyNot(view, action);
   return (
     <section className="panel">
       <h2>{card ? CARD_TEXT[card].name : "Girar un anillo"}</h2>
@@ -664,11 +687,12 @@ function IntentPanel({
           </button>
         ))}
       </div>
+      <Why>{problem}</Why>
       <div className="row">
         <button
           type="button"
           className="primary"
-          disabled={whyNot(view, action) !== null}
+          disabled={problem !== null}
           onClick={() => onConfirm(action)}
         >
           {card === "clock" ? "Trucar la rueda" : "Girar"}

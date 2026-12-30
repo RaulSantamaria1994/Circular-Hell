@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   type Action,
+  actionCost,
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
@@ -17,20 +18,10 @@ import {
   type UnitType,
   whyNot,
 } from "../engine/index.ts";
-import { wallsText } from "./battleText.ts";
+import { Notes, Why } from "./HelpPanel.tsx";
+import { sectorNotes, sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
-import {
-  BUILDING_TEXT,
-  effectsOn,
-  LEVEL_TEXT,
-  needText,
-  playerName,
-  RING_TEXT,
-  resourceText,
-  sectorName,
-  terrainText,
-  UNIT_TEXT,
-} from "./text.ts";
+import { BUILDING_TEXT, effectsOn, needText, resourceText, sectorName, UNIT_TEXT } from "./text.ts";
 
 function Stepper({
   type,
@@ -90,9 +81,23 @@ export function SectorPanel(props: SectorPanelProps) {
   const mine = sector.owner === view.viewer;
   const active = mine && myTurn;
   const garrison = countUnits(sector.units);
-  const walls = sector.home === null ? wallsText(sector) : null;
+  // La primera marcha del turno puede ser gratis.
+  const marchCost = actionCost(view, {
+    type: "march",
+    from: sector.id,
+    to: sector.id,
+    units: marching,
+  });
   const canRecruit = sector.terrain === "citadel" || sector.building === "portal";
   const canBuild = active && sector.terrain !== "citadel" && !sector.building;
+  const buildings = BUILDING_IDS.filter((id) => buildingFits(sector, id)).sort(
+    (a, b) => Number(BUILDINGS[b].special) - Number(BUILDINGS[a].special),
+  );
+  const shared = sharedReason(
+    buildings
+      .filter((id) => hasTech(view.players[view.viewer], BUILDINGS[id].tech))
+      .map((building) => whyNot(view, { type: "build", sector: sector.id, building })),
+  );
 
   return (
     <section className="panel" aria-label="Sector elegido">
@@ -102,23 +107,6 @@ export function SectorPanel(props: SectorPanelProps) {
           Cerrar
         </button>
       </header>
-      <p>
-        {sector.ring > 0 && `En el ${RING_TEXT[sector.ring]}. `}
-        {terrainText(sector)}
-        {sector.owner !== null && sector.home === null && (
-          <> Es de {playerName(view, sector.owner)}.</>
-        )}
-        {sector.building && (
-          <>
-            {" "}
-            <b>
-              {BUILDING_TEXT[sector.building].name}, nivel {LEVEL_TEXT[sector.level]}:
-            </b>{" "}
-            {BUILDING_TEXT[sector.building].effects[sector.level - 1]}
-          </>
-        )}
-        {walls && ` ${walls}`}
-      </p>
       {effectsOn(view, sector).map((text) => (
         <p key={text} className="effect">
           {text}
@@ -128,13 +116,17 @@ export function SectorPanel(props: SectorPanelProps) {
       {active && garrison > 0 && (
         <div className="group">
           <h3>Marchar</h3>
-          <p>
-            {canMarch
-              ? "Elige las tropas y toca un sector iluminado."
-              : view.actionsLeft === 0
+          {canMarch ? (
+            <p>Elige las tropas y toca un sector iluminado.</p>
+          ) : (
+            <Why>
+              {view.actionsLeft < marchCost
                 ? "No te quedan acciones."
-                : "Estas tropas no llegan a ningún sector."}
-          </p>
+                : countUnits(marching) === 0
+                  ? "Elige qué tropas marchan."
+                  : "Estas tropas no llegan a ningún sector."}
+            </Why>
+          )}
           {UNIT_TYPES.filter((type) => sector.units[type] > 0).map((type) => (
             <Stepper
               key={type}
@@ -153,19 +145,19 @@ export function SectorPanel(props: SectorPanelProps) {
       {canBuild && (
         <div className="group">
           <h3>Construir</h3>
+          <Why>{shared}</Why>
           <div className="choices">
-            {BUILDING_IDS.filter((id) => buildingFits(sector, id))
-              .sort((a, b) => Number(BUILDINGS[b].special) - Number(BUILDINGS[a].special))
-              .map((building) => (
-                <BuildButton
-                  key={building}
-                  view={view}
-                  action={{ type: "build", sector: sector.id, building }}
-                  building={building}
-                  level={1}
-                  onAction={onAction}
-                />
-              ))}
+            {buildings.map((building) => (
+              <BuildButton
+                key={building}
+                view={view}
+                action={{ type: "build", sector: sector.id, building }}
+                building={building}
+                level={1}
+                told={shared}
+                onAction={onAction}
+              />
+            ))}
           </div>
         </div>
       )}
@@ -183,6 +175,9 @@ export function SectorPanel(props: SectorPanelProps) {
           </div>
         </div>
       )}
+      {/* En lo tuyo, primero lo que puedes hacer. */}
+      {active && <h3>Qué hay aquí</h3>}
+      <Notes key={sector.id} notes={sectorNotes(view, sector)} />
     </section>
   );
 }
@@ -192,31 +187,34 @@ function BuildButton({
   action,
   building,
   level,
+  told = null,
   onAction,
 }: {
   view: GameView;
   action: Action;
   building: BuildingId;
   level: 1 | 2;
+  /** El motivo que ya se lee encima de todos los botones. */
+  told?: string | null;
   onAction: (action: Action) => void;
 }) {
   const { name, effects } = BUILDING_TEXT[building];
   const problem = whyNot(view, action);
   const { tech } = BUILDINGS[building];
   const locked = action.type === "build" && !hasTech(view.players[view.viewer], tech);
+  const reason = locked && tech ? `Necesita ${needText(tech)}.` : problem;
   return (
     <button
       type="button"
       className={BUILDINGS[building].special ? "special" : undefined}
       disabled={problem !== null}
-      title={problem ?? undefined}
       onClick={() => onAction(action)}
     >
       <Icon name={building} size={26} />
       <span>
         <b>{level > 1 ? `${name}, nivel II` : name}</b>
         <small>
-          {locked && tech && <em>Necesita {needText(tech)}. </em>}
+          {reason && reason !== told && <em>{reason} </em>}
           {effects[level - 1]}
         </small>
       </span>
@@ -247,11 +245,14 @@ function Recruit({
       ? units[type] + 1
       : units[type];
 
+  const full = countUnits(units) >= room;
+  const stuck = UNIT_TYPES.every((type) => maxOf(type) === units[type]);
+
   return (
     <div className="group">
       <h3>Invocar</h3>
       {room === 0 ? (
-        <p>El sector está lleno: caben {RULES.stackLimit} tropas.</p>
+        <Why>{`El sector está lleno: caben ${RULES.stackLimit} tropas.`}</Why>
       ) : (
         <>
           {UNIT_TYPES.map((type) => (
@@ -264,16 +265,23 @@ function Recruit({
               onChange={(value) => setUnits({ ...units, [type]: value })}
             />
           ))}
+          <Why>
+            {!stuck
+              ? null
+              : full
+                ? `No caben más: en un sector caben ${RULES.stackLimit} tropas.`
+                : "Te faltan almas para invocar más tropas."}
+          </Why>
           <button
             type="button"
             className="primary"
             disabled={whyNot(view, action) !== null}
             onClick={() => onAction(action)}
           >
-            {countUnits(units) === 0
-              ? "Elige tropas"
-              : view.actionsLeft === 0
-                ? "Sin acciones"
+            {view.actionsLeft === 0
+              ? "Sin acciones"
+              : countUnits(units) === 0
+                ? "Elige tropas"
                 : `Invocar por ${resourceText("souls", cost)}`}
           </button>
         </>

@@ -86,7 +86,7 @@ export const UNIT_TEXT: Record<
     name: "Cerbero",
     many: "Cerberos",
     die: "rojo",
-    note: "Ataca y apoya. Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente.",
+    note: "Ataca y apoya. Si marcha sin otras tropas, cruza un sector de su dueño y llega al siguiente.",
   },
 };
 
@@ -95,7 +95,7 @@ export const TECH_TEXT: Record<TechBranch, { name: string; last: string; free: s
   war: {
     name: "Guerra",
     last: "Marcha forzada",
-    free: "Tu primera marcha de cada turno no gasta acción.",
+    free: "La primera marcha de cada turno no gasta acción.",
   },
   industry: {
     name: "Industria",
@@ -174,7 +174,7 @@ export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
   },
 };
 
-/** Nombre, dónde se levanta y lo que hace en cada nivel. */
+/** Nombre, dónde se levanta y lo que hace en cada nivel. Cada texto se lee solo, y habla de su dueño: puede ser un rival. */
 export const BUILDING_TEXT: Record<
   BuildingId,
   { name: string; place: string; effects: [string, string] }
@@ -192,7 +192,7 @@ export const BUILDING_TEXT: Record<
     place: "Cualquiera",
     effects: [
       `Da ${plural(RULES.bastionDefense, "escudo", "escudos")} en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza ${RULES.bastionGuards}.`,
-      `Da ${RULES.bastionDefense * 2} escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza ${RULES.bastionGuards * 2}.`,
+      `Da ${RULES.bastionDefense * 2} escudos en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza ${RULES.bastionGuards * 2}.`,
     ],
   },
   portal: {
@@ -200,39 +200,39 @@ export const BUILDING_TEXT: Record<
     place: "Cualquiera",
     effects: [
       "Permite invocar tropas en el sector.",
-      `Las tropas que invocas en él cuestan ${resourceText("souls", RULES.portalDiscount)} menos cada una.`,
+      `Permite invocar tropas en el sector, y cada una cuesta ${resourceText("souls", RULES.portalDiscount)} menos.`,
     ],
   },
   altar: {
     name: "Altar",
     place: "Ruinas",
     effects: [
-      `Tienes ${plural(RULES.altarMissions, "misión secreta", "misiones secretas")} más.`,
-      `Tienes ${RULES.altarMissions * 2} misiones secretas más.`,
+      `Su dueño tiene ${plural(RULES.altarMissions, "misión secreta", "misiones secretas")} más.`,
+      `Su dueño tiene ${RULES.altarMissions * 2} misiones secretas más.`,
     ],
   },
   arena: {
     name: "Coliseo",
     place: "Osario",
     effects: [
-      `Robas ${plural(RULES.arenaCards, "carta", "cartas")} cada vez que vences a otro demonio, al atacar o al defender.`,
-      `Robas ${RULES.arenaCards * 2} cartas.`,
+      `Su dueño roba ${plural(RULES.arenaCards, "carta", "cartas")} cada vez que vence a otro demonio, al atacar o al defender.`,
+      `Su dueño roba ${RULES.arenaCards * 2} cartas cada vez que vence a otro demonio, al atacar o al defender.`,
     ],
   },
   forge: {
     name: "Forja",
     place: "Cráter",
     effects: [
-      "En cada ronda de batalla vuelves a tirar un dado que haya fallado.",
-      "Vuelves a tirar dos dados que hayan fallado.",
+      "En cada ronda de batalla, su dueño vuelve a tirar un dado que haya fallado.",
+      "En cada ronda de batalla, su dueño vuelve a tirar dos dados que hayan fallado.",
     ],
   },
   pandemonium: {
     name: "Pandemónium",
     place: "Trono",
     effects: [
-      `Empiezas tu turno con ${plural(RULES.pandemoniumActions, "acción", "acciones")} más.`,
-      `Además, puedes cumplir ${RULES.claimsPerTurn[2]} misiones por turno.`,
+      `Su dueño empieza el turno con ${plural(RULES.pandemoniumActions, "acción", "acciones")} más.`,
+      `Su dueño empieza el turno con ${plural(RULES.pandemoniumActions, "acción", "acciones")} más y puede cumplir ${RULES.claimsPerTurn[2]} misiones por turno.`,
     ],
   },
 };
@@ -246,7 +246,7 @@ export function techUnlock(branch: TechBranch, level: 1 | 2 | 3): { name: string
     if (level !== ELITE_LEVEL || UNITS[type].elite !== branch) continue;
     const { many, die } = UNIT_TEXT[type];
     names.push(`${many} mejores`);
-    details.push(`Uno de los tres fallos de tu dado ${die} pasa a ser un ataque.`);
+    details.push(`Uno de los tres fallos del dado ${die} pasa a ser un ataque.`);
   }
   for (const id of BUILDING_IDS) {
     const { tech } = BUILDINGS[id];
@@ -354,11 +354,14 @@ export const RING_TEXT: Record<Ring, string> = {
   3: "anillo exterior",
 };
 
+export const listText = (parts: string[], last: "y" | "o") =>
+  parts.length > 1 ? `${parts.slice(0, -1).join(", ")} ${last} ${parts.at(-1)}` : (parts[0] ?? "");
+
 export function unitsText(units: Units): string {
   const parts = (Object.keys(UNIT_TEXT) as UnitType[])
     .filter((type) => units[type] > 0)
     .map((type) => plural(units[type], UNIT_TEXT[type].name, UNIT_TEXT[type].many));
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}` : (parts[0] ?? "");
+  return listText(parts, "y");
 }
 
 export const playerName = (state: Pick<PublicState, "players">, id: number | null) =>
@@ -368,7 +371,7 @@ export const playerName = (state: Pick<PublicState, "players">, id: number | nul
 export const toPlayer = (state: Pick<PublicState, "players">, id: number | null) =>
   id === null ? "al guardián" : `a ${playerName(state, id)}`;
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function sectorName(state: Pick<PublicState, "players">, sector: Sector): string {
   switch (sector.terrain) {
@@ -388,28 +391,6 @@ export function sectorName(state: Pick<PublicState, "players">, sector: Sector):
       return "Cráter";
     default:
       return "Sector oculto";
-  }
-}
-
-export function terrainText(sector: Sector): string {
-  switch (sector.terrain) {
-    case "throne":
-      return `Da ${RULES.throneDominion} Dominio en cada cosecha. Admite el Pandemónium.`;
-    case "citadel":
-      return `Da ${resourceText("souls", RULES.citadelSouls)} y ${resourceText("brimstone", RULES.citadelBrimstone)} en cada cosecha. Nadie puede invadirla.`;
-    case "souls":
-    case "brimstone":
-      return `Da ${resourceText(sector.terrain, sector.yield)} en cada cosecha.`;
-    case "ruins":
-      return `Da ${plural(sector.yield, "carta", "cartas")} en cada cosecha. Admite un Altar.`;
-    case "bones":
-      return `Da ${resourceText("souls", sector.yield)} en cada cosecha. Admite un Coliseo.`;
-    case "crater":
-      return `Da ${resourceText("brimstone", sector.yield)} en cada cosecha. Admite una Forja.`;
-    default:
-      return ["", "Guardián de fuerza 3 o 4.", "Guardián de fuerza 1 a 3.", "Sin guardián."][
-        sector.ring
-      ];
   }
 }
 

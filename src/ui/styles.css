@@ -332,18 +332,37 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   grid-template-columns: repeat(4, 1fr);
 }
 .rivals li {
+  background: color-mix(in srgb, var(--own) 16%, var(--deep));
+}
+/* Botones que no lo parecen: se tocan para saber qué son. */
+:is(.rivals button, .wealth) {
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+:is(.rivals button, .wealth):hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.08);
+}
+.rivals li button {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
+  align-content: start;
   gap: 0 6px;
+  width: 100%;
+  height: 100%;
   padding: 8px;
-  background: color-mix(in srgb, var(--own) 16%, var(--deep));
 }
-.rivals li > .icon,
+:is(.rivals button, .wealth):focus-visible {
+  outline-offset: -3px;
+}
+.rivals li .icon,
 .rivals strong {
   color: var(--own);
 }
-.rivals li > span:first-of-type {
+.rivals li button > span:first-of-type {
   order: 3;
   grid-column: 1 / -1;
 }
@@ -365,19 +384,26 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .rivals .detail {
   display: none;
 }
-.wheel {
+.rivals .wheel {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px 0;
+  width: 100%;
+  padding: 8px 12px 4px;
   line-height: 1.2;
+}
+.wheel > span {
+  flex: 1;
 }
 .wheel small {
   display: block;
   color: var(--bone-dim);
 }
-.wheel .icon {
+.wheel .icon:first-child {
   color: var(--sulphur);
+}
+.wheel .icon:last-child {
+  color: var(--bone-dim);
 }
 .rivals.named li small {
   display: block;
@@ -414,7 +440,13 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .purse > :not(.primary) {
   flex: none;
 }
-.purse > span:not(.pips) {
+.wealth {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+}
+.wealth > span:not(.pips) {
   display: grid;
   grid-template-columns: auto auto;
   align-items: center;
@@ -475,6 +507,64 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .tools button {
   padding-inline: 8px;
+}
+
+/* Explicaciones */
+.notes {
+  display: grid;
+  gap: 6px;
+}
+.notes details {
+  border-radius: 4px;
+  background: var(--raised);
+}
+.notes summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.notes summary::-webkit-details-marker {
+  display: none;
+}
+.notes summary > span {
+  flex: 1;
+}
+.notes small {
+  display: block;
+  color: var(--bone-dim);
+  line-height: 1.25;
+}
+.notes summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -5px 4px 0;
+  border: solid var(--bone-dim);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.notes [open] > summary::after {
+  margin-top: 5px;
+  rotate: 225deg;
+}
+.notes details > p {
+  padding: 0 12px 10px;
+}
+.help .notes summary .icon {
+  color: var(--own);
+}
+.desk .why {
+  color: var(--sulphur);
+}
+.desk .card .why {
+  flex: none;
+  color: #8a1c14;
+  font-weight: 700;
 }
 
 .panel {
@@ -698,6 +788,14 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .branch button {
   background: var(--deep);
+}
+/* El motivo de un botón apagado se tiene que leer bien. */
+.choices button:disabled {
+  opacity: 1;
+}
+.choices button:disabled :is(b, strong),
+.choices button:disabled > .icon {
+  opacity: 0.5;
 }
 .choices em {
   color: var(--sulphur);
@@ -1028,7 +1126,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   opacity: 0.35;
 }
 /* Lo que pasa por debajo al desplazar no se tiene que ver. */
-:is(.battle, .rules) .sticky {
+:is(.battle, .rules, .help) .sticky {
   box-shadow:
     0 0 0 8px var(--deep),
     0 16px 0 8px var(--deep);
@@ -1169,12 +1267,12 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     grid-template-columns: 1fr;
     gap: 2px;
   }
-  .rivals li {
+  .rivals li button {
     grid-template-columns: 26px 1fr auto;
     gap: 2px 10px;
     padding: 12px 14px;
   }
-  .rivals li > span:first-of-type {
+  .rivals li button > span:first-of-type {
     order: 0;
     grid-column: auto;
   }
@@ -1200,7 +1298,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     font-size: 15px;
     line-height: 1.25;
   }
-  .wheel {
+  .rivals .wheel {
     margin-top: auto;
     padding: 16px 14px;
   }

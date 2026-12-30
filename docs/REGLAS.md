@@ -221,7 +221,7 @@ El nivel III te ahorra acciones:
 
 | Nivel III | Qué hace |
 | --- | --- |
-| Marcha forzada | Tu primera marcha de cada turno no gasta acción. |
+| Marcha forzada | La primera marcha de cada turno no gasta acción. |
 | Obra sin descanso | Construir y mejorar edificios no gasta acción. |
 | Conjuro libre | Jugar cartas no gasta acción. |
 
@@ -235,7 +235,7 @@ Las tres cuestan lo mismo y se pueden invocar desde el principio. Lo que cambia 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Diablillo | 2 almas | blanco | fallo | fallo | fallo | apoyo o defensa | apoyo y defensa | ataque | Industria II | Ataca poco, pero apoya y defiende mucho. |
 | Coloso | 2 almas | negro | fallo | fallo | fallo | defensa | ataque | ataque | Guerra II | Ataca y defiende. |
-| Cerbero | 2 almas | rojo | fallo | fallo | fallo | apoyo | ataque | ataque | Abismo II | Ataca y apoya. Si marcha sin otras tropas, cruza un sector tuyo y llega al siguiente. |
+| Cerbero | 2 almas | rojo | fallo | fallo | fallo | apoyo | ataque | ataque | Abismo II | Ataca y apoya. Si marcha sin otras tropas, cruza un sector de su dueño y llega al siguiente. |
 
 En los dados, el tridente es un ataque; el escudo con cuernos, una defensa; el cuerno de guerra, un apoyo, y el hueso roto, un fallo.
 
@@ -304,8 +304,8 @@ Todo edificio ayuda a conservar su sector: da 1 escudo por nivel al ejército qu
 | Edificio | Terreno | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- |
 | Mina | Pozo de almas o filón de azufre | 2 azufre | El sector da 2 más en cada cosecha. | El sector da 4 más en cada cosecha. |
-| Bastión | Cualquiera | 2 azufre | Da 1 escudo en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 2. | Da 2 escudos en cada ronda. Sin tropas, lucha como un guardián de fuerza 4. |
-| Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Las tropas que invocas en él cuestan 1 alma menos cada una. |
+| Bastión | Cualquiera | 2 azufre | Da 1 escudo en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 2. | Da 2 escudos en cada ronda a quien defiende el sector. Sin tropas, lucha solo, como un guardián de fuerza 4. |
+| Portal | Cualquiera | 2 azufre | Permite invocar tropas en el sector. | Permite invocar tropas en el sector, y cada una cuesta 1 alma menos. |
 
 El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.
 
@@ -315,10 +315,10 @@ Cada uno pide una tecnología y se levanta solo en su terreno. Quien conquista e
 
 | Edificio | Terreno | Tecnología | Coste | Nivel I | Nivel II |
 | --- | --- | --- | --- | --- | --- |
-| Altar | Ruinas | Abismo I | 2 azufre | Tienes 1 misión secreta más. | Tienes 2 misiones secretas más. |
-| Coliseo | Osario | Guerra I | 2 azufre | Robas 1 carta cada vez que vences a otro demonio, al atacar o al defender. | Robas 2 cartas. |
-| Forja | Cráter | Industria I | 2 azufre | En cada ronda de batalla vuelves a tirar un dado que haya fallado. | Vuelves a tirar dos dados que hayan fallado. |
-| Pandemónium | Trono | Industria II | 3 azufre | Empiezas tu turno con 1 acción más. | Además, puedes cumplir 2 misiones por turno. |
+| Altar | Ruinas | Abismo I | 2 azufre | Su dueño tiene 1 misión secreta más. | Su dueño tiene 2 misiones secretas más. |
+| Coliseo | Osario | Guerra I | 2 azufre | Su dueño roba 1 carta cada vez que vence a otro demonio, al atacar o al defender. | Su dueño roba 2 cartas cada vez que vence a otro demonio, al atacar o al defender. |
+| Forja | Cráter | Industria I | 2 azufre | En cada ronda de batalla, su dueño vuelve a tirar un dado que haya fallado. | En cada ronda de batalla, su dueño vuelve a tirar dos dados que hayan fallado. |
+| Pandemónium | Trono | Industria II | 3 azufre | Su dueño empieza el turno con 1 acción más. | Su dueño empieza el turno con 1 acción más y puede cumplir 2 misiones por turno. |
 
 Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 

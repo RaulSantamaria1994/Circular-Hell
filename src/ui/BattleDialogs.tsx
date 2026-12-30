@@ -41,10 +41,17 @@ import {
   roundCues,
   sideSeen,
 } from "./sound.ts";
-import { LOST_TEXT, playerName, plural, resourceText, sectorName, toPlayer } from "./text.ts";
+import {
+  capital,
+  LOST_TEXT,
+  playerName,
+  plural,
+  resourceText,
+  sectorName,
+  toPlayer,
+} from "./text.ts";
 
 const SIDES: Side[] = ["attack", "defense"];
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Quién lucha en cada bando. Sin tropas, un Bastión lucha como un guardián de su dueño. */
 type Fighters = Record<Side, PlayerId | null>;

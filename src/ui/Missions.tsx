@@ -9,6 +9,7 @@ import {
   RULES,
   whyNot,
 } from "../engine/index.ts";
+import { Why } from "./HelpPanel.tsx";
 import { Icon } from "./icons.tsx";
 import { MISSION_TEXT } from "./text.ts";
 
@@ -82,6 +83,9 @@ export function Missions({
           ? "Repones las que faltan en tu próxima cosecha."
           : "Solo las ves tú. Cambiar una gasta una acción."}
       </p>
+      {myTurn && secrets.length > 0 && (
+        <Why>{whyNot(view, { type: "swap", mission: secrets[0] })}</Why>
+      )}
       <ul>
         {secrets.map((mission) => (
           <MissionRow key={mission} view={view} mission={mission}>
