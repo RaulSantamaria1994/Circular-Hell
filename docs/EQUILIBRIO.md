@@ -19,22 +19,49 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 26,7 % | 27,5 % |
-| Gana Mammón | 25,6 % | 26,7 % |
-| Gana Belcebú | 22,8 % | 25,6 % |
-| Gana Leviatán | 25,0 % | 20,3 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 30,0 / 20,8 / 23,1 / 26,1 % | 28,6 / 20,0 / 25,3 / 26,1 % |
-| Rondas, media | 9,7 | 9,5 |
-| Minutos estimados, media | 112 | 110 |
-| Minutos estimados, 80 % central | 87 a 140 | 84 a 135 |
-| Ventaja media del ganador | 5,3 | 6,1 |
-| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,3 | 3,1 |
+| Gana Baal | 30,0 % | 26,7 % |
+| Gana Mammón | 25,3 % | 26,7 % |
+| Gana Belcebú | 21,7 % | 22,2 % |
+| Gana Leviatán | 23,1 % | 24,4 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 30,3 / 23,9 / 20,6 / 25,3 % | 26,7 / 20,0 / 24,4 / 28,9 % |
+| Rondas, media | 9,6 | 9,5 |
+| Minutos estimados, media | 111 | 110 |
+| Minutos estimados, 80 % central | 83 a 137 | 83 a 139 |
+| Ventaja media del ganador | 5,5 | 5,9 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,2 | 2,9 |
 
-El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, ganan Baal el 27 %, Mammón el 26 %, Belcebú el 24 % y Leviatán el 23 %. Quien juega primero gana el 29 %, y quien juega segundo, el 20 %.
+El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, ganan Baal el 28 %, Mammón el 26 %, Belcebú el 22 % y Leviatán el 24 %. Por orden de turno, ganan el 29, el 22, el 23 y el 27 %.
 
-De cada 100 de Dominio, 48 salen de misiones públicas, 47 de secretas y 5 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, casi 8.
+De cada 100 de Dominio, 47 salen de misiones públicas, 47 de secretas y casi 6 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, 7,5.
 
-Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono. Solo «Resultado» y «Pecados» cuentan los siete pecados.
+Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono. «Pecados» se midió antes de que se pudiera pujar por la rueda. Solo «Resultado» y «Rueda» cuentan las pujas.
+
+## Rueda
+
+Las almas puestas en un giro lo cambian. Con las 720 partidas de «Resultado»:
+
+| Por partida, entre los cuatro | |
+| --- | --- |
+| Pujas | 6,1 |
+| Almas puestas | 6,4 |
+| Rondas que acaban con pujas | 49 % |
+| Rondas con pujas de varios demonios | 12 % |
+| Rondas en las que no gira lo anunciado | 40 % |
+| Pujas de quien juega 1.º, 2.º, 3.º y 4.º | 28 / 25 / 23 / 24 % |
+
+Quien juega el último ve todas las pujas y puede superarlas, así que podía ganar demasiado. No se ve: gana el 27 % y no puja más que los otros. Tampoco cambia la duración ni el reparto entre facciones más de lo que puede cambiar por azar.
+
+Por eso el giro anunciado no empieza con almas a su favor, que era la forma prevista de frenarlo.
+
+Para medir si compensa, un demonio jugó de forma distinta a los otros tres en 192 partidas. Sin diferencia ganaría el 25 %, con un margen de unos 6 puntos.
+
+| Ese demonio | Los otros tres | Gana |
+| --- | --- | --- |
+| Puja en cualquier momento del turno | No pujan | 28 % |
+| Puja solo con lo que le sobra al acabar | No pujan | 27 % |
+| Puja en cualquier momento del turno | Pujan solo con lo que les sobra | 26 % |
+
+Pujar no da una ventaja que se pueda medir: es una opción más. La IA puja en cualquier momento porque así se disputan más giros: en las pruebas, los de varios demonios pasaron del 8 al 13 % de las rondas.
 
 ## Pecados
 
@@ -265,6 +292,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Baal saquea 2 almas y la IA valora mejor el Bastión | 27 % | 25 % | 25 % | 24 % |
 | Guardián del Trono de fuerza 3 | 25 % | 25 % | 24 % | 26 % |
 | Siete pecados y meta en 20 | 27 % | 26 % | 24 % | 23 % |
+| Pujas por la rueda | 28 % | 26 % | 22 % | 24 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
@@ -277,6 +305,7 @@ Con las misiones, los costes y la meta también se ajustaron:
 ## Qué no dice el simulador
 
 - La IA no pacta ni se alía contra quien va ganando, y las personas sí.
+- La IA pone las almas justas para que gane un giro. No sube para asustar ni se pone de acuerdo con otro. Cuánto se disputa la rueda entre personas no se sabe.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
 - Cada demonio cambia 2 misiones por partida. Eran 6,5 cuando la IA lo hacía por no encontrar nada mejor; ahora calcula qué ganaría de media con otra.
 - Casi todos investigan Industria I. Guerra I la investigan tres de cada cuatro demonios, y Abismo I, dos de cada tres.

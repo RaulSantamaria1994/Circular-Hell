@@ -148,6 +148,8 @@ Cada ronda empieza eligiendo pecado, antes del primer turno. Elige primero quien
 
 Comprar una carta cuesta 1 alma y 1 azufre, y no gasta acción. Es la primera del mazo, y no sabes cuál es hasta que la tienes.
 
+También sin gastar acción, puedes pujar con almas para decidir qué anillo gira al acabar la ronda. Se explica en «La rueda».
+
 Si te equivocas, puedes deshacer lo que has hecho en el turno, de lo último a lo primero. No se deshace una acción que tira dados, roba cartas o misiones, o descubre un sector, ni nada de lo que hiciste antes de ella. Tampoco se deshace acabar el turno.
 
 Tres límites valen siempre:
@@ -209,9 +211,16 @@ Un Bastión sin tropas lucha igual, con fuerza 2 en nivel I y 4 en nivel II, y s
 
 ## La rueda
 
-Cuando los cuatro han jugado, gira un paso el anillo que anuncia la rueda, y la rueda anuncia el giro siguiente. Siempre sabes qué anillo girará al acabar la ronda y hacia dónde.
+Cuando los cuatro han jugado, un anillo gira un paso y la rueda anuncia el giro siguiente. Todos lo ven desde el principio de la ronda, y pueden cambiarlo pujando.
 
-La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta que han salido todas, salvo que alguien juegue Rueda trucada. Si el anillo que anuncia está sujeto por un Ancla, no se mueve, y la rueda anuncia el giro siguiente igual.
+En tu turno pones las almas que quieras en cualquiera de los seis giros: cada anillo, hacia cada lado. Puedes repetir, y pujar también por el giro anunciado para que no lo cambien. Todos ven quién ha puesto cuánto.
+
+- Gira lo que más almas tenga, sumando las de todos.
+- Si nadie puja, o hay un empate en cabeza, gira lo que anuncia la rueda.
+- Las almas se pierden siempre, gane el giro que gane, y la ronda siguiente empieza sin ninguna puesta.
+- Si gana un anillo sujeto por un Ancla, no gira ninguno.
+
+La rueda no repite ningún anuncio hasta que han salido los seis, salvo que alguien juegue Rueda trucada. Esa carta cambia el anuncio, no las almas puestas.
 
 ## Demonios
 
