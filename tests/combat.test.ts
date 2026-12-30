@@ -332,6 +332,16 @@ describe("el pronóstico", () => {
     }
   }, 20_000);
 
+  it("da al menos la mitad de las veces el Trono a cinco Colosos", () => {
+    const { state } = siege({ colossus: 5 }, {});
+    const throne = state.sectors.find((s) => s.terrain === "throne");
+    if (!throne) throw new Error("No hay Trono.");
+    throne.guardian = RULES.throneGuardian;
+    const clash = clashAt(viewFor(state, 0), 0, army({ colossus: 5 }), throne);
+    expect(clash.guards).toBe(RULES.throneGuardian);
+    expect(forecast(clash, PRECISE).win).toBeGreaterThanOrEqual(0.5);
+  });
+
   it("es siempre el mismo para el mismo caso, y no revela lo que hay en un sector oculto", () => {
     const { state, target } = siege({ colossus: 3 }, {});
     Object.assign(target, { owner: null, guardian: 1, revealed: false });

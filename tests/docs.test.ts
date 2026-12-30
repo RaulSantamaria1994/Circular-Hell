@@ -103,7 +103,7 @@ it("docs/REGLAS.md repite los valores generales", () => {
   for (const phrase of [
     `llega a ${RULES.dominionGoal} de Dominio`,
     `cerrar la ronda ${RULES.maxRounds}.`,
-    `guardián de fuerza ${RULES.throneGuardian}`,
+    `En el centro está el Trono, con un guardián de fuerza ${RULES.throneGuardian}.`,
     `| Ciudadela | ${RULES.citadelSouls} almas y ${RULES.citadelBrimstone} azufre |`,
     `| Trono | ${RULES.throneDominion} de Dominio |`,
     `${RULES.publicMissions} misiones públicas`,
