@@ -73,7 +73,8 @@ const TERRAIN_TEXT: Record<Terrain, string> = {
 export const because = (what: string, reason: string | null) =>
   reason && `${what}: ${lower(reason)}`;
 
-const USE_TEXT = {
+/** Para qué sirve cada recurso. */
+export const USE_TEXT = {
   souls: "Las almas pagan tropas y cartas.",
   brimstone: "El azufre paga edificios, tecnología y cartas.",
   dominion: "Gana la partida quien tenga más Dominio.",

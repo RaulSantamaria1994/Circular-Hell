@@ -5,7 +5,6 @@ import {
   countUnits,
   type GameView,
   type PlayerId,
-  type RoundSide,
   RULES,
   roundsToPlan,
   type Side,
@@ -18,11 +17,14 @@ import {
 import { choiceTips, endTip, roundTips } from "./battleGuide.ts";
 import {
   BEATS_TEXT,
+  chooseText,
+  dieNote,
   improvised,
   lossText,
   orderText,
   STANCE_TEXT,
   TACTIC_TEXT,
+  tacticNotes,
   VERSION_TEXT,
   versionText,
   wallsText,
@@ -68,22 +70,23 @@ function Troops({ units }: { units: Units }) {
   );
 }
 
-/** Lo que ha sacado un bando en una ronda. */
+/** Lo que ha sacado un bando en una ronda. La táctica y cada dado se tocan para saber qué han hecho. */
 function RoundPart({
   view,
   who,
-  part,
+  round,
+  side,
   isGuard,
-  superior,
 }: {
   view: GameView;
   who: PlayerId | null;
-  part: RoundSide;
+  round: BattleRound;
+  side: Side;
   /** Lo defiende un guardián o un Bastión vacío. */
   isGuard: boolean;
-  superior: boolean;
 }) {
-  const { tactic, version, beaten, dice, attack, guard, support, losses } = part;
+  const [asked, setAsked] = useState<number | null>(null);
+  const { tactic, version, beaten, dice, attack, guard, support, losses } = round[side];
   const faction = who === null ? null : view.players[who].faction;
   const stance = STANCE_TEXT[TACTICS[tactic].stance];
   return (
@@ -91,17 +94,34 @@ function RoundPart({
       <h3>
         <Icon name={faction ?? "guardian"} size={22} /> {capital(playerName(view, who))}
       </h3>
-      <p>
-        <b>{version ? VERSION_TEXT[version].name : improvised(tactic)}</b>
-        {version && `, ${stance.toLowerCase()}`}
-        {beaten && <em>Vencida</em>}
-        {superior && <em className="best">Superioridad</em>}
-      </p>
+      <details>
+        <summary>
+          <span>
+            <b>{version ? VERSION_TEXT[version].name : improvised(tactic)}</b>
+            {version && `, ${stance.toLowerCase()}`}
+            {beaten && <em>Vencida</em>}
+            {round.superior === side && <em className="best">Superioridad</em>}
+          </span>
+        </summary>
+        {tacticNotes(round, side).map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+      </details>
       <div className="dice">
         {dice.map((die, i) => (
-          <Die key={i} {...die} />
+          <button
+            key={i}
+            type="button"
+            aria-expanded={i === asked}
+            onClick={() => setAsked(i === asked ? null : i)}
+          >
+            <Die {...die} />
+          </button>
         ))}
       </div>
+      <p className="asked" aria-live="polite">
+        {asked !== null && dieNote(round, side, dice[asked])}
+      </p>
       <p className="tally">
         <span role="img" aria-label={plural(attack, "ataque", "ataques")}>
           <Icon name="trident" size={18} /> {attack}
@@ -130,14 +150,15 @@ const Round = ({
   guards: number;
 }) => (
   <div className="sides">
+    <p className="ask">Toca una táctica o un dado para saber qué ha hecho.</p>
     {SIDES.map((side) => (
       <RoundPart
         key={side}
         view={view}
         who={who[side]}
-        part={round[side]}
+        round={round}
+        side={side}
         isGuard={guards > 0 && side === "defense"}
-        superior={round.superior === side}
       />
     ))}
   </div>
@@ -233,7 +254,7 @@ export function BattleChoice({
   if (last && rounds.length > seen)
     return (
       <Dialog title={`Ronda ${rounds.length} de ${RULES.battleRounds}`} className="battle">
-        <Round view={view} round={last} who={who} guards={guards} />
+        <Round key={rounds.length} view={view} round={last} who={who} guards={guards} />
         {learned && <Tips tips={roundTips(last, mine)} />}
         {time}
         <button
@@ -314,6 +335,7 @@ export function BattleChoice({
                     <small>
                       <b>{name}.</b> {effect} {orderText(id, armies[mine])}
                     </small>
+                    {place >= 0 && <small>{chooseText(id, armies[mine])}</small>}
                   </span>
                   {place >= 0 && needed > 1 && <strong>{place + 1}</strong>}
                 </button>
@@ -400,6 +422,8 @@ export function BattleReport({
       )}
       {round && (
         <Round
+          // Otra clave que la del botón de abajo: son hermanos.
+          key={`round-${shown}`}
           view={view}
           round={round}
           who={{ attack: attack.player, defense: defense.player }}

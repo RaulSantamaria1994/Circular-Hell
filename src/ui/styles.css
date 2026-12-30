@@ -555,6 +555,11 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .notes details > p {
   padding: 0 12px 10px;
 }
+.rules details > div {
+  display: grid;
+  gap: 12px;
+  padding: 4px 12px 14px;
+}
 .help .notes summary .icon {
   color: var(--own);
 }
@@ -1092,6 +1097,36 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   justify-content: center;
   gap: 6px;
 }
+/* La táctica y los dados de una ronda se tocan. */
+.side summary {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.side summary::-webkit-details-marker {
+  display: none;
+}
+.side summary b {
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.side details > p + p {
+  margin-top: 6px;
+}
+.side .dice button {
+  padding: 0;
+  background: none;
+  line-height: 0;
+}
+.side .dice [aria-expanded="true"] {
+  outline: 3px solid var(--sulphur);
+  outline-offset: 1px;
+}
+.asked:empty {
+  display: none;
+}
 .tally {
   display: flex;
   gap: 14px;
@@ -1230,8 +1265,18 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .rules {
   width: min(720px, 100vw - 24px);
 }
-.rules h3 {
-  margin-top: 10px;
+.rules summary h3 {
+  flex: 1;
+}
+.rules h4 {
+  margin: 6px 0;
+  color: var(--sulphur);
+}
+.rules section > p {
+  margin-bottom: 8px;
+}
+.rules .plain .icon {
+  flex: none;
 }
 .rules :is(ul, ol) {
   display: grid;

@@ -1,9 +1,15 @@
 // Nombres y textos de las tácticas y los dados.
 import {
+  type BattleRound,
+  BEATS,
   countUnits,
+  type Die,
   type Face,
+  otherSide,
+  REROLLS,
   RULES,
   type Sector,
+  type Side,
   type Stance,
   TACTICS,
   type TacticId,
@@ -14,7 +20,7 @@ import {
   type VersionId,
   versionOf,
 } from "../engine/index.ts";
-import { plural, UNIT_TEXT, unitsText } from "./text.ts";
+import { capital, plural, UNIT_TEXT, unitsText } from "./text.ts";
 
 export const STANCE_TEXT: Record<Stance, string> = {
   offense: "Ofensiva",
@@ -123,6 +129,72 @@ export const FACE_TEXT: Record<Face, string> = {
   both: "apoyo y defensa",
   either: "apoyo o defensa",
 };
+
+/** Las tropas que piden todas las versiones de una táctica. */
+const allNeeds = (tactic: TacticId) => TACTICS[tactic].versions.map(needsText).join(", o ");
+
+/** Contra qué sirve una táctica y qué le hace falta para hacer efecto con estas tropas. */
+export function chooseText(tactic: TacticId, units: Units): string {
+  const { stance } = TACTICS[tactic];
+  const rival = (Object.keys(BEATS) as Stance[]).find((other) => BEATS[other] === stance) ?? stance;
+  const version = versionOf(tactic, units);
+  const when = !version
+    ? `Pide ${allNeeds(tactic)}.`
+    : REROLLS.has(version.id)
+      ? "Hace efecto aunque no tengas la superioridad."
+      : "Hace efecto si tienes la superioridad.";
+  return `Vence a ${STANCE_TEXT[BEATS[stance]]} y pierde contra ${STANCE_TEXT[rival]}. ${when}`;
+}
+
+/** Qué ha hecho la táctica de un bando en una ronda, y por qué. Se lee igual desde los dos bandos. */
+export function tacticNotes(round: BattleRound, side: Side): string[] {
+  const { tactic, version, beaten } = round[side];
+  const order = TACTICS[tactic].versions.find(({ id }) => id === version)?.order;
+  const kills = killsText(order ?? TACTICS[tactic].order);
+  if (!version) return [`Pide ${allNeeds(tactic)}. Sin esas tropas no hace efecto.`, kills];
+  let result = "No ha hecho efecto: pide la superioridad, y este bando no la tiene.";
+  if (beaten) result = "No ha hecho efecto, porque la otra táctica la ha vencido.";
+  else if (REROLLS.has(version)) result = "Ha hecho efecto: solo pide que no la venzan.";
+  else if (round.superior === side)
+    result = "Ha hecho efecto, porque este bando tiene la superioridad.";
+  return [`Para quien la juega: «${VERSION_TEXT[version].effect}»`, result, kills];
+}
+
+/** Qué ha hecho un dado en una ronda. */
+export function dieNote(round: BattleRound, side: Side, { face, lost }: Die): string {
+  const rival = round[otherSide(side)];
+  const name = capital(FACE_TEXT[face]);
+  const decided = round[side].beaten || rival.beaten;
+  if (lost) {
+    const by = rival.version ? `, ${VERSION_TEXT[rival.version].name}` : "";
+    // Los apoyos se cuentan antes de que la táctica quite dados.
+    const before =
+      face === "both" && !decided ? " Antes, su cuerno sí ha contado para la superioridad." : "";
+    return `${name}. No cuenta: se lo ha quitado la otra táctica${by}.${before}`;
+  }
+  // La única táctica que da otro uso a los cuernos.
+  const blow =
+    round[side].version === "pincer" && round.superior === side
+      ? `como un ataque, por ${VERSION_TEXT.pincer.name}`
+      : null;
+  const horn = decided
+    ? blow
+      ? `El cuerno cuenta ${blow}.`
+      : "El cuerno no suma, porque una táctica ya ha decidido la superioridad."
+    : `El cuerno cuenta para la superioridad${blow ? ` y ${blow}` : ""}.`;
+  const shield = "El escudo detiene un ataque.";
+  const said: Record<Face, string> = {
+    miss: "No hace nada.",
+    attack: "Mata una tropa del otro bando si ningún escudo lo detiene.",
+    guard: shield,
+    support: horn,
+    both: `${shield} ${horn}`,
+    either: decided
+      ? `Vale solo un símbolo, porque una táctica ya ha decidido la superioridad. ${shield}`
+      : `Vale solo un símbolo. ${horn}`,
+  };
+  return `${name}. ${said[face]}`;
+}
 
 /** Lo que pierde un bando en una ronda. Un guardián o un Bastión vacío pierden dados, no tropas. */
 export function lossText(losses: Units, isGuard: boolean): string {
