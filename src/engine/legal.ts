@@ -16,6 +16,8 @@ import {
   CARDS,
   cardPrice,
   RULES,
+  SIN_IDS,
+  SINS,
   spinLimit,
   TECH_BRANCHES,
   UNIT_TYPES,
@@ -30,13 +32,38 @@ import type {
   PlayerId,
   PublicState,
   Sector,
+  SinId,
   SpinRing,
   TacticId,
   Units,
 } from "./types.ts";
 
-/** Quién tiene que decidir ahora. En una batalla, primero quien ataca y después quien defiende. */
-export function decider({ active, battle, sectors }: PublicState): PlayerId {
+/**
+ * A quién le toca elegir pecado, o `null` si ya han elegido todos: primero quien tiene menos Dominio
+ * y, si empatan, quien juega más tarde.
+ */
+export function pickerOf({
+  players,
+  sins,
+}: Pick<PublicState, "players" | "sins">): PlayerId | null {
+  const taken = SIN_IDS.map((sin) => sins[sin].by);
+  const waiting = players.filter((player) => !taken.includes(player.id));
+  if (waiting.length === 0) return null;
+  return waiting.reduce((a, b) => (b.dominion <= a.dominion ? b : a)).id;
+}
+
+/** El pecado que ha elegido un jugador en esta ronda. */
+export const sinOf = ({ sins }: Pick<PublicState, "sins">, player: PlayerId): SinId | null =>
+  SIN_IDS.find((sin) => sins[sin].by === player) ?? null;
+
+/**
+ * Quién tiene que decidir ahora. Antes de los turnos, quien elige pecado. En una batalla, primero
+ * quien ataca y después quien defiende.
+ */
+export function decider(state: PublicState): PlayerId {
+  const { active, battle, sectors } = state;
+  const picker = pickerOf(state);
+  if (picker !== null) return picker;
   if (!battle || battle.orders.attack.length === 0) return active;
   return sectors[battle.to].owner ?? active;
 }
@@ -173,8 +200,8 @@ function targetProblem(state: PublicState, card: CardId, target: CardTarget): st
   return null;
 }
 
-/** Las acciones que gasta algo: 1, o 0 si no gasta. Completar una rama deja gratis lo suyo. */
-export function actionCost(state: PublicState, action: Action): 0 | 1 {
+/** Las acciones que gasta algo sin contar los pecados. Completar una rama deja gratis lo suyo. */
+function plainCost(state: PublicState, action: Action): 0 | 1 {
   const { tech } = state.players[state.active];
   switch (action.type) {
     case "march":
@@ -193,6 +220,16 @@ export function actionCost(state: PublicState, action: Action): 0 | 1 {
   }
 }
 
+/** El pecado que se gasta para ahorrar la acción, o `null` si no ahorra ninguno. */
+export const boonFor = (state: PublicState, action: Action): SinId | null =>
+  plainCost(state, action) === 0
+    ? null
+    : (state.boons.find((sin) => SINS[sin].frees?.includes(action.type)) ?? null);
+
+/** Las acciones que gasta algo: 1, o 0 si no gasta. */
+export const actionCost = (state: PublicState, action: Action): 0 | 1 =>
+  boonFor(state, action) ? 0 : plainCost(state, action);
+
 function tacticProblem(state: PublicState, tactics: TacticId[]): string | null {
   const { battle } = state;
   if (!battle) return "No hay ninguna batalla.";
@@ -209,11 +246,28 @@ export function whyNot(state: PublicState, action: Action): string | null {
   const player = state.players[decider(state)];
   if (action.type === "tactic") return tacticProblem(state, action.tactics);
   if (state.battle) return "Antes hay que acabar la batalla.";
+  if (action.type === "pick") {
+    if (!Object.hasOwn(SINS, action.sin)) return "Ese pecado no existe.";
+    if (pickerOf(state) === null) return "Ya tienes pecado en esta ronda.";
+    return state.sins[action.sin].by === null ? null : "Ese pecado ya tiene dueño.";
+  }
+  if (pickerOf(state) !== null) return "Antes hay que elegir pecado.";
 
   const needsAction = () =>
     state.actionsLeft >= actionCost(state, action) ? null : "No te quedan acciones.";
 
   switch (action.type) {
+    case "borrow": {
+      if (!Object.hasOwn(SINS, action.sin)) return "Ese pecado no existe.";
+      const { by } = state.sins[action.sin];
+      if (by === null) return "Nadie ha elegido ese pecado.";
+      if (by === player.id) return "Ese pecado ya es tuyo.";
+      if (state.borrowed) return "Ya has usado el pecado de un rival este turno.";
+      if (player.souls < RULES.sinPrice) return "Te faltan almas.";
+      return SINS[action.sin].cards && player.hand.length >= RULES.handLimit
+        ? `En la mano caben ${RULES.handLimit} cartas.`
+        : null;
+    }
     case "march": {
       const from = state.sectors[action.from];
       const to = state.sectors[action.to];
@@ -257,7 +311,7 @@ export function whyNot(state: PublicState, action: Action): string | null {
       if (!state.missions.includes(action.mission) && !player.missions.includes(action.mission))
         return "No tienes esa misión.";
       if (!missionDone(state, player.id, action.mission)) return "Todavía no la has cumplido.";
-      return state.claims < claimLimit(state, player.id)
+      return state.claims < claimLimit(state)
         ? null
         : "Ya no puedes cumplir más misiones este turno.";
     case "swap":
@@ -326,6 +380,10 @@ export function cardTargets(state: PublicState, card: CardId): CardTarget[] {
 /** Todas las acciones legales de quien tiene que decidir. */
 export function legalActions(state: PublicState): Action[] {
   const { battle } = state;
+  if (pickerOf(state) !== null)
+    return SIN_IDS.flatMap((sin): Action[] =>
+      state.sins[sin].by === null ? [{ type: "pick", sin }] : [],
+    );
   if (battle) {
     const cards = battle.hands[battle.orders.attack.length === 0 ? "attack" : "defense"];
     return cards.flatMap((id): Action[] => (id ? [{ type: "tactic", tactics: [id] }] : []));
@@ -335,6 +393,7 @@ export function legalActions(state: PublicState): Action[] {
   const options: Action[] = [];
 
   options.push({ type: "endTurn" }, { type: "buy" });
+  for (const sin of SIN_IDS) options.push({ type: "borrow", sin });
   for (const card of hand)
     for (const target of cardTargets(state, card)) options.push({ type: "card", card, target });
   for (const ring of SPIN_RINGS)
@@ -343,7 +402,8 @@ export function legalActions(state: PublicState): Action[] {
   for (const mission of [...state.missions, ...player.missions])
     if (mission) options.push({ type: "claim", mission });
 
-  if (state.actionsLeft > 0 || TECH_BRANCHES.some((branch) => player.tech[branch] > 2)) {
+  const free = state.boons.length > 0 || TECH_BRANCHES.some((branch) => player.tech[branch] > 2);
+  if (state.actionsLeft > 0 || free) {
     for (const mission of player.missions) if (mission) options.push({ type: "swap", mission });
     for (const branch of TECH_BRANCHES) options.push({ type: "research", branch });
     for (const sector of state.sectors) {
@@ -351,7 +411,7 @@ export function legalActions(state: PublicState): Action[] {
       options.push({ type: "improve", sector: sector.id });
       for (const building of BUILDING_IDS)
         options.push({ type: "build", sector: sector.id, building });
-      if (canRecruitAt(sector, player.id) && state.actionsLeft > 0) {
+      if (canRecruitAt(sector, player.id) && (state.actionsLeft > 0 || free)) {
         const room = RULES.stackLimit - countUnits(sector.units);
         const most = noUnits();
         for (const type of UNIT_TYPES) {

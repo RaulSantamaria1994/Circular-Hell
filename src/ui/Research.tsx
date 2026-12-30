@@ -9,6 +9,7 @@ import {
 import { Why } from "./HelpPanel.tsx";
 import { sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
+import { Free } from "./Sins.tsx";
 import { LEVEL_TEXT, TECH_TEXT, techUnlock } from "./text.ts";
 
 /** Tecnologías por rama. */
@@ -28,6 +29,7 @@ export function Research({
   return (
     <section className="research" aria-label="Tecnología">
       <p>Investigar gasta una acción y azufre. Cada rama se investiga en orden.</p>
+      {myTurn && <Free view={view} action={{ type: "research", branch: "war" }} />}
       <Why>{shared}</Why>
       {TECH_BRANCHES.map((branch) => {
         const level = player.tech[branch];

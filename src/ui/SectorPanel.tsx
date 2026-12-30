@@ -21,6 +21,7 @@ import {
 import { Notes, Why } from "./HelpPanel.tsx";
 import { sectorNotes, sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
+import { Free } from "./Sins.tsx";
 import { BUILDING_TEXT, effectsOn, needText, resourceText, sectorName, UNIT_TEXT } from "./text.ts";
 
 function Stepper({
@@ -82,12 +83,8 @@ export function SectorPanel(props: SectorPanelProps) {
   const active = mine && myTurn;
   const garrison = countUnits(sector.units);
   // La primera marcha del turno puede ser gratis.
-  const marchCost = actionCost(view, {
-    type: "march",
-    from: sector.id,
-    to: sector.id,
-    units: marching,
-  });
+  const march: Action = { type: "march", from: sector.id, to: sector.id, units: marching };
+  const marchCost = actionCost(view, march);
   const canRecruit = sector.terrain === "citadel" || sector.building === "portal";
   const canBuild = active && sector.terrain !== "citadel" && !sector.building;
   const buildings = BUILDING_IDS.filter((id) => buildingFits(sector, id)).sort(
@@ -116,6 +113,7 @@ export function SectorPanel(props: SectorPanelProps) {
       {active && garrison > 0 && (
         <div className="group">
           <h3>Marchar</h3>
+          <Free view={view} action={march} />
           {canMarch ? (
             <p>Elige las tropas y toca un sector iluminado.</p>
           ) : (
@@ -145,6 +143,7 @@ export function SectorPanel(props: SectorPanelProps) {
       {canBuild && (
         <div className="group">
           <h3>Construir</h3>
+          <Free view={view} action={{ type: "build", sector: sector.id, building: "mine" }} />
           <Why>{shared}</Why>
           <div className="choices">
             {buildings.map((building) => (
@@ -164,6 +163,7 @@ export function SectorPanel(props: SectorPanelProps) {
       {active && sector.building && sector.level < 2 && (
         <div className="group">
           <h3>Mejorar</h3>
+          <Free view={view} action={{ type: "improve", sector: sector.id }} />
           <div className="choices">
             <BuildButton
               view={view}
@@ -251,6 +251,7 @@ function Recruit({
   return (
     <div className="group">
       <h3>Invocar</h3>
+      <Free view={view} action={action} />
       {room === 0 ? (
         <Why>{`El sector está lleno: caben ${RULES.stackLimit} tropas.`}</Why>
       ) : (
@@ -278,7 +279,7 @@ function Recruit({
             disabled={whyNot(view, action) !== null}
             onClick={() => onAction(action)}
           >
-            {view.actionsLeft === 0
+            {view.actionsLeft < actionCost(view, action)
               ? "Sin acciones"
               : countUnits(units) === 0
                 ? "Elige tropas"

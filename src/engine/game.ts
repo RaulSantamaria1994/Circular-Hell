@@ -21,9 +21,11 @@ import {
   MISSION_IDS,
   MISSIONS,
   RULES,
+  SIN_IDS,
+  SINS,
   TILES,
 } from "./data.ts";
-import { actionCost, recruitCost, whyNot } from "./legal.ts";
+import { actionCost, boonFor, decider, pickerOf, recruitCost, sinOf, whyNot } from "./legal.ts";
 import { secretLimit } from "./missions.ts";
 import { shuffle } from "./rng.ts";
 import { newStory, record } from "./story.ts";
@@ -48,13 +50,15 @@ import type {
   Sector,
   Seed,
   Side,
+  Sin,
+  SinId,
   SpinRing,
   TacticId,
   Units,
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 const EVENT_MEMORY = 80;
 const SIDES: Side[] = ["attack", "defense"];
 
@@ -69,6 +73,9 @@ const noFeats = (): Feats => ({
   cards: 0,
   spins: 0,
 });
+
+const noSins = () =>
+  Object.fromEntries(SIN_IDS.map((sin) => [sin, { by: null, souls: 0 }])) as Record<SinId, Sin>;
 
 export interface GameConfig {
   seed: Seed;
@@ -87,6 +94,9 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     actionsLeft: 0,
     passiveUsed: false,
     marched: false,
+    sins: noSins(),
+    boons: [],
+    borrowed: false,
     feats: noFeats(),
     battle: null,
     claims: 0,
@@ -125,7 +135,6 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
   for (const player of state.players) draw(state, player, RULES.startingHand);
   for (const player of state.players) drawSecrets(state, player);
   drawMissions(state, state.missions, RULES.publicMissions);
-  startTurn(state);
   return state;
 }
 
@@ -189,9 +198,11 @@ const unknowns = ({ active, round, winner, rng, sectors, ...rest }: GameState) =
 /**
  * Los estados a los que puede volver quien acaba de pasar de `before` a `after`, del más antiguo al
  * más reciente. Si ha salido algo que no se sabía, ninguno: deshacer no sirve para probar suerte.
+ * Un pecado elegido tampoco se cambia, porque los demás eligen después.
  */
 export function remember(past: GameState[], before: GameState, after: GameState): GameState[] {
-  if (before.battle || after.battle || unknowns(before) !== unknowns(after)) return [];
+  if (pickerOf(before) !== null || before.battle || after.battle) return [];
+  if (unknowns(before) !== unknowns(after)) return [];
   return [...past, { ...before, events: [] }];
 }
 
@@ -203,9 +214,31 @@ export function undo(state: GameState, to: GameState): GameState {
 }
 
 function perform(state: GameState, action: Action): void {
-  const player = state.players[state.active];
+  const player = state.players[decider(state)];
+  const boon = boonFor(state, action);
   state.actionsLeft -= actionCost(state, action);
+  if (boon) state.boons.splice(state.boons.indexOf(boon), 1);
   switch (action.type) {
+    case "pick": {
+      const sin = state.sins[action.sin];
+      const { souls } = sin;
+      player.souls += souls;
+      Object.assign(sin, { by: player.id, souls: 0 });
+      emit(state, { type: "pick", player: player.id, sin: action.sin, souls });
+      if (pickerOf(state) !== null) return;
+      for (const id of SIN_IDS)
+        if (state.sins[id].by === null) state.sins[id].souls += RULES.sinSouls;
+      startTurn(state);
+      return;
+    }
+    case "borrow": {
+      const owner = state.sins[action.sin].by as PlayerId;
+      player.souls -= RULES.sinPrice;
+      state.players[owner].souls += RULES.sinPrice;
+      state.borrowed = true;
+      indulge(state, player, action.sin, owner);
+      return;
+    }
     case "march":
       state.marched = true;
       enter(state, action.from, action.to, action.units);
@@ -267,6 +300,15 @@ function perform(state: GameState, action: Action): void {
     case "endTurn":
       endTurn(state);
   }
+}
+
+/** Un pecado hace efecto. Lo que ahorra una acción o deja cumplir más misiones espera a usarse. */
+function indulge(state: GameState, player: Player, sin: SinId, from: PlayerId | null): void {
+  const { brimstone = 0, cards = 0 } = SINS[sin];
+  player.brimstone += brimstone;
+  draw(state, player, cards);
+  state.boons.push(sin);
+  emit(state, { type: "sin", player: player.id, sin, from });
 }
 
 /** Levanta un edificio o le sube un nivel: cuesta lo mismo y hace efecto al momento. */
@@ -395,7 +437,9 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players" | "effect
 
 /** Lo que dará la próxima cosecha de un jugador: algunos efectos habrán acabado para entonces. */
 export function nextHarvest(state: PublicState, id: PlayerId) {
-  const wait = (player: PlayerId) => (player - state.active + 3) % 4;
+  // Mientras se elige pecado nadie ha empezado su turno: el último en jugar fue el cuarto.
+  const last = pickerOf(state) === null ? state.active : 3;
+  const wait = (player: PlayerId) => (player - last + 3) % 4;
   const effects = state.effects.filter((effect) => wait(effect.player) > wait(id));
   return harvestOf({ ...state, effects }, id);
 }
@@ -404,15 +448,23 @@ export function nextHarvest(state: PublicState, id: PlayerId) {
 export const turnActions = (state: Pick<GameState, "sectors">, id: PlayerId): number =>
   RULES.actionsPerTurn + (levelsOf(state, id, "pandemonium") > 0 ? RULES.pandemoniumActions : 0);
 
-function startTurn(state: GameState): void {
-  const player = state.players[state.active];
-  state.effects = state.effects.filter((effect) => effect.player !== player.id);
-  const gain = harvestOf(state, player.id);
-  state.actionsLeft = turnActions(state, player.id);
+/** Olvida el turno anterior y acaba lo que duraba hasta el de quien juega ahora. */
+function clearTurn(state: GameState): void {
+  state.effects = state.effects.filter((effect) => effect.player !== state.active);
+  state.actionsLeft = 0;
   state.passiveUsed = false;
   state.marched = false;
+  state.boons = [];
+  state.borrowed = false;
   state.feats = noFeats();
   state.claims = 0;
+}
+
+function startTurn(state: GameState): void {
+  clearTurn(state);
+  const player = state.players[state.active];
+  const gain = harvestOf(state, player.id);
+  state.actionsLeft = turnActions(state, player.id);
   player.souls += gain.souls;
   player.brimstone += gain.brimstone;
   player.dominion += gain.dominion;
@@ -424,6 +476,8 @@ function startTurn(state: GameState): void {
     cards: draw(state, player, gain.cards),
   });
   drawSecrets(state, player);
+  const sin = sinOf(state, player.id);
+  if (sin) indulge(state, player, sin, null);
 }
 
 function endTurn(state: GameState): void {
@@ -451,7 +505,9 @@ function endTurn(state: GameState): void {
   }
   state.round++;
   state.active = 0;
-  startTurn(state);
+  // Entre ronda y ronda se elige pecado, y lo del cuarto no es de nadie más.
+  clearTurn(state);
+  for (const sin of SIN_IDS) state.sins[sin].by = null;
 }
 
 /** Clasificación: Dominio, sectores, recursos y, si persiste el empate, quien juega más tarde. */

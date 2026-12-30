@@ -219,7 +219,10 @@ export function cuesOf(
       case "buy":
       case "swap":
       case "undo":
+      case "pick":
         return "card";
+      case "sin":
+        return event.from === null ? null : "card";
       default:
         return null;
     }

@@ -13,11 +13,11 @@ import {
   type Terrain,
   viewFor,
 } from "../src/engine/index.ts";
-import { act, army, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
+import { act, army, endTurn, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
 
 const endRound = (state: ReturnType<typeof openGame>) => {
   let next = state;
-  for (let i = 0; i < 4; i++) next = act(next, { type: "endTurn" });
+  for (let i = 0; i < 4; i++) next = endTurn(next);
   return next;
 };
 
@@ -25,11 +25,9 @@ describe("turno y ronda", () => {
   it("la rueda gira al final de la ronda el anillo anunciado y anuncia otro", () => {
     const state = openGame();
     const { ring, spin } = state.wheel;
-    const beforeLast = act(act(act(state, { type: "endTurn" }), { type: "endTurn" }), {
-      type: "endTurn",
-    });
+    const beforeLast = endTurn(endTurn(endTurn(state)));
     expect(beforeLast.rotation).toEqual([0, 0, 0, 0]);
-    const next = act(beforeLast, { type: "endTurn" });
+    const next = endTurn(beforeLast);
     expect(next.rotation[ring]).toBe(spin);
     expect(next.rotation.filter((r) => r !== 0)).toHaveLength(1);
     expect(next.round).toBe(2);
@@ -96,9 +94,9 @@ describe("turno y ronda", () => {
     let state = openGame();
     state.players[1].dominion = RULES.dominionGoal;
     state.players[2].dominion = RULES.dominionGoal + 1;
-    for (let i = 0; i < 3; i++) state = act(state, { type: "endTurn" });
+    for (let i = 0; i < 3; i++) state = endTurn(state);
     expect(state.winner).toBeNull();
-    state = act(state, { type: "endTurn" });
+    state = endTurn(state);
     expect(state.winner).toBe(2);
     expect(reasonFor(state, { type: "endTurn" })).toMatch(/terminado/);
   });

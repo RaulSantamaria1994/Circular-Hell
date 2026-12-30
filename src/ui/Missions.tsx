@@ -32,7 +32,7 @@ export function ReadyMissions({
 }) {
   const ready = claimable(view);
   if (ready.length === 0) return null;
-  const left = claimLimit(view, view.viewer) - view.claims;
+  const left = claimLimit(view) - view.claims;
   return (
     <section className="ready" aria-label="Misiones listas">
       {ready.length > left && (
@@ -62,7 +62,7 @@ export function Missions({
   onAction: (action: Action) => void;
 }) {
   const secrets = secretsOf(view);
-  const spent = view.claims >= claimLimit(view, view.viewer);
+  const spent = view.claims >= claimLimit(view);
   return (
     <section className="missions" aria-label="Misiones">
       {myTurn && spent && (

@@ -17,7 +17,7 @@ import { Missions } from "../src/ui/Missions.tsx";
 import { Research } from "../src/ui/Research.tsx";
 import { SectorPanel } from "../src/ui/SectorPanel.tsx";
 import { BUILDING_TEXT, CARD_TEXT, MISSION_TEXT } from "../src/ui/text.ts";
-import { act, army, openGame, place, sectorAt } from "./helpers.ts";
+import { army, endTurn, openGame, place, sectorAt } from "./helpers.ts";
 
 const notesOf = (state: GameState, sector: Sector) => {
   const view = viewFor(state, 0);
@@ -197,7 +197,7 @@ describe("ficha de un demonio", () => {
 
   it("dice las acciones que tendrá, con su Pandemónium", () => {
     const state = openGame();
-    const title = () => demonNotes(viewFor(state, 0), 0)[3].title;
+    const title = () => demonNotes(viewFor(state, 0), 0)[4].title;
     expect(title()).toBe("3 acciones por turno");
     Object.assign(sectorAt(state, 0, 0), { owner: 0, building: "pandemonium", level: 1 });
     expect(title()).toBe("4 acciones por turno");
@@ -252,7 +252,7 @@ describe("motivo de un botón apagado", () => {
   });
 
   it("fuera de tu turno, investigar no dice lo que le falta a otro", () => {
-    const next = act(openGame(), { type: "endTurn" });
+    const next = endTurn(openGame());
     next.players[next.active].brimstone = 0;
     const html = renderToStaticMarkup(
       createElement(Research, { view: viewFor(next, 0), myTurn: false, onAction: none }),

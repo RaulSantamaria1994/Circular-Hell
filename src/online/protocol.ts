@@ -11,6 +11,7 @@ import {
   MISSION_IDS,
   type PlayerId,
   RULES,
+  SIN_IDS,
   TACTIC_IDS,
   type TacticId,
   TECH_BRANCHES,
@@ -131,6 +132,9 @@ export function parseAction(data: unknown): Action | null {
     case "endTurn":
     case "buy":
       return { type };
+    case "pick":
+    case "borrow":
+      return isOneOf(SIN_IDS, data.sin) ? { type, sin: data.sin } : null;
     case "march": {
       const units = parseUnits(data.units);
       return isSector(data.from) && isSector(data.to) && units

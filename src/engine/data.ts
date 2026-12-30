@@ -1,10 +1,12 @@
 import type {
+  Action,
   BuildingId,
   CardId,
   FactionId,
   MissionId,
   Requirement,
   Resource,
+  SinId,
   TechBranch,
   Terrain,
   UnitType,
@@ -12,7 +14,7 @@ import type {
 
 /** Todos los valores del juego. `docs/REGLAS.md` dice los mismos. */
 export const RULES = {
-  dominionGoal: 22,
+  dominionGoal: 20,
   maxRounds: 15,
   actionsPerTurn: 3,
   stackLimit: 5,
@@ -51,6 +53,10 @@ export const RULES = {
   cardCost: { souls: 1, brimstone: 1 },
   /** Almas que rebaja un Portal de nivel II en cada tropa. */
   portalDiscount: 1,
+  /** Almas que recibe cada pecado que nadie elige en una ronda. */
+  sinSouls: 1,
+  /** Almas que cuesta usar el pecado de un rival, y que recibe él. */
+  sinPrice: 2,
   awakenedGuardian: 3,
   throneGuardian: 3,
 } as const;
@@ -143,6 +149,21 @@ export const FACTIONS = {
   belcebu: { soulsPerOwnDeath: 1, soulsPerBattle: 2 },
   leviatan: { twistSouls: 1 },
 } as const;
+
+/** `frees` son las acciones que ese pecado deja hacer una vez sin gastar acción. */
+export const SINS: Record<
+  SinId,
+  { frees?: Action["type"][]; claims?: number; brimstone?: number; cards?: number }
+> = {
+  pride: { claims: 1 },
+  greed: { brimstone: 3 },
+  lust: { cards: 2 },
+  envy: { frees: ["research"] },
+  gluttony: { frees: ["recruit"] },
+  wrath: { frees: ["march"] },
+  sloth: { frees: ["build", "improve"] },
+};
+export const SIN_IDS = Object.keys(SINS) as SinId[];
 
 /** Lo que paga cada demonio por una carta. */
 export const cardPrice = (faction: FactionId): Record<Resource, number> => ({

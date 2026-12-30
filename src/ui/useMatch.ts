@@ -9,6 +9,7 @@ import {
   type GameState,
   type GameView,
   type PlayerId,
+  pickerOf,
   sideOf,
   viewFor,
 } from "../engine/index.ts";
@@ -38,6 +39,8 @@ export interface MatchControls {
   fighting: boolean;
   /** Dos personas en el mismo dispositivo: cada una ordena de una vez todas sus tácticas. */
   whole: boolean;
+  /** Varias personas eligen pecado ante la misma pantalla: no se enseña nada secreto. */
+  gathered: boolean;
   takeDevice: () => void;
   closeBattle: () => void;
   dispatch: (action: Action) => void;
@@ -103,6 +106,8 @@ export function handoffTo(
   humans: boolean[],
   holder: PlayerId | null,
 ): PlayerId | null {
+  // Elegir pecado es público: el dispositivo no cambia de manos.
+  if (pickerOf(state) !== null) return null;
   const turnOf = decider(state);
   if (humans[turnOf]) return holder === turnOf ? null : turnOf;
   if (holder !== null) return null;
@@ -125,7 +130,8 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
   const turnOf = decider(state);
   const over = state.winner !== null;
   const handoff = over || battle ? null : handoffTo(state, humans, holder);
-  const viewer = holder ?? handoff ?? turnOf;
+  const gathered = !over && severalHumans && pickerOf(state) !== null;
+  const viewer = gathered ? (humans[turnOf] ? turnOf : onlyHuman) : (holder ?? handoff ?? turnOf);
   const view = useMemo(() => viewFor(state, viewer), [state, viewer]);
 
   const dispatch = useCallback((action: Action) => {
@@ -139,6 +145,11 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
       return advance(current, action, result.state);
     });
   }, []);
+
+  // Después de elegir, nadie sabe quién tiene el dispositivo.
+  useEffect(() => {
+    if (gathered) setHolder(null);
+  }, [gathered]);
 
   useEffect(() => saveMatch(over ? null : match), [match, over]);
 
@@ -176,6 +187,7 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
     myTurn,
     fighting: humans[viewer] && handoff === null && !battle && sideOf(state, viewer) !== null,
     whole: isShared(state, humans),
+    gathered,
     takeDevice: () => setHolder(handoff),
     closeBattle,
     dispatch,

@@ -7,6 +7,7 @@ import {
   MISSION_IDS,
   MISSIONS,
   RULES,
+  SIN_IDS,
   TACTIC_IDS,
   TACTICS,
   TACTICS_HAND,
@@ -25,6 +26,7 @@ import {
 } from "./battleText.ts";
 import { Dialog } from "./Dialog.tsx";
 import { GLOSSARY, MEANING } from "./glossary.ts";
+import { sinText } from "./help.ts";
 import { Die, Icon } from "./icons.tsx";
 import {
   BUILDING_TEXT,
@@ -35,6 +37,7 @@ import {
   needText,
   plural,
   resourceText,
+  SIN_TEXT,
   TECH_TEXT,
   techUnlock,
   UNIT_TEXT,
@@ -84,10 +87,25 @@ export function Rules({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </Chapter>
+        <Chapter title="Los siete pecados">
+          {sinText.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+          <ul className="plain">
+            {SIN_IDS.map((id) => (
+              <li key={id}>
+                <Icon name={id} size={24} />
+                <span>
+                  <b>{SIN_TEXT[id].name}.</b> {SIN_TEXT[id].effect}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Chapter>
         <Chapter title="Tu turno">
           <p>
-            Cosechas lo que dan tus sectores. Después haces {RULES.actionsPerTurn} acciones,
-            repetidas o no:
+            Cosechas lo que dan tus sectores y hace efecto tu pecado. Después haces{" "}
+            {RULES.actionsPerTurn} acciones, repetidas o no:
           </p>
           <ul>
             <li>

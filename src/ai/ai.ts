@@ -27,16 +27,22 @@ import {
   type MissionId,
   missionProgress,
   neighbors,
+  nextHarvest,
   noUnits,
   type Player,
   type PlayerId,
+  pickerOf,
   RULES,
   recruitCost,
   type Sector,
+  SIN_IDS,
+  SINS,
+  type SinId,
   type SpinRing,
   spinsOf,
   subtractUnits,
   type TechBranch,
+  turnActions,
   UNIT_TYPES,
   UNITS,
   type Units,
@@ -54,6 +60,8 @@ const CARD = 4.5;
 const SPENT = CARD * 0.5;
 /** Lo que vale una acción de más si queda con qué aprovecharla. */
 const ACTION = 3;
+/** Lo más que vale ahorrarse una acción que también se podría pagar. */
+const SPARE = 7;
 /** Lo que vale tener una tropa más, sin contar dónde está. */
 const TROOP = 4.8;
 /** Una acción que vale menos que esto no compensa gastarla. */
@@ -61,6 +69,7 @@ const MIN_ACTION_VALUE = 0.4;
 
 /** Elige una acción legal para el jugador de la vista, entre las que su nivel le deja ver. */
 export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
+  if (pickerOf(view) !== null) return chooseSin(view, skill);
   if (view.battle) return chooseTactic(view, skill, stakes(view));
   const before = position(view, view.viewer);
   const hope = missionHope(view);
@@ -69,7 +78,10 @@ export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
   let bestValue = MIN_ACTION_VALUE;
   for (const action of options) {
     if (action.type === "endTurn" || action.type === "claim") continue;
-    const value = actionValue(view, action, before) + missionValue(view, action, hope);
+    const value =
+      action.type === "borrow"
+        ? borrowValue(view, action.sin, before, hope)
+        : actionValue(view, action, before) + missionValue(view, action, hope);
     if (value > bestValue) {
       best = action;
       bestValue = value;
@@ -80,6 +92,57 @@ export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
   const claims = options.filter((action) => action.type === "claim");
   claims.sort((a, b) => MISSIONS[b.mission].dominion - MISSIONS[a.mission].dominion);
   return claims[0] ?? { type: "endTurn" };
+}
+
+/** Lo que vale para quien mira tener este pecado en un turno con este tablero. */
+function sinValue(view: GameView, sin: SinId, before: number, hope: number): number {
+  const { frees, brimstone = 0, cards = 0, claims = 0 } = SINS[sin];
+  const me = view.players[view.viewer];
+  if (frees) {
+    // Lo que da la mejor acción que ahorra, con un tope: sin el pecado también se podría hacer.
+    const ready = { ...view, actionsLeft: 0, boons: [...view.boons, sin] };
+    const values = legalActions(ready)
+      .filter((action) => frees.includes(action.type))
+      .map((action) => actionValue(view, action, before) + missionValue(view, action, hope));
+    const cap = view.actionsLeft > 0 ? SPARE : Number.POSITIVE_INFINITY;
+    return Math.min(cap, Math.max(0, ...values));
+  }
+  if (claims > 0) return missionHope({ ...view, boons: [...view.boons, sin] }) - hope;
+  const drawn = Math.min(cards, RULES.handLimit - me.hand.length);
+  const rich = withMe(view, { brimstone: me.brimstone + brimstone });
+  return brimstone * RESOURCE + missionHope(rich) - hope + drawn * CARD * 0.8;
+}
+
+/** Elige pecado imaginando que ya es su turno. */
+function chooseSin(view: GameView, skill: Skill): Action {
+  const me = view.viewer;
+  const { souls, brimstone } = nextHarvest(view, me);
+  const player = view.players[me];
+  const turn = {
+    ...withMe(view, { souls: player.souls + souls, brimstone: player.brimstone + brimstone }),
+    active: me,
+    actionsLeft: turnActions(view, me),
+    // Como si ya hubieran elegido todos.
+    sins: { ...view.sins },
+  };
+  for (const { id } of view.players) turn.sins[SIN_IDS[id]] = { by: id, souls: 0 };
+  const before = position(turn, me);
+  const hope = missionHope(turn);
+  const picks = legalActions(view).filter((action) => action.type === "pick");
+  const seen = picks.filter((action) => !overlooks(view, action, skill));
+  const worth = (sin: SinId) => sinValue(turn, sin, before, hope) + view.sins[sin].souls * RESOURCE;
+  return (seen.length > 0 ? seen : picks)
+    .map((action) => ({ action, value: worth(action.sin) }))
+    .reduce((a, b) => (b.value > a.value ? b : a)).action;
+}
+
+/** Lo que vale usar el pecado de un rival, que se queda con el pago. */
+function borrowValue(view: GameView, sin: SinId, before: number, hope: number): number {
+  // Un pecado que ahorra una acción solo hace falta cuando ya no quedan.
+  if (SINS[sin].frees && view.actionsLeft > 0) return 0;
+  const { souls } = view.players[view.viewer];
+  const paid = withMe(view, { souls: souls - RULES.sinPrice });
+  return sinValue(paid, sin, before, hope) - RULES.sinPrice * RESOURCE * 1.2;
 }
 
 /** Lo que valen las misiones a la vista según lo cerca que están. */
@@ -99,7 +162,7 @@ function missionHope(view: GameView): number {
   // Un rival puede llegar antes a las públicas.
   for (const mission of view.missions) add(mission, 0.75);
   for (const mission of view.players[me].missions) if (mission) add(mission, 1);
-  let claims = claimLimit(view, me) - view.claims;
+  let claims = claimLimit(view) - view.claims;
   for (const { value, lasts } of done.sort((a, b) => b.value - a.value)) {
     if (claims-- > 0) hope += value;
     else if (lasts) hope += value * 0.6 * time;

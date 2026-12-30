@@ -34,6 +34,8 @@ El linter rechaza que una capa importe de las que tiene a su izquierda, y que `e
 
 El estado es JSON: se guarda, se envía y se recupera sin pérdida. La semilla del azar vive dentro, así que la misma lista de acciones produce siempre la misma partida.
 
+Cada ronda empieza eligiendo pecado. `state.sins` dice quién tiene cada uno y cuántas almas guarda, y `pickerOf` a quién le toca elegir, que sale de ahí y del Dominio. Mientras alguien elige, `decider` lo devuelve a él y solo `pick` es legal; el primer turno empieza con la última elección. `state.boons` tiene los pecados que quien juega aún puede aprovechar, el suyo y el que haya pagado. `boonFor` dice cuál ahorra una acción.
+
 Una batalla en curso está en `state.battle`: las tropas que marchan, las tácticas de cada bando y las rondas jugadas. Mientras dura, `decider` devuelve a quien le toca elegir táctica y ninguna otra acción es legal. `battle.ts` juega una ronda a partir de dos ejércitos, dos tácticas y la semilla, sin mirar el tablero. `tactics.ts` tiene las caras de los dados y las 15 tácticas, y `combat.ts` calcula qué ejército presenta cada bando, con sus tecnologías y edificios.
 
 `viewFor` quita las manos y las misiones secretas de los rivales, las tácticas del otro bando, los mazos, la semilla, los giros futuros de la bolsa y el contenido de los sectores ocultos. Comprar una carta anota en la crónica quién compra, no qué carta es.
@@ -60,10 +62,11 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `Board.tsx` dibuja el tablero en SVG. Girar un anillo es una transformación de su grupo.
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
 - `BattleDialogs.tsx` dibuja la batalla: la elección de táctica, el resultado de cada ronda y el final. `battleText.ts` tiene los textos de tácticas y dados, y explica qué ha hecho cada uno en una ronda ya jugada. No decide nada: lee el resultado del motor, y un test compara las dos cosas en cientos de rondas.
+- `Sins.tsx` dibuja la elección de pecado, lo que queda por aprovechar en el turno y los pecados de los rivales que se pueden usar.
 - `Ending.tsx` dibuja el final: la clasificación, la historia de la partida y la revancha.
 - `newMatch.ts` crea las partidas de este dispositivo, también la revancha: mismas personas y nivel, con otro tablero y otro orden de turno.
 - `turn.ts` calcula cómo queda una partida local tras cada acción y al deshacerla.
-- `useMatch.ts` lleva la partida local. Con varias personas, quién tiene el dispositivo no se guarda: al recargar, la partida pide a quién dárselo y la IA espera, para no enseñar lo secreto de nadie.
+- `useMatch.ts` lleva la partida local. Con varias personas, quién tiene el dispositivo no se guarda: al recargar, la partida pide a quién dárselo y la IA espera, para no enseñar lo secreto de nadie. Elegir pecado es público, así que el dispositivo no cambia de manos hasta el primer turno: mientras tanto `gathered` oculta las manos y las misiones secretas de todos.
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida, y deshacer una acción quita lo que enseñó. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja. Dentro de una batalla, los consejos salen de `battleGuide.ts`, que lee la vista y la ronda, y los enseña `BattleDialogs.tsx`.
 - `sound.ts` decide qué suena y qué vibra con cada suceso del motor, y genera los sonidos con la API de audio del navegador. No hay ficheros de audio. Una batalla de quien mira la pantalla suena ronda a ronda, la primera vez que se enseña cada una, y no al llegar el suceso. De los rivales suenan solo batallas, misiones y giros, más bajo, y se callan si aún suena algo. El dispositivo recuerda si está apagado.
 - `help.ts` explica lo que se ve en la partida: qué hay en un sector, la ficha de cada demonio y la rueda. Escribe a partir de la vista y de los datos, así que no puede contar lo que esa persona no ve, y un edificio nuevo sale sin tocarlo. `HelpPanel.tsx` lo dibuja en desplegables y tiene `Why`, el motivo de un botón apagado. Ningún motivo va en `title`, que con el dedo no se ve.
@@ -113,7 +116,7 @@ El servidor borra la partida anterior al volver a la espera. Quien aún lee el f
 
 ### Reloj y ausencias
 
-- Un turno dura 3 minutos.
+- Un turno dura 3 minutos. Para elegir pecado hay 45 segundos, aparte del turno.
 - Quien es atacado tiene 45 segundos para elegir táctica en cada ronda. Mientras tanto, el turno del atacante se para.
 - Si alguien se cae en mitad de una batalla, la IA elige por él y la batalla sigue.
 - La IA juega por quien agota su tiempo o lleva 20 segundos desconectado cuando le toca. Al volver recupera su demonio, con 30 segundos como mínimo si es su turno. Ese mínimo se da una vez por turno: gastado y sin tiempo, sigue la IA y la persona recupera el mando en el turno siguiente.
@@ -137,7 +140,7 @@ El tercero cuenta los mensajes de todos y se guarda con la sala, para no olvidar
 
 Al pasarse, el servidor corta a quien envía. Quien tenga el enlace puede dejar así fuera a los demás, y mientras tanto la IA juega por ellos. El juego online está pensado para gente que se conoce.
 
-Una partida gasta unas 330 acciones, y pensar una jugada de la IA cuesta unos 6 ms de media y 150 como mucho. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma. Un mensaje que no cambia nada solo gasta cuando toca guardar la cuenta.
+Una partida gasta unas 450 acciones, y pensar una jugada de la IA cuesta unos 9 ms de media y 200 como mucho. El plan gratuito de Cloudflare permite 100.000 escrituras al día, y cada acción gasta dos: la sala y su alarma. Un mensaje que no cambia nada solo gasta cuando toca guardar la cuenta.
 
 Sin cuentas, nada impide que alguien entre con dos navegadores y lleve dos demonios.
 

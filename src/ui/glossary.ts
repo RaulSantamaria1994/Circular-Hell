@@ -1,8 +1,15 @@
 // Todos los símbolos del juego, por grupos, con una línea cada uno.
-import { BUILDING_IDS, BUILDINGS, RULES, type Terrain } from "../engine/index.ts";
+import { BUILDING_IDS, BUILDINGS, RULES, type SinId, type Terrain } from "../engine/index.ts";
 import { USE_TEXT } from "./help.ts";
 import type { Drawable } from "./icons.tsx";
-import { BUILDING_TEXT, CARD_TEXT, FACTION_TEXT, resourceText, UNIT_TEXT } from "./text.ts";
+import {
+  BUILDING_TEXT,
+  CARD_TEXT,
+  FACTION_TEXT,
+  resourceText,
+  SIN_TEXT,
+  UNIT_TEXT,
+} from "./text.ts";
 
 type Meaning = [name: string, line: string];
 
@@ -23,9 +30,10 @@ const unit = (id: keyof typeof UNIT_TEXT): Meaning => [
   `Tira el dado ${UNIT_TEXT[id].die}. ${UNIT_TEXT[id].note}`,
 ];
 const demon = (id: keyof typeof FACTION_TEXT): Meaning => [
-  `${FACTION_TEXT[id].name}, ${FACTION_TEXT[id].sin}`,
+  FACTION_TEXT[id].name,
   FACTION_TEXT[id].passive,
 ];
+const sin = (id: SinId): Meaning => [SIN_TEXT[id].name, SIN_TEXT[id].effect];
 
 /** Qué significa cada dibujo. Un dibujo nuevo sin explicar no compila. */
 export const MEANING: Record<Drawable, Meaning> = {
@@ -81,6 +89,14 @@ export const MEANING: Record<Drawable, Meaning> = {
   horn: ["Cuerno", "Un apoyo. Si ninguna táctica vence, decide quién tiene la superioridad."],
   miss: ["Hueso roto", "Un fallo. No hace nada."],
 
+  pride: sin("pride"),
+  greed: sin("greed"),
+  lust: sin("lust"),
+  envy: sin("envy"),
+  gluttony: sin("gluttony"),
+  wrath: sin("wrath"),
+  sloth: sin("sloth"),
+
   chain: card("chain"),
   bridge: card("bridge"),
   anchor: card("anchor"),
@@ -97,6 +113,11 @@ export const GLOSSARY: { title: string; intro?: string; icons: Drawable[] }[] = 
   {
     title: "Recursos y turno",
     icons: ["souls", "brimstone", "dominion", "cards", "action", "tech", "spin", "undo"],
+  },
+  {
+    title: "Pecados",
+    intro: "Cada ronda, cada demonio elige uno distinto.",
+    icons: ["pride", "greed", "lust", "envy", "gluttony", "wrath", "sloth"],
   },
   {
     title: "Sectores",
