@@ -11,6 +11,7 @@ import {
   inTruce,
   isDefended,
   isWheelHeld,
+  leadingSpin,
   nextHarvest,
   noUnits,
   type Player,
@@ -77,7 +78,7 @@ export const because = (what: string, reason: string | null) =>
 
 /** Para qué sirve cada recurso. */
 export const USE_TEXT = {
-  souls: "Las almas pagan tropas, cartas y el pecado de un rival.",
+  souls: "Las almas pagan tropas, cartas, el pecado de un rival y pujas por la rueda.",
   brimstone: "El azufre paga edificios, tecnología y cartas.",
   dominion: "Gana la partida quien tenga más Dominio.",
   cards: `Las cartas cambian el tablero o las reglas. Caben ${RULES.handLimit} en la mano.`,
@@ -257,13 +258,13 @@ const turnText =
   "Con el anillo viajan tropas, edificios y dueños. Cambian los vecinos de dentro y de fuera, y no los del mismo anillo.";
 
 function ringNote(view: GameView, { ring }: Sector): Note {
-  const { wheel } = view;
-  const next = wheel.ring === ring && !isWheelHeld(view);
+  const spin = leadingSpin(view);
+  const next = spin.ring === ring && !isWheelHeld(view);
   return {
     icon: "spin",
     title: capital(RING_TEXT[ring]),
     line: next
-      ? `Gira al acabar la ronda, ${spinText(wheel.spin)}.`
+      ? `Gira al acabar la ronda, ${spinText(spin.spin)}, si nadie puja más por otro giro.`
       : "No gira al acabar esta ronda.",
     more: [turnText, "También lo puede girar una carta o la habilidad de Leviatán."],
   };
@@ -399,9 +400,14 @@ export function demonNotes(view: GameView, id: PlayerId): Note[] {
   ];
 }
 
+/** Cómo se decide qué anillo gira. */
+export const wheelText =
+  "Al acabar la ronda gira lo que más almas tenga. Si empatan o nadie pone, gira lo que anuncia la rueda. Las almas que pongas se pierden.";
+
 /** La rueda y cuándo acaba la partida. */
 export function wheelNotes(view: GameView): Note[] {
-  const { wheel, round } = view;
+  const { round } = view;
+  const wheel = leadingSpin(view);
   const held = isWheelHeld(view);
   return [
     {
@@ -412,7 +418,7 @@ export function wheelNotes(view: GameView): Note[] {
         : `${capital(spinText(wheel.spin))}, cuando acabe la ronda.`,
       more: [
         turnText,
-        `La rueda anuncia el giro siguiente. No repite ninguno hasta que han salido todos, salvo que alguien juegue ${CARD_TEXT.clock.name}.`,
+        `La rueda anuncia un giro en cada ronda. No repite ninguno hasta que han salido todos, salvo que alguien juegue ${CARD_TEXT.clock.name}.`,
       ],
     },
     {

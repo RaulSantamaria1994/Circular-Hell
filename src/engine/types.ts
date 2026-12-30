@@ -155,6 +155,12 @@ export interface WheelFace {
   spin: Spin;
 }
 
+/** Almas que alguien ha puesto en un giro para que la rueda haga ese. */
+export interface Bid extends WheelFace {
+  player: PlayerId;
+  souls: number;
+}
+
 export type Side = "attack" | "defense";
 
 /** Clase de una táctica: cada una vence a otra. */
@@ -292,6 +298,7 @@ export type GameEvent = { id: number } & (
   /** Una misión pública que nadie ha cumplido deja sitio a otra. */
   | { type: "expire"; mission: MissionId }
   | { type: "wheel"; player: PlayerId; ring: SpinRing; spin: Spin }
+  | ({ type: "bid" } & Bid)
   | { type: "eruption"; player: PlayerId; sector: number }
   | { type: "defile"; player: PlayerId; sector: number }
   | { type: "awaken"; player: PlayerId; sector: number; previous: PlayerId | null }
@@ -362,7 +369,10 @@ export interface PublicState {
   sectors: Sector[];
   /** Pasos de 45° acumulados de cada anillo; el del trono es siempre 0. */
   rotation: [number, number, number, number];
+  /** El giro que anuncia la rueda. */
   wheel: WheelFace;
+  /** Las pujas de esta ronda, en orden. */
+  bids: Bid[];
   effects: Effect[];
   discard: CardId[];
   events: GameEvent[];
@@ -416,6 +426,8 @@ export type Action =
   /** Compra la primera carta del mazo sin saber cuál es. */
   | { type: "buy" }
   | { type: "twist"; ring: SpinRing; spin: Spin }
+  /** Pone almas en un giro de la rueda. */
+  | { type: "bid"; ring: SpinRing; spin: Spin; souls: number }
   /** Elige táctica para la próxima ronda de la batalla, o para varias en orden. */
   | { type: "tactic"; tactics: TacticId[] }
   | { type: "endTurn" };

@@ -13,6 +13,8 @@ function idea(action: Action): string {
       return `march ${action.to}`;
     case "recruit":
       return `recruit ${action.sector}`;
+    case "bid":
+      return `bid ${action.ring} ${action.spin}`;
     case "card":
       return `card ${action.card}`;
     default:

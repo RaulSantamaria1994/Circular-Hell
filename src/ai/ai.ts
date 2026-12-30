@@ -20,6 +20,9 @@ import {
   inTruce,
   isDefended,
   isEclipsed,
+  isSameSpin,
+  isWheelHeld,
+  leadingSpin,
   legalActions,
   levelsOf,
   MISSION_IDS,
@@ -46,6 +49,8 @@ import {
   UNIT_TYPES,
   UNITS,
   type Units,
+  WHEEL_FACES,
+  type WheelFace,
   yieldOf,
 } from "../engine/index.ts";
 import { clashAt, forecast, HIDDEN_GUARDIAN } from "./forecast.ts";
@@ -64,6 +69,8 @@ const ACTION = 3;
 const SPARE = 7;
 /** Lo que vale tener una tropa más, sin contar dónde está. */
 const TROOP = 4.8;
+/** Parte de lo que mejora un giro que se cuenta al pujar por él: otro puede pujar más. */
+const BID = 0.6;
 /** Una acción que vale menos que esto no compensa gastarla. */
 const MIN_ACTION_VALUE = 0.4;
 
@@ -77,7 +84,7 @@ export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
   let best: Action | null = null;
   let bestValue = MIN_ACTION_VALUE;
   for (const action of options) {
-    if (action.type === "endTurn" || action.type === "claim") continue;
+    if (["endTurn", "claim", "bid"].includes(action.type)) continue;
     const value =
       action.type === "borrow"
         ? borrowValue(view, action.sin, before, hope)
@@ -87,11 +94,44 @@ export function chooseAction(view: GameView, skill: Skill = "hard"): Action {
       bestValue = value;
     }
   }
-  if (best) return best;
+  const next = chooseBid(view, options, before, bestValue) ?? best;
+  if (next) return next;
   // Las misiones se cumplen al final: durante el turno puede aparecer una mejor.
   const claims = options.filter((action) => action.type === "claim");
   claims.sort((a, b) => MISSIONS[b.mission].dominion - MISSIONS[a.mission].dominion);
   return claims[0] ?? { type: "endTurn" };
+}
+
+/** Las almas justas para que gane un giro mejor, si eso vale más que `floor`, lo mejor que hay que hacer. */
+function chooseBid(
+  view: GameView,
+  options: Action[],
+  before: number,
+  floor: number,
+): Action | null {
+  const now = leadingSpin(view);
+  const worth = ({ ring, spin }: WheelFace) =>
+    isWheelHeld(view, { ring, spin }) ? 0 : spinValue(view, [[ring, spin]], before);
+  const wins = (bid: WheelFace & { souls: number }) =>
+    isSameSpin(
+      leadingSpin({ ...view, bids: [...view.bids, { ...bid, player: view.viewer }] }),
+      bid,
+    );
+  const current = worth(now);
+  let best: Action | null = null;
+  let bestValue = floor;
+  for (const face of WHEEL_FACES) {
+    if (isSameSpin(face, now)) continue;
+    // Van de menos a más almas: la primera que gana es la más barata.
+    const bid = options.find((o) => o.type === "bid" && isSameSpin(o, face) && wins(o));
+    if (bid?.type !== "bid") continue;
+    const value = (worth(face) - current) * BID - bid.souls * RESOURCE;
+    if (value > bestValue) {
+      best = bid;
+      bestValue = value;
+    }
+  }
+  return best;
 }
 
 /** Lo que vale para quien mira tener este pecado en un turno con este tablero. */

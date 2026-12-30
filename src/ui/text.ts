@@ -407,8 +407,9 @@ export function sectorName(state: Pick<PublicState, "players">, sector: Sector):
   }
 }
 
+export const sideText = (steps: number) => (steps > 0 ? "a derechas" : "a izquierdas");
 export const spinText = (steps: number) =>
-  `${plural(Math.abs(steps), "paso", "pasos")} ${steps > 0 ? "a derechas" : "a izquierdas"}`;
+  `${plural(Math.abs(steps), "paso", "pasos")} ${sideText(steps)}`;
 
 /** El nombre de un sector dentro de una frase. */
 export function placeText(state: Pick<PublicState, "players" | "sectors">, id: number): string {
@@ -517,6 +518,8 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
       return `Nadie ha cumplido misiones públicas: se va ${MISSION_TEXT[event.mission].name}.`;
     case "wheel":
       return `${who} truca la rueda: girará el ${RING_TEXT[event.ring]}, ${spinText(event.spin)}.`;
+    case "bid":
+      return `${who} pone ${resourceText("souls", event.souls)} para que gire el ${RING_TEXT[event.ring]}, ${sideText(event.spin)}.`;
     case "eruption":
       return `${who} aumenta lo que da: ${at(event.sector)}.`;
     case "defile":

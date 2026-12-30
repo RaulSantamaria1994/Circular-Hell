@@ -165,7 +165,9 @@ describe("explicación de un sector", () => {
     const state = openGame();
     state.wheel = { ring: 2, spin: 1 };
     const line = (ring: number) => notesOf(state, sectorAt(state, ring, 0)).at(-1)?.line;
-    expect(line(2)).toBe("Gira al acabar la ronda, 1 paso a derechas.");
+    expect(line(2)).toBe(
+      "Gira al acabar la ronda, 1 paso a derechas, si nadie puja más por otro giro.",
+    );
     expect(line(1)).toBe("No gira al acabar esta ronda.");
     state.effects = [{ player: 0, card: "anchor", ring: 2 }];
     expect(line(2)).toBe("No gira al acabar esta ronda.");
