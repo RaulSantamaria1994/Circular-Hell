@@ -64,7 +64,7 @@ export function Menu({
           En este dispositivo: toca los demonios que llevan personas. La IA juega el resto.
         </legend>
         {FACTION_IDS.map((faction) => {
-          const { name, sin, passive } = FACTION_TEXT[faction];
+          const { name, passive } = FACTION_TEXT[faction];
           const human = humans.includes(faction);
           return (
             <button
@@ -77,7 +77,6 @@ export function Menu({
               <Icon name={faction} size={56} />
               <span>
                 <b>{name}</b>
-                <i>{sin}</i>
                 <small>{passive}</small>
               </span>
               <em>{human ? "Persona" : "IA"}</em>

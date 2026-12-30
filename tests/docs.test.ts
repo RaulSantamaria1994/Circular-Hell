@@ -10,6 +10,7 @@ import {
   MISSION_IDS,
   MISSIONS,
   RULES,
+  SIN_IDS,
   TACTIC_IDS,
   TACTICS,
   TACTICS_HAND,
@@ -32,6 +33,7 @@ import {
   MISSION_TEXT,
   needText,
   resourceText,
+  SIN_TEXT,
   TECH_TEXT,
   techUnlock,
   UNIT_TEXT,
@@ -43,9 +45,10 @@ it("docs/REGLAS.md repite las tablas de los datos del juego", () => {
   const row = (...cells: (string | number)[]) => `| ${cells.join(" | ")} |`;
   const expected = [
     ...FACTION_IDS.map((id) => {
-      const { name, sin, passive } = FACTION_TEXT[id];
-      return row(name, sin, passive);
+      const { name, passive } = FACTION_TEXT[id];
+      return row(name, passive);
     }),
+    ...SIN_IDS.map((id) => row(SIN_TEXT[id].name, SIN_TEXT[id].effect)),
     ...UNIT_TYPES.map((id) => {
       const { name, die, note } = UNIT_TEXT[id];
       const faces = [1, 2, 3, 4, 5, 6].map((value) => FACE_TEXT[faceOf(id, value, false)]);

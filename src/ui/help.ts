@@ -18,6 +18,7 @@ import {
   RULES,
   type Sector,
   secretLimit,
+  sinOf,
   TECH_BRANCHES,
   type Terrain,
   TILES,
@@ -40,6 +41,7 @@ import {
   plural,
   RING_TEXT,
   resourceText,
+  SIN_TEXT,
   sectorName,
   spinText,
   TECH_TEXT,
@@ -288,6 +290,14 @@ export function sectorNotes(view: GameView, sector: Sector): Note[] {
   return notes;
 }
 
+/** Cómo funcionan los pecados. */
+export const sinText = [
+  "Cada ronda, cada demonio elige un pecado distinto. Empieza quien tiene menos Dominio y, si empatan, quien juega más tarde.",
+  "Hace efecto solo, al empezar su turno, después de la cosecha. Lo que no se usa se pierde al acabarlo.",
+  `Una vez por turno se puede usar el pecado de un rival, pagándole ${resourceText("souls", RULES.sinPrice)}.`,
+  `Cada pecado que nadie elige guarda ${resourceText("souls", RULES.sinSouls)} más en cada ronda. Se las queda todas quien lo elija después.`,
+];
+
 /** La ficha de un demonio. Solo cuenta lo que ven todos. */
 export function demonNotes(view: GameView, id: PlayerId): Note[] {
   const player = view.players[id];
@@ -297,6 +307,7 @@ export function demonNotes(view: GameView, id: PlayerId): Note[] {
   const types = typesOf(units);
   const harvest = nextHarvest(view, id);
   const known = TECH_BRANCHES.filter((branch) => player.tech[branch] > 0);
+  const sin = sinOf(view, id);
   const gains = (amount: string) => `Su próxima cosecha da ${amount}.`;
   return [
     {
@@ -307,6 +318,12 @@ export function demonNotes(view: GameView, id: PlayerId): Note[] {
         `Sale de las misiones y del Trono, que da ${RULES.throneDominion} en cada cosecha.`,
         goalText,
       ],
+    },
+    {
+      icon: sin ?? "unknown",
+      title: sin ? SIN_TEXT[sin].name : "Sin pecado todavía",
+      line: sin ? SIN_TEXT[sin].effect : "Lo elige al empezar la ronda.",
+      more: sinText,
     },
     {
       icon: "souls",

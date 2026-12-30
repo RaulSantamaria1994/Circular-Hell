@@ -22,6 +22,8 @@ import {
   type Ring,
   RULES,
   type Sector,
+  SINS,
+  type SinId,
   type TechBranch,
   UNIT_TYPES,
   UNITS,
@@ -43,27 +45,37 @@ export const cardPriceText = (faction: FactionId) => {
     .join(" y ");
 };
 
-export const FACTION_TEXT: Record<FactionId, { name: string; sin: string; passive: string }> = {
+export const FACTION_TEXT: Record<FactionId, { name: string; passive: string }> = {
   baal: {
     name: "Baal",
-    sin: "Ira",
     passive: `Saquea ${resourceText("souls", FACTIONS.baal.plunder)} en cada ataque que gana.`,
   },
   mammon: {
     name: "Mammón",
-    sin: "Avaricia",
     passive: `Cosecha ${FACTIONS.mammon.brimstone} azufre más en cada turno y cada carta le cuesta ${FACTIONS.mammon.cardDiscount} azufre menos.`,
   },
   belcebu: {
     name: "Belcebú",
-    sin: "Gula",
     passive: `Devora a sus caídos: gana ${FACTIONS.belcebu.soulsPerOwnDeath} alma por cada tropa suya que muere, hasta ${FACTIONS.belcebu.soulsPerBattle} por batalla.`,
   },
   leviatan: {
     name: "Leviatán",
-    sin: "Envidia",
     passive: `Una vez por turno gira gratis un anillo un paso y gana ${FACTIONS.leviatan.twistSouls} alma.`,
   },
+};
+
+const { pride, greed, lust } = SINS;
+export const SIN_TEXT: Record<SinId, { name: string; effect: string }> = {
+  pride: {
+    name: "Soberbia",
+    effect: `Puedes cumplir ${plural(pride.claims ?? 0, "misión", "misiones")} más.`,
+  },
+  greed: { name: "Avaricia", effect: `Ganas ${resourceText("brimstone", greed.brimstone ?? 0)}.` },
+  lust: { name: "Lujuria", effect: `Robas ${plural(lust.cards ?? 0, "carta", "cartas")}.` },
+  envy: { name: "Envidia", effect: "Investigas una vez sin gastar acción." },
+  gluttony: { name: "Gula", effect: "Invocas una vez sin gastar acción." },
+  wrath: { name: "Ira", effect: "Marchas una vez sin gastar acción." },
+  sloth: { name: "Pereza", effect: "Construyes o mejoras una vez sin gastar acción." },
 };
 
 /** `die` es el color de su dado. */
@@ -464,6 +476,16 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
       ];
       if (event.dominion > 0) parts.push(`${event.dominion} Dominio`);
       return `${who} cosecha ${parts.join(", ")}.`;
+    }
+    case "pick": {
+      const extra = event.souls > 0 ? ` y gana ${resourceText("souls", event.souls)}` : "";
+      return `${who} elige ${SIN_TEXT[event.sin].name}${extra}.`;
+    }
+    case "sin": {
+      const { name } = SIN_TEXT[event.sin];
+      return event.from === null
+        ? `Hace efecto el pecado de ${who}: ${name}.`
+        : `${who} usa ${name} y paga ${resourceText("souls", RULES.sinPrice)} ${toPlayer(state, event.from)}.`;
     }
     case "undo":
       return `${who} deshace su última acción.`;

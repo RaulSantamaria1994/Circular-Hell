@@ -58,6 +58,16 @@ export type FeatMissionId =
   | "holdout";
 export type MissionId = StandingMissionId | FeatMissionId;
 
+/** Los siete pecados: soberbia, avaricia, lujuria, envidia, gula, ira y pereza. */
+export type SinId = "pride" | "greed" | "lust" | "envy" | "gluttony" | "wrath" | "sloth";
+/** Un pecado en esta ronda. */
+export interface Sin {
+  /** Quién lo ha elegido. */
+  by: PlayerId | null;
+  /** Almas que se queda quien lo elija. */
+  souls: number;
+}
+
 /** Lo que el jugador activo ha hecho en su turno. */
 export interface Feats {
   /** Batallas ganadas al atacar a otro demonio. */
@@ -252,6 +262,10 @@ export type GameEvent = { id: number } & (
     }
   /** Se ha vuelto atrás: lo último que hizo este jugador ya no vale. */
   | { type: "undo"; player: PlayerId }
+  /** Alguien elige pecado y se queda las almas que tenía encima. */
+  | { type: "pick"; player: PlayerId; sin: SinId; souls: number }
+  /** Un pecado hace efecto. `from` es el rival al que se le ha pagado por él. */
+  | { type: "sin"; player: PlayerId; sin: SinId; from: PlayerId | null }
   | { type: "march"; player: PlayerId; from: number; to: number; units: Units }
   | { type: "reveal"; player: PlayerId; sector: number }
   | { type: "capture"; player: PlayerId; sector: number; previous: PlayerId | null }
@@ -331,6 +345,11 @@ export interface PublicState {
   passiveUsed: boolean;
   /** Si ya ha marchado algún ejército este turno. */
   marched: boolean;
+  sins: Record<SinId, Sin>;
+  /** Pecados que hacen efecto este turno. Los que ahorran una acción se quitan al usarlos. */
+  boons: SinId[];
+  /** Si ya ha usado este turno el pecado de un rival. */
+  borrowed: boolean;
   feats: Feats;
   battle: Battle | null;
   /** Misiones cumplidas este turno. */
@@ -379,6 +398,10 @@ export interface CardTarget {
 }
 
 export type Action =
+  /** Elige pecado al empezar la ronda. */
+  | { type: "pick"; sin: SinId }
+  /** Usa el pecado de un rival y se lo paga. */
+  | { type: "borrow"; sin: SinId }
   | { type: "march"; from: number; to: number; units: Units }
   | { type: "recruit"; sector: number; units: Units }
   | { type: "build"; sector: number; building: BuildingId }

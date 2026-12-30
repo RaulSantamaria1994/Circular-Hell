@@ -9,15 +9,17 @@ import {
   type MissionId,
   missionProgress,
   type PublicState,
+  pickerOf,
   RULES,
   type Sector,
 } from "../engine/index.ts";
 import type { Match } from "./storage.ts";
-import { cardPriceText, MISSION_TEXT, TAB_TEXT, type Tab } from "./text.ts";
+import { cardPriceText, MISSION_TEXT, resourceText, TAB_TEXT, type Tab } from "./text.ts";
 
 /** Las lecciones de la primera partida, en orden. */
 export const LESSON_IDS = [
   "goal",
+  "sin",
   "march",
   "build",
   "recruit",
@@ -26,6 +28,7 @@ export const LESSON_IDS = [
   "missions",
   "battle",
   "cards",
+  "borrow",
   "research",
   "duel",
   "claim",
@@ -94,6 +97,12 @@ export const LESSONS: Record<LessonId, Lesson> = {
     title: "Eres Baal",
     text: `Gana quien tenga más Dominio cuando alguien llegue a ${RULES.dominionGoal}. Sale de cumplir misiones y de tener el Trono, en el centro.`,
     now: () => "Tu ciudadela es el sector del borde con tus tropas.",
+  },
+  sin: {
+    title: "Elige pecado",
+    text: "Cada ronda eliges uno, y te ayuda en tu turno. Los que no gastan acción te dejan hacer más cosas.",
+    wants: (_, action) => action.type === "pick",
+    now: () => "Pulsa Elegir pecado.",
   },
   march: {
     title: "Marcha",
@@ -165,6 +174,16 @@ export const LESSONS: Record<LessonId, Lesson> = {
     blocked: "Te faltan almas o azufre para comprar una: acaba el turno para cosechar más.",
     tab: "hand",
   },
+  borrow: {
+    title: "Usa el pecado de un rival",
+    text: `Una vez por turno puedes usar el de otro demonio. Le pagas ${resourceText("souls", RULES.sinPrice)} y hace el mismo efecto que el tuyo.`,
+    wants: (_, action) => action.type === "borrow",
+    now: ({ sector }) =>
+      sector
+        ? "Cierra el sector y abre Usar el pecado de un rival."
+        : "Abre Usar el pecado de un rival y elige uno.",
+    blocked: "Te faltan almas: acaba el turno para cosechar más.",
+  },
   research: {
     title: "Investiga",
     text: "Cada nivel de tecnología abre un edificio especial, mejora un tipo de tropa o te ahorra acciones. Con Guerra I puedes levantar el Coliseo; con Industria I, la Forja.",
@@ -228,6 +247,8 @@ export function promptOf(id: LessonId, desk: Desk): { now: string; hints: number
   const spent = view.actionsLeft === 0;
 
   if (!myTurn) return say("Juegan tus rivales. Espera tu turno.");
+  if (pickerOf(view) !== null && id !== "goal")
+    return say("Antes de los turnos se elige pecado: pulsa Elegir pecado.");
   if (confirming) return say("Confirma la marcha o cancélala, más abajo.");
 
   const options = legalActions(view).filter((action) => leads?.(view, action));

@@ -13,7 +13,18 @@ import {
 } from "../src/engine/index.ts";
 import { record } from "../src/engine/story.ts";
 import { rematch } from "../src/ui/newMatch.ts";
-import { act, army, finish, lastEvent, openGame, place, sectorAt, withDice } from "./helpers.ts";
+import {
+  act,
+  army,
+  endTurn,
+  finish,
+  lastEvent,
+  openGame,
+  place,
+  sectorAt,
+  startGame,
+  withDice,
+} from "./helpers.ts";
 
 /** Dominio de cada demonio según los tres orígenes. */
 const sums = ({ story }: GameState) =>
@@ -90,8 +101,8 @@ it("el ataque a un Bastión sin tropas cuenta con las bajas de quien ataca", () 
 });
 
 it("una partida empezada antes de contarse se puede seguir, sin historia", () => {
-  const { story: _story, ...rest } = createGame({ seed: 4 });
-  const next = act(rest, { type: "endTurn" });
+  const { story: _story, ...rest } = startGame({ seed: 4 });
+  const next = endTurn(rest);
   expect(next.story).toBeUndefined();
   expect(next.active).toBe(1);
 });

@@ -11,6 +11,7 @@ import {
   isWheelHeld,
   nextHarvest,
   noUnits,
+  pickerOf,
   RULES,
   type SpinRing,
   spinLimit,
@@ -25,7 +26,7 @@ import { Clock } from "./Clock.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { Ending } from "./Ending.tsx";
 import { GuidePanel } from "./GuidePanel.tsx";
-import { lessonOf, promptOf } from "./guide.ts";
+import { LESSONS, lessonOf, promptOf } from "./guide.ts";
 import { Hand } from "./Hand.tsx";
 import { HelpDialog, type Sheet, Why } from "./HelpPanel.tsx";
 import { because } from "./help.ts";
@@ -43,6 +44,7 @@ import {
 } from "./plan.ts";
 import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
+import { SinChoice, Sins, SinTag } from "./Sins.tsx";
 import { type Heard, setSound, soundOn } from "./sound.ts";
 import {
   AIM_TEXT,
@@ -84,7 +86,11 @@ export function Game({
   onRules: () => void;
   onRematch: () => void;
 }) {
-  const { view, myTurn, turnOf, handoff, battle, over, online } = game;
+  const { view, turnOf, handoff, battle, over, online } = game;
+  const picking = !over && pickerOf(view) !== null;
+  /** Toca elegir pecado a alguien de esta pantalla. Los turnos empiezan después. */
+  const choosing = picking && game.myTurn;
+  const myTurn = game.myTurn && !picking;
   const clock = online?.until != null && !over && <Clock until={online.until} />;
   const [selected, setSelected] = useState<number | null>(null);
   const [marching, setMarching] = useState<Units>(noUnits);
@@ -100,6 +106,9 @@ export function Game({
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  /** Si la elección de pecado está abierta, y en qué momento se decidió. */
+  const [choice, setChoice] = useState({ at: "", open: true });
+  const choiceAt = `${view.round} ${turnOf}`;
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const me = view.players[view.viewer];
   const sector = selected === null ? null : view.sectors[selected];
@@ -176,7 +185,12 @@ export function Game({
   const lesson = game.guide && !over ? lessonOf(game.guide) : undefined;
   const confirming = intent.type === "attack";
   const ready = targets.size > 0;
-  const prompt = lesson && promptOf(lesson, { view, myTurn, sector, ready, tab, confirming });
+  const prompt =
+    lesson && promptOf(lesson, { view, myTurn: game.myTurn, sector, ready, tab, confirming });
+
+  // En la primera partida, antes se lee de qué va el juego.
+  const choiceOpen =
+    choosing && !battle && (choice.at === choiceAt ? choice.open : lesson !== "goal");
 
   return (
     <main className={`game of-${me.faction}`}>
@@ -241,10 +255,16 @@ export function Game({
           <button
             type="button"
             className="primary"
-            disabled={!myTurn}
-            onClick={() => send({ type: "endTurn" })}
+            disabled={!game.myTurn}
+            onClick={() =>
+              choosing ? setChoice({ at: choiceAt, open: true }) : send({ type: "endTurn" })
+            }
           >
-            {myTurn ? "Acabar turno" : `Juega ${playerName(view, turnOf)}`}
+            {choosing
+              ? "Elegir pecado"
+              : myTurn
+                ? "Acabar turno"
+                : `${picking ? "Elige" : "Juega"} ${playerName(view, turnOf)}`}
             {clock}
           </button>
         </div>
@@ -253,7 +273,7 @@ export function Game({
           <GuidePanel
             lesson={lesson}
             now={prompt.now}
-            onRead={myTurn ? () => game.read(lesson) : undefined}
+            onRead={game.myTurn ? () => game.read(lesson) : undefined}
             onStop={game.stopGuide}
           />
         )}
@@ -277,7 +297,10 @@ export function Game({
             onClose={() => select(null)}
           />
         )}
-        {intent.type === "none" && !sector && (
+        {intent.type === "none" && !sector && game.gathered && (
+          <p>Se elige a la vista de todos. Tus cartas y misiones vuelven en tu turno.</p>
+        )}
+        {intent.type === "none" && !sector && !game.gathered && (
           <>
             {myTurn && (
               <div className="orders">
@@ -315,6 +338,7 @@ export function Game({
                 <p>Toca un sector tuyo para marchar, invocar, construir o mejorar un edificio.</p>
               </div>
             )}
+            {myTurn && <Sins view={view} onAction={send} />}
             <div className="segments">
               {(Object.keys(TAB_TEXT) as Tab[]).map((id) => (
                 <button key={id} type="button" aria-pressed={id === tab} onClick={() => setTab(id)}>
@@ -389,6 +413,17 @@ export function Game({
           learned={game.guide}
           onSeen={(rounds) => setWatched({ battle: battleId(view), rounds })}
           onChoose={(tactics) => send({ type: "tactic", tactics })}
+        />
+      )}
+      {choiceOpen && (
+        <SinChoice
+          key={choiceAt}
+          view={view}
+          chooser={turnOf}
+          clock={clock}
+          tip={lesson === "sin" ? LESSONS.sin.text : undefined}
+          onPick={(sin) => send({ type: "pick", sin })}
+          onLook={() => setChoice({ at: choiceAt, open: false })}
         />
       )}
       {handoff !== null && (
@@ -478,6 +513,7 @@ function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) =>
                 ))}
               </span>
               <strong title={`Dominio, de ${RULES.dominionGoal}`}>{player.dominion}</strong>
+              <SinTag view={view} id={player.id} choosing={player.id === turnOf} />
               <span className="detail">
                 <span title="Almas">
                   <Icon name="souls" size={14} /> {player.souls}

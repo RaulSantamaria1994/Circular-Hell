@@ -43,15 +43,9 @@ export function HelpDialog({
   onClose: () => void;
 }) {
   const faction = sheet === "wheel" ? null : view.players[sheet].faction;
-  const { name, sin, passive } = faction
-    ? FACTION_TEXT[faction]
-    : { name: "La rueda", sin: null, passive: null };
+  const { name, passive } = faction ? FACTION_TEXT[faction] : { name: "La rueda", passive: null };
   return (
-    <Dialog
-      title={sin ? `${name}, ${sin}` : name}
-      className={faction ? `help of-${faction}` : "help"}
-      onClose={onClose}
-    >
+    <Dialog title={name} className={faction ? `help of-${faction}` : "help"} onClose={onClose}>
       {passive && <p>{passive}</p>}
       <Notes notes={sheet === "wheel" ? wheelNotes(view) : demonNotes(view, sheet)} />
       <button type="button" className="primary sticky" onClick={onClose}>

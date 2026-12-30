@@ -9,7 +9,7 @@ import {
   undo,
   viewFor,
 } from "../src/engine/index.ts";
-import { act, army, sectorAt } from "./helpers.ts";
+import { act, army, sectorAt, startGame } from "./helpers.ts";
 
 const without = ({ events: _, nextEvent: __, ...state }: GameState) => state;
 /** Lo que alguien puede llegar a saber: manos, misiones, sectores y dados. */
@@ -58,7 +58,7 @@ it("en partidas enteras se vuelve atrás sin perder nada y sin haber averiguado 
 }, 30_000);
 
 it("deshacer no cambia el estado que recibe ni el recordado", () => {
-  const start = createGame({ seed: 4 });
+  const start = startGame({ seed: 4 });
   const { id } = sectorAt(start, 3, 0);
   const state = act(start, { type: "recruit", sector: id, units: army({ imp: 1 }) });
   const [to] = remember([], start, state);

@@ -11,6 +11,7 @@ import {
   type FactionId,
   type GameState,
   type PlayerId,
+  pickerOf,
   remember,
   type Seed,
   undo,
@@ -23,6 +24,8 @@ const SECOND = 1000;
 /** Milisegundos de cada espera. */
 export const TIMES = {
   turn: 180 * SECOND,
+  /** Para elegir pecado al empezar la ronda. */
+  pick: 45 * SECOND,
   /** Para elegir táctica en cada ronda cuando te atacan. */
   defense: 45 * SECOND,
   /** Lo que se espera a quien se desconecta cuando le toca. */
@@ -181,7 +184,7 @@ export function handle(
       room.state = createGame({ seed: random.rng, factions });
       for (const { key, faction } of room.seats) if (key) room.owners.push({ key, faction });
       room.movedAt = now;
-      room.deadline = now + TIMES.turn;
+      room.deadline = now + TIMES.pick;
       // Una sala creada con una versión anterior no trae este dato.
       room.turnLeft = null;
       return null;
@@ -309,9 +312,10 @@ function apply(room: Room, action: Action, now: number, seed: Seed): string | nu
   room.move++;
   room.movedAt = now;
 
-  const defending = decider(state) !== state.active;
-  if (state.round !== before.round || state.active !== before.active) {
-    room.deadline = now + TIMES.turn;
+  const picking = pickerOf(state) !== null;
+  const defending = state.battle !== null && decider(state) !== state.active;
+  if (picking || pickerOf(before) !== null || state.active !== before.active) {
+    room.deadline = now + (picking ? TIMES.pick : TIMES.turn);
     room.turnLeft = null;
     room.extended = [];
     for (const seat of room.seats) {

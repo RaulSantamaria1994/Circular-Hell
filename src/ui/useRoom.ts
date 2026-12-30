@@ -155,6 +155,7 @@ export function useOnlineMatch(
     myTurn,
     fighting,
     whole: false,
+    gathered: false,
     takeDevice: () => undefined,
     closeBattle,
     dispatch: (action: Action) => once({ type: "act", move, action }),

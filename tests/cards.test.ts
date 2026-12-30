@@ -23,11 +23,11 @@ import {
   viewFor,
 } from "../src/engine/index.ts";
 import { cardPriceText } from "../src/ui/text.ts";
-import { act, army, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
+import { act, army, endTurn, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
 
 const BUY = { type: "buy" } as const;
 const pass = (state: GameState, turns = 1): GameState =>
-  turns === 0 ? state : pass(act(state, { type: "endTurn" }), turns - 1);
+  turns === 0 ? state : pass(endTurn(state), turns - 1);
 
 /** Juega una carta con el tablero abierto. */
 const playCard = (

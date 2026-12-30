@@ -1,6 +1,6 @@
 import { type Board, countUnits, neighbors, SLOTS, slotsOf } from "./board.ts";
 import { eliteOf, levelsOf } from "./combat.ts";
-import { BUILDINGS, MISSIONS, RULES, TECH_BRANCHES, type UNITS } from "./data.ts";
+import { BUILDINGS, MISSIONS, RULES, SINS, TECH_BRANCHES, type UNITS } from "./data.ts";
 import type { MissionId, Player, PlayerId, PublicState, Requirement, Terrain } from "./types.ts";
 
 type Table = Board & Pick<PublicState, "players" | "feats" | "active">;
@@ -10,9 +10,10 @@ export function hasTech(player: Player, need: Requirement | null): boolean {
   return !need || player.tech[need.branch] >= need.level;
 }
 
-/** Cuántas misiones puede cumplir un jugador en un turno. */
-export const claimLimit = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
-  RULES.claimsPerTurn[levelsOf(state, player, "pandemonium")];
+/** Cuántas misiones puede cumplir en este turno quien juega. */
+export const claimLimit = (state: Pick<PublicState, "sectors" | "active" | "boons">) =>
+  RULES.claimsPerTurn[levelsOf(state, state.active, "pandemonium")] +
+  state.boons.reduce((sum, sin) => sum + (SINS[sin].claims ?? 0), 0);
 
 /** Cuántas misiones secretas repone un jugador en su cosecha. */
 export const secretLimit = (state: Pick<PublicState, "sectors">, player: PlayerId) =>

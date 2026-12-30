@@ -11,7 +11,17 @@ import {
   type Sector,
   type Terrain,
 } from "../src/engine/index.ts";
-import { act, army, lastEvent, openGame, place, reasonFor, sectorAt, withDice } from "./helpers.ts";
+import {
+  act,
+  army,
+  endTurn,
+  lastEvent,
+  openGame,
+  place,
+  reasonFor,
+  sectorAt,
+  withDice,
+} from "./helpers.ts";
 
 /** Reparte misiones concretas y deja las demás en el mazo. */
 function deal(state: GameState, open: MissionId[], secret: MissionId[] = []): GameState {
@@ -22,7 +32,7 @@ function deal(state: GameState, open: MissionId[], secret: MissionId[] = []): Ga
   return state;
 }
 const pass = (state: GameState, turns = 1): GameState =>
-  turns === 0 ? state : pass(act(state, { type: "endTurn" }), turns - 1);
+  turns === 0 ? state : pass(endTurn(state), turns - 1);
 const claim = (mission: MissionId) => ({ type: "claim", mission }) as const;
 
 describe("misiones", () => {

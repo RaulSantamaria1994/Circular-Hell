@@ -2,20 +2,44 @@ import {
   type Action,
   applyAction,
   createGame,
+  type GameConfig,
   type GameEvent,
   type GameState,
   legalActions,
   noUnits,
   type PlayerId,
+  pickerOf,
   type Sector,
+  type SinId,
   type Units,
 } from "../src/engine/index.ts";
 
 export const army = (units: Partial<Units>): Units => ({ ...noUnits(), ...units });
 
+/** Los cuatro eligen pecado: Baal, si juega primero, se queda con Soberbia. */
+export function choose(state: GameState): GameState {
+  const free: SinId[] = ["sloth", "gluttony", "envy", "pride", "lust", "greed", "wrath"];
+  let next = state;
+  while (pickerOf(next) !== null) {
+    const sin = free.find((id) => next.sins[id].by === null) as SinId;
+    next = act(next, { type: "pick", sin });
+  }
+  return next;
+}
+
+/** Pasa la elección de pecado, sin que nadie saque nada de ella en el turno que empieza. */
+export const settle = (state: GameState): GameState =>
+  pickerOf(state) === null ? state : { ...choose(state), boons: [] };
+
+/** Una partida en el primer turno. */
+export const startGame = (config: GameConfig): GameState => settle(createGame(config));
+
+/** Acaba el turno y, si empieza otra ronda, pasa la elección de pecado. */
+export const endTurn = (state: GameState): GameState => settle(act(state, { type: "endTurn" }));
+
 /** Partida con todos los sectores a la vista, sin guardianes y sin cartas en mano. */
 export function openGame(seed = 7): GameState {
-  const state = createGame({ seed });
+  const state = startGame({ seed });
   for (const sector of state.sectors) {
     sector.revealed = true;
     sector.guardian = 0;

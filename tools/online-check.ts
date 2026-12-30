@@ -2,7 +2,7 @@
 // Uso: npm run online:check -- [dirección]. Sin dirección, la de `npm run online`.
 import assert from "node:assert/strict";
 import { chooseAction } from "../src/ai/ai.ts";
-import { decider, FACTION_IDS } from "../src/engine/index.ts";
+import { decider, FACTION_IDS, pickerOf } from "../src/engine/index.ts";
 import {
   CLOSE_FLOOD,
   CLOSE_GONE,
@@ -174,8 +174,14 @@ async function comeAndGo() {
 
   bruno.autoplay = true;
   ana.send({ type: "start" });
+  const picking = await ana.until("que Ana elija pecado", ({ view, you }) => {
+    return view !== null && pickerOf(view) === you;
+  });
+  assert(picking.left && picking.left > 40_000 && picking.left <= 45_000);
+  ana.play();
   // La IA lleva dos demonios: espera su ritmo hasta que le toca a Ana.
-  const mine = (room: RoomView) => room.view !== null && decider(room.view) === room.you;
+  const mine = (room: RoomView) =>
+    room.view !== null && pickerOf(room.view) === null && decider(room.view) === room.you;
   const before = await ana.until("turno de Ana", mine, 40);
   assert(before.left && before.left > 170_000);
 

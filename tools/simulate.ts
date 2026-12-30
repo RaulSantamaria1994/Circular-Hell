@@ -19,7 +19,7 @@ import {
 } from "../src/engine/index.ts";
 
 /** Segundos que tarda una persona en cada cosa. Estimación, no medida. */
-const SECONDS = { turn: 25, action: 22, round: 20, quick: 8 };
+const SECONDS = { turn: 25, action: 22, round: 20, quick: 8, pick: 10 };
 
 /** Ronda en la que empieza la segunda parte de la partida. */
 const LATE_ROUND = 9;
@@ -76,6 +76,14 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
       bump(totals, `mission:${event.mission}`);
     }
     if (event.type === "turn") seconds += SECONDS.turn;
+    if (event.type === "pick") {
+      seconds += SECONDS.pick;
+      bump(totals, `pick:${event.sin}`);
+    }
+    if (event.type === "sin" && event.from !== null) {
+      seconds += SECONDS.quick;
+      bump(totals, `borrow:${event.sin}`);
+    }
     if (["march", "recruit", "build", "research", "swap", "card"].includes(event.type))
       seconds += SECONDS.action;
     if (event.type === "buy") seconds += SECONDS.quick;
@@ -230,6 +238,15 @@ function report(results: Summary[], seed: number, skill: Skill): void {
   console.log(
     `  ${missions.map((id) => `${id} ${(get(`mission:${id}`) / games).toFixed(2)}`).join(", ")}`,
   );
+  const each = (label: string, prefix: string) => {
+    const ids = group(prefix).sort((a, b) => get(prefix + b) - get(prefix + a));
+    const total = ids.reduce((sum, id) => sum + get(prefix + id), 0);
+    console.log(
+      `\n${label}: ${(total / games).toFixed(1)}\n  ${ids.map((id) => `${id} ${percent(get(prefix + id), total)}`).join(", ")}`,
+    );
+  };
+  each("Pecados elegidos por partida", "pick:");
+  each("Pecados de un rival usados por partida", "borrow:");
   const cards = group("card:").sort((a, b) => get(`card:${b}`) - get(`card:${a}`));
   console.log("\nCartas jugadas por partida:");
   console.log(

@@ -175,11 +175,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .demon b {
   font: 600 30px / 1 var(--title);
 }
-.demon i {
-  margin-inline-start: 8px;
-  color: var(--bone-dim);
-  font: 400 16px var(--text);
-}
 .demon small {
   display: block;
   margin-top: 4px;
@@ -194,7 +189,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   background: var(--own);
   color: var(--deep);
 }
-.demon[aria-pressed="true"] :is(.icon, em, i) {
+.demon[aria-pressed="true"] :is(.icon, em) {
   color: var(--deep);
 }
 .start {
@@ -379,6 +374,16 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .rivals li.active :is(.icon, strong) {
   color: var(--deep);
+}
+.rivals .sin {
+  order: 4;
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.rivals li.active .sin .icon {
+  color: inherit;
 }
 .rivals li small,
 .rivals .detail {
@@ -646,6 +651,31 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .cost {
   white-space: nowrap;
+}
+
+/* Pecados */
+.free {
+  color: var(--sulphur);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rivals-sins .choices {
+  padding: 0 12px 12px;
+}
+.rivals-sins .choices button {
+  background: var(--deep);
+}
+.rivals-sins .choices button > .icon,
+.picking .choices button:disabled > .icon {
+  color: var(--own);
+}
+.picking .choices button {
+  padding: 6px 12px;
 }
 
 /* Guía de la primera partida */
@@ -1358,6 +1388,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   }
   .rivals.named li small {
     margin: 2px 0 0;
+  }
+  .rivals .sin {
+    order: 0;
+    font-size: 16px;
   }
   .rivals .detail {
     display: flex;

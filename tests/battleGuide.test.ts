@@ -9,7 +9,7 @@ import {
 } from "../src/engine/index.ts";
 import { choiceTips, endTip, roundTips } from "../src/ui/battleGuide.ts";
 import { guidedMatch, LESSONS, learn, promptOf } from "../src/ui/guide.ts";
-import { act, army, place, sectorAt } from "./helpers.ts";
+import { act, army, place, sectorAt, settle } from "./helpers.ts";
 
 const part = (change: Partial<RoundSide>): RoundSide => ({
   tactic: "clash",
@@ -25,7 +25,7 @@ const part = (change: Partial<RoundSide>): RoundSide => ({
 
 /** Baal, junto a un sector del anillo medio con esta guarnición o con un guardián. */
 function atGate(owner: 1 | null) {
-  const { state } = guidedMatch();
+  const state = settle(guidedMatch().state);
   const from = sectorAt(state, 3, 0);
   place(from, 0, { colossus: 3 });
   const to = sectorAt(state, 2, 0);
@@ -82,7 +82,7 @@ describe("la guía dentro de una batalla", () => {
   });
 
   it("a quien atacan también se lo explica", () => {
-    const { state } = guidedMatch();
+    const state = settle(guidedMatch().state);
     const mine = sectorAt(state, 2, 0);
     Object.assign(mine, { revealed: true, guardian: 0 });
     place(mine, 0, { colossus: 3 });

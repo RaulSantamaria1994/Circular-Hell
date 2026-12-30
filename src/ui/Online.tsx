@@ -155,7 +155,7 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
             {FACTION_IDS.map((faction) => {
               const seat = seats.find((other) => other.faction === faction);
               if (!seat) return null;
-              const { name: demon, sin, passive } = FACTION_TEXT[faction];
+              const { name: demon, passive } = FACTION_TEXT[faction];
               const isMine = seat === mine;
               return (
                 <button
@@ -169,7 +169,6 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
                   <Icon name={faction} size={56} />
                   <span>
                     <b>{demon}</b>
-                    <i>{sin}</i>
                     <small>{passive}</small>
                   </span>
                   <em>{seat.name === null ? "Libre" : seatText(seat).join(", ")}</em>

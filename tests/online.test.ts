@@ -7,6 +7,7 @@ import {
   legalActions,
   noUnits,
   type PlayerId,
+  pickerOf,
   type Seed,
 } from "../src/engine/index.ts";
 import { shuffle } from "../src/engine/rng.ts";
@@ -51,13 +52,23 @@ const turnOf = (room: Room) => {
 const act = (room: Room, key: string, action: Action, now: number) =>
   tell(room, key, { type: "act", move: room.move, action }, now);
 
-/** Deja pasar el tiempo, y a la IA jugar, hasta que decida esta persona. */
+const isPicking = (room: Room) => pickerOf(room.state as GameState) !== null;
+/** La persona a la que le toca decide sin mirar: elige el primer pecado libre o acaba el turno. */
+const skip = (room: Room, now: number) =>
+  act(
+    room,
+    turnOf(room).key as string,
+    isPicking(room) ? legalActions(room.state as GameState)[0] : { type: "endTurn" },
+    now,
+  );
+
+/** Deja pasar el tiempo, y a la IA jugar, hasta el turno de esta persona. */
 function until(room: Room, key: string, now = START): number {
   let time = now;
-  for (let i = 0; turnOf(room).key !== key; i++) {
+  for (let i = 0; isPicking(room) || turnOf(room).key !== key; i++) {
     if (i > 500) throw new Error("No le llega el turno.");
     const other = turnOf(room);
-    if (other.key && !other.away) act(room, other.key, { type: "endTurn" }, time);
+    if (other.key && !other.away) skip(room, time);
     else {
       time = dueAt(room) as number;
       tick(room, time);
@@ -262,7 +273,10 @@ describe("lo que no se puede averiguar", () => {
       [5, 6, 7, 8],
     );
     expect(room.state?.rng).toEqual([5, 6, 7, 8]);
-    while (turnOf(room).key) act(room, turnOf(room).key as string, { type: "endTurn" }, now);
+    for (let i = 0; turnOf(room).key; i++) {
+      expect(i).toBeLessThan(5);
+      skip(room, now);
+    }
     tickWith(room, dueAt(room) as number, [9, 9, 9, 1000]);
     // El último número cuenta los sorteos de la acción.
     const drawn = (room.state as GameState).rng as number[];
@@ -291,6 +305,51 @@ describe("el reloj", () => {
     tick(room, late + TIMES.ai);
     expect(room.move).toBe(move + 1);
     expect(tell(room, ANA, { type: "back" }, late + 1000)).toBeNull();
+    expect(room.seats.find((seat) => seat.key === ANA)?.away).toBe(false);
+  });
+
+  it("elegir pecado tiene su propio reloj, y el turno empieza entero después", () => {
+    const room = playing();
+    let now = START;
+    const step = () => {
+      if (turnOf(room).key) skip(room, now);
+      else {
+        now = dueAt(room) as number;
+        tick(room, now);
+      }
+    };
+    for (let round = 1; round < 3; round++) {
+      while (!isPicking(room)) step();
+      expect(room.state?.round).toBe(round);
+      for (let left = 4; left > 0; left--) {
+        expect(isPicking(room)).toBe(true);
+        expect(room.deadline - now).toBe(TIMES.pick);
+        step();
+      }
+      expect(isPicking(room)).toBe(false);
+      expect(room.deadline - now).toBe(TIMES.turn);
+      expect(room.turnLeft).toBeNull();
+    }
+  });
+
+  it("si no elige pecado a tiempo, lo elige la IA", () => {
+    const room = playing();
+    let now = START;
+    while (turnOf(room).key !== ANA) {
+      if (turnOf(room).key) skip(room, now);
+      else {
+        now = dueAt(room) as number;
+        tick(room, now);
+      }
+    }
+    expect(isPicking(room)).toBe(true);
+    expect(tick(room, now + TIMES.pick - 1)).toBe("nothing");
+    tick(room, now + TIMES.pick);
+    expect(turnOf(room)).toMatchObject({ key: ANA, away: true });
+    const { move } = room;
+    tick(room, now + TIMES.pick + TIMES.ai);
+    expect(room.move).toBe(move + 1);
+    tell(room, ANA, { type: "back" }, now + TIMES.pick + TIMES.ai);
     expect(room.seats.find((seat) => seat.key === ANA)?.away).toBe(false);
   });
 
@@ -366,8 +425,9 @@ describe("el reloj", () => {
       (one) => turnOf(one).key === ANA,
     );
     if (!saved) throw new Error("Ana no empieza con ninguna de estas semillas.");
-    expect(act(saved, ANA, { type: "buy" }, START + 1000)).toBeNull();
-    expect(roomView(saved, ANA, START + 1000).left).toBe(TIMES.turn - 1000);
+    expect(roomView(saved, ANA, START + 1000).left).toBe(TIMES.pick - 1000);
+    expect(act(saved, ANA, { type: "pick", sin: "wrath" }, START + 1000)).toBeNull();
+    expect(saved.turnLeft).toBeNull();
   });
 
   it("si quien defiende se cae en mitad de la batalla, la acaba la IA y puede volver", () => {
@@ -561,7 +621,7 @@ describe("la revancha", () => {
     expect(tell(room, BRUNO, { type: "start" }, START + 1, 8)).toBeNull();
     expect(room).toMatchObject({ skill: "easy", past: [], extended: [], turnLeft: null });
     expect(room.owners.map(({ faction }) => faction).sort()).toEqual(["belcebu", "mammon"]);
-    expect(room.deadline).toBe(START + 1 + TIMES.turn);
+    expect(room.deadline).toBe(START + 1 + TIMES.pick);
     const { view } = roomView(room, ANA, START + 1);
     expect(view).toMatchObject({ round: 1, winner: null });
     expect(view?.players[view.viewer].faction).toBe("belcebu");

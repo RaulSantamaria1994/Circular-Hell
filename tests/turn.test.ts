@@ -1,21 +1,22 @@
 import { expect, it } from "vitest";
-import { type Action, createGame, noUnits, type PlayerId } from "../src/engine/index.ts";
+import { type Action, noUnits, type PlayerId } from "../src/engine/index.ts";
 import { guidedMatch, lessonOf } from "../src/ui/guide.ts";
 import type { Match } from "../src/ui/storage.ts";
 import { advance, rewind } from "../src/ui/turn.ts";
 import { handoffTo } from "../src/ui/useMatch.ts";
-import { act, sectorAt } from "./helpers.ts";
+import { act, sectorAt, settle, startGame } from "./helpers.ts";
 
 const play = (match: Match, action: Action) => advance(match, action, act(match.state, action));
 
 /** La partida guiada, con la primera lección leída y tropas en el sector de al lado. */
 function started() {
-  const match = guidedMatch();
+  const guided = guidedMatch();
+  const match = { ...guided, state: settle(guided.state) };
   const from = sectorAt(match.state, 3, 0).id;
   const { id: to } = sectorAt(match.state, 3, 1);
   // Entrar en un sector oculto no se puede deshacer.
   match.state.sectors[to].revealed = true;
-  const read: Match = { ...match, guide: ["goal"] };
+  const read: Match = { ...match, guide: ["goal", "sin"] };
   const march: Action = { type: "march", from, to, units: { ...noUnits(), hound: 1 } };
   return { read, marched: play(read, march), to, home: from };
 }
@@ -66,7 +67,7 @@ it("al acabar el turno se olvida lo que se podía deshacer, no lo aprendido", ()
 it("si juega la IA y nadie tiene el dispositivo, se le da a la siguiente persona", () => {
   const people = [true, false, true, false];
   const to = (active: PlayerId, holder: PlayerId | null) =>
-    handoffTo({ ...createGame({ seed: 3 }), active }, people, holder);
+    handoffTo({ ...startGame({ seed: 3 }), active }, people, holder);
   // Al recargar no se sabe quién mira: ni la IA ni otra persona pueden quedar a la vista.
   expect([to(1, null), to(3, null)]).toEqual([2, 0]);
   expect([to(0, null), to(2, null)]).toEqual([0, 2]);
