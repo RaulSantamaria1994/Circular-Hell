@@ -8,11 +8,12 @@ import {
   SIN_IDS,
   SINS,
   type SinId,
+  sinOf,
   whyNot,
 } from "../engine/index.ts";
 import { Dialog } from "./Dialog.tsx";
 import { Why } from "./HelpPanel.tsx";
-import { sharedReason } from "./help.ts";
+import { lower, sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
 import { listText, playerName, resourceText, SIN_TEXT } from "./text.ts";
 
@@ -174,7 +175,7 @@ export function SinTag({
   id: PlayerId;
   choosing: boolean;
 }) {
-  const sin = SIN_IDS.find((sin) => view.sins[sin].by === id);
+  const sin = sinOf(view, id);
   return (
     <span className="sin">
       {sin ? (
@@ -189,5 +190,3 @@ export function SinTag({
     </span>
   );
 }
-
-const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);

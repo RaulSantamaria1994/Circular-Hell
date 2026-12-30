@@ -77,7 +77,7 @@ export const because = (what: string, reason: string | null) =>
 
 /** Para qué sirve cada recurso. */
 export const USE_TEXT = {
-  souls: "Las almas pagan tropas y cartas.",
+  souls: "Las almas pagan tropas, cartas y el pecado de un rival.",
   brimstone: "El azufre paga edificios, tecnología y cartas.",
   dominion: "Gana la partida quien tenga más Dominio.",
   cards: `Las cartas cambian el tablero o las reglas. Caben ${RULES.handLimit} en la mano.`,
@@ -120,7 +120,7 @@ function roomText(sector: Sector): string[] {
     }),
   ];
 }
-const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+export const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** La misma nota sobre cómo se entra en un sector, que espera si lo protege una Tregua. */
 const closed = (view: GameView, sector: Sector, note: Note): Note =>

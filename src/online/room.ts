@@ -40,7 +40,7 @@ export const TIMES = {
   forget: 7 * 24 * 3600 * SECOND,
 };
 
-/** Mensajes que admite una sala. Una partida entera gasta unos 330, y suele durar más de una hora. */
+/** Mensajes que admite una sala. Una partida entera gasta unos 450, y suele durar más de una hora. */
 export const TRAFFIC = { window: 600 * SECOND, messages: 600 };
 
 interface Seat {
