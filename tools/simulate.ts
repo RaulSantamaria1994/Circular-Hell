@@ -54,9 +54,22 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
   let seconds = 0;
   let lastEvent = 0;
   let steps = 0;
+  const throne = state.sectors.findIndex((sector) => sector.terrain === "throne");
+  let crowned = false;
 
   const read = (event: GameEvent) => {
-    if (event.type === "harvest") bump(totals, "source:Trono", event.dominion);
+    if (event.type === "harvest") {
+      bump(totals, "source:Trono", event.dominion);
+      if (event.dominion > 0) bump(totals, "throneHarvests");
+    }
+    if (event.type === "capture" && event.sector === throne) {
+      if (!crowned) {
+        bump(totals, "throneGames");
+        bump(totals, "throneRound", state.round);
+      }
+      crowned = true;
+      bump(totals, "throneCaptures");
+    }
     if (event.type === "claim") {
       seconds += SECONDS.quick;
       bump(totals, `source:misiones ${event.secret ? "secretas" : "públicas"}`, event.dominion);
@@ -196,6 +209,10 @@ function report(results: Summary[], seed: number, skill: Skill): void {
   console.log("\nOrigen del Dominio:");
   for (const key of group("source:"))
     console.log(`  ${key}: ${percent(get(`source:${key}`), dominion)}`);
+  const perGame = (key: string) => (get(key) / games).toFixed(1);
+  console.log(
+    `Trono: se conquista en el ${percent(get("throneGames"), games)} de las partidas, la primera vez en la ronda ${(get("throneRound") / get("throneGames")).toFixed(1)} de media; por partida, cambia de manos ${perGame("throneCaptures")} veces y da Dominio ${perGame("throneHarvests")}.`,
+  );
   console.log(
     `Batallas por partida: ${(get("battles") / games).toFixed(1)}; entre demonios: ${percent(get("battlesBetweenPlayers"), get("battles"))}; gana quien ataca: ${percent(get("battlesWon"), get("battles"))}; el demonio atacado resiste: ${percent(get("stands"), get("battlesBetweenPlayers"))}; rondas entre demonios: ${(get("rounds") / get("battlesBetweenPlayers")).toFixed(1)}.`,
   );

@@ -80,7 +80,7 @@ Resistencia mira lo que ha pasado en los turnos de los demás. Si has rechazado 
 
 ## El tablero
 
-En el centro está el Trono, con un guardián de fuerza 5. Lo rodean tres anillos: el interior tiene 4 sectores; el medio, 8, y el exterior, 8.
+En el centro está el Trono, con un guardián de fuerza 3. Lo rodean tres anillos: el interior tiene 4 sectores; el medio, 8, y el exterior, 8.
 
 Son vecinos los sectores que comparten lado, dentro del mismo anillo o entre anillos contiguos. El Trono es vecino de todo el anillo interior.
 

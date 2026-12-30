@@ -52,7 +52,7 @@ export const RULES = {
   /** Almas que rebaja un Portal de nivel II en cada tropa. */
   portalDiscount: 1,
   awakenedGuardian: 3,
-  throneGuardian: 5,
+  throneGuardian: 3,
 } as const;
 
 export const TECH_BRANCHES: TechBranch[] = ["war", "industry", "abyss"];
