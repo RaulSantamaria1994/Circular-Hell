@@ -146,6 +146,9 @@ export function chooseText(tactic: TacticId, units: Units): string {
   return `Vence a ${STANCE_TEXT[BEATS[stance]]} y pierde contra ${STANCE_TEXT[rival]}. ${when}`;
 }
 
+/** Las que quitan dados al rival, y que no hacen nada si solo ha sacado fallos y cuernos. */
+const TAKES: ReadonlySet<VersionId> = new Set<VersionId>(["harass", "guerrilla", "feint", "first"]);
+
 /** Qué ha hecho la táctica de un bando en una ronda, y por qué. Se lee igual desde los dos bandos. */
 export function tacticNotes(round: BattleRound, side: Side): string[] {
   const { tactic, version, beaten } = round[side];
@@ -155,37 +158,67 @@ export function tacticNotes(round: BattleRound, side: Side): string[] {
   let result = "No ha hecho efecto: pide la superioridad, y este bando no la tiene.";
   if (beaten) result = "No ha hecho efecto, porque la otra táctica la ha vencido.";
   else if (REROLLS.has(version)) result = "Ha hecho efecto: solo pide que no la venzan.";
+  else if (
+    round.superior === side &&
+    TAKES.has(version) &&
+    !round[otherSide(side)].dice.some(({ lost }) => lost)
+  )
+    result = "Se ha aplicado, pero el otro bando no ha perdido ningún dado.";
   else if (round.superior === side)
     result = "Ha hecho efecto, porque este bando tiene la superioridad.";
   return [`Para quien la juega: «${VERSION_TEXT[version].effect}»`, result, kills];
 }
 
+/** Los dados que duplica Martillo y yunque: los de la clase, Coloso o Cerbero, con más ataques. */
+function doubled(dice: Die[]): UnitType {
+  const attacks = (type: UnitType) =>
+    dice.filter(({ unit, face, lost }) => unit === type && face === "attack" && !lost).length;
+  return attacks("hound") > attacks("colossus") ? "hound" : "colossus";
+}
+
 /** Qué ha hecho un dado en una ronda. */
-export function dieNote(round: BattleRound, side: Side, { face, lost }: Die): string {
+export function dieNote(round: BattleRound, side: Side, { unit, face, lost }: Die): string {
   const rival = round[otherSide(side)];
   const name = capital(FACE_TEXT[face]);
   const decided = round[side].beaten || rival.beaten;
   if (lost) {
-    const by = rival.version ? `, ${VERSION_TEXT[rival.version].name}` : "";
+    const thief = rival.version ? `, ${VERSION_TEXT[rival.version].name}` : "";
     // Los apoyos se cuentan antes de que la táctica quite dados.
     const before =
       face === "both" && !decided ? " Antes, su cuerno sí ha contado para la superioridad." : "";
-    return `${name}. No cuenta: se lo ha quitado la otra táctica${by}.${before}`;
+    return `${name}. No cuenta: se lo ha quitado la otra táctica${thief}.${before}`;
   }
-  // La única táctica que da otro uso a los cuernos.
-  const blow =
-    round[side].version === "pincer" && round.superior === side
-      ? `como un ataque, por ${VERSION_TEXT.pincer.name}`
-      : null;
+  // Las tácticas que cambian lo que vale un dado: la de este bando y la del otro.
+  const own = round.superior === side ? round[side].version : null;
+  const foe = round.superior === otherSide(side) ? rival.version : null;
+  const by = (id: VersionId) => `por ${VERSION_TEXT[id].name}`;
+
+  const blow = own === "pincer" ? `como un ataque, ${by(own)}` : null;
   const horn = decided
     ? blow
       ? `El cuerno cuenta ${blow}.`
-      : "El cuerno no suma, porque una táctica ya ha decidido la superioridad."
+      : "El cuerno no decide nada, porque una táctica ya ha decidido la superioridad."
     : `El cuerno cuenta para la superioridad${blow ? ` y ${blow}` : ""}.`;
-  const shield = "El escudo detiene un ataque.";
+
+  let shield = "El escudo detiene un ataque.";
+  if (own === "armored" || own === "unstoppable")
+    shield += ` También cuenta como un ataque, ${by(own)}.`;
+  if (foe === "flank" || foe === "pincer")
+    shield += ` No protege a la tropa más escasa, ${by(foe)}.`;
+
+  let trident = "Mata una tropa del otro bando si ningún escudo lo detiene.";
+  if (own === "unstoppable") trident += ` También cuenta como un escudo, ${by(own)}.`;
+  if (own === "anvil" && unit === doubled(round[side].dice))
+    trident += ` Vale por dos, ${by(own)}.`;
+  if (own === "flank" || own === "pincer")
+    trident += ` Contra la tropa más escasa no valen escudos, ${by(own)}.`;
+  if (foe === "together") trident += ` Matar a cada tropa cuesta dos ataques, ${by(foe)}.`;
+  if (foe === "shields") trident += ` Matar a cada Coloso cuesta dos ataques, ${by(foe)}.`;
+  if (foe === "pikes") trident += ` También suma un ataque al otro bando, ${by(foe)}.`;
+
   const said: Record<Face, string> = {
     miss: "No hace nada.",
-    attack: "Mata una tropa del otro bando si ningún escudo lo detiene.",
+    attack: trident,
     guard: shield,
     support: horn,
     both: `${shield} ${horn}`,

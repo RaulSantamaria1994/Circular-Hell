@@ -47,7 +47,10 @@ export const MEANING: Record<Drawable, Meaning> = {
     "Quita tu última acción, si no ha salido nada al azar ni se ha descubierto un sector.",
   ],
 
-  unknown: ["Sector oculto", "Se descubre cuando alguien entra."],
+  unknown: [
+    "Sector oculto",
+    "Se descubre cuando alguien entra. Junto a la rueda, abre su explicación.",
+  ],
   guardian: [
     "Guardián",
     "Hay que vencerlo para entrar. El número es su fuerza: los dados que tira.",
@@ -114,6 +117,8 @@ export const GLOSSARY: { title: string; intro?: string; icons: Drawable[] }[] = 
   },
   {
     title: "Dados",
+    intro:
+      "Con una raya entre dos símbolos, vale solo uno. Un dado apagado no cuenta: se lo ha quitado la táctica del rival.",
     icons: ["trident", "shield", "horn", "miss"],
   },
   {

@@ -263,6 +263,7 @@ export function BattleChoice({
           onClick={() => onSeen(rounds.length)}
           // biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo.
           autoFocus
+          data-autofocus
         >
           Siguiente ronda
         </button>
@@ -455,6 +456,7 @@ export function BattleReport({
         onClick={next}
         // biome-ignore lint/a11y/noAutofocus: es la acción principal del diálogo.
         autoFocus
+        data-autofocus
       >
         {ended ? "Seguir" : "Siguiente ronda"}
       </button>

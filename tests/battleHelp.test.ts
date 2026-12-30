@@ -5,12 +5,14 @@ import {
   type BattleRound,
   BEATS,
   type Force,
+  otherSide,
   playRound,
   REROLLS,
   type Side,
   TACTIC_IDS,
   TACTICS,
   UNIT_TYPES,
+  type UnitType,
   versionOf,
 } from "../src/engine/index.ts";
 import {
@@ -27,6 +29,24 @@ import { army } from "./helpers.ts";
 
 const SIDES: Side[] = ["attack", "defense"];
 const force = (units: Force["units"]): Force => ({ units, elite: [], rerolls: 0, walls: 0 });
+
+/** Los ataques y las defensas que una táctica añade sin que salgan de un dado de su bando. */
+function bonus(round: BattleRound, side: Side): { attack: number; guard: number } {
+  const { version, dice } = round[side];
+  const rival = round[otherSide(side)].dice;
+  const none = { attack: 0, guard: 0 };
+  if (round.superior !== side) return none;
+  const count = (unit: UnitType) => dice.filter((die) => die.unit === unit).length;
+  if (version === "curtain") return { ...none, guard: count("imp") };
+  if (version === "cover") return { ...none, guard: Math.ceil(count("imp") / 2) };
+  if (version === "stampede") return { ...none, attack: count("hound") };
+  if (version === "spearhead") return { ...none, attack: 1 };
+  if (version === "pikes")
+    return { ...none, attack: rival.filter((die) => die.face === "attack").length };
+  const stolen = version === "feint" && rival.find((die) => die.lost);
+  if (stolen) return stolen.face === "attack" ? { ...none, attack: 1 } : { ...none, guard: 1 };
+  return none;
+}
 
 /** Varias rondas de cada pareja de tácticas, con ejércitos de varias formas. */
 function* rounds(): Generator<BattleRound> {
@@ -55,16 +75,34 @@ describe("lo que se lee al tocar el resultado de una ronda", () => {
         for (const note of notes) seen.add(note);
         const said = (text: RegExp) => notes.filter((note) => text.test(note)).length;
         // Los apoyos no los cambia ninguna táctica.
-        const decided = part.beaten || round[side === "attack" ? "defense" : "attack"].beaten;
+        const decided = part.beaten || round[otherSide(side)].beaten;
         const horns = said(/(cuenta|contado) para la superioridad/);
         if (!decided) expect(horns).toBe(part.support);
         else expect(horns).toBe(0);
-        // Sin un efecto que sume, ataques y defensas son los de los dados.
-        const adds = round.superior === side && part.version && !REROLLS.has(part.version);
-        if (adds) continue;
-        expect(said(/^Ataque\. Mata/)).toBe(part.attack);
-        expect(said(/El escudo detiene un ataque/)).toBe(part.guard);
         expect(said(/No cuenta: /)).toBe(part.dice.filter((die) => die.lost).length);
+        // Lo que suma una táctica sin salir de un dado de su bando.
+        const extra = bonus(round, side);
+        const attacks =
+          said(/^Ataque\. Mata/) + said(/Vale por dos, /) + said(/como un ataque, por/);
+        expect(attacks + extra.attack, part.version ?? "").toBe(part.attack);
+        const guards = said(/El escudo detiene un ataque/) + said(/como un escudo, por/);
+        expect(guards + extra.guard, part.version ?? "").toBe(part.guard);
+        // Lo que la táctica del otro bando cambia sin tocar los totales de este.
+        const foe = round.superior === otherSide(side) ? round[otherSide(side)].version : null;
+        const tridents = part.dice.filter((die) => die.face === "attack" && !die.lost).length;
+        const shields = said(/El escudo detiene un ataque/);
+        expect(said(/a cada tropa cuesta dos ataques, por Defensa solidaria/)).toBe(
+          foe === "together" ? tridents : 0,
+        );
+        expect(said(/a cada Coloso cuesta dos ataques, por Muro de escudos/)).toBe(
+          foe === "shields" ? tridents : 0,
+        );
+        expect(said(/suma un ataque al otro bando, por Muro de picas/)).toBe(
+          foe === "pikes" ? tridents : 0,
+        );
+        expect(said(/No protege a la tropa más escasa/)).toBe(
+          foe === "flank" || foe === "pincer" ? shields : 0,
+        );
       }
     const all = [...seen].join("\n");
     expect(all).toContain("su cuerno sí ha contado");
@@ -80,7 +118,10 @@ describe("lo que se lee al tocar el resultado de una ronda", () => {
         const { version, beaten, tactic } = round[side];
         const text = tacticNotes(round, side).join(" ");
         const worked = version && !beaten && (REROLLS.has(version) || round.superior === side);
-        expect(/Ha hecho efecto/.test(text)).toBe(Boolean(worked));
+        const takes = version && ["harass", "guerrilla", "feint", "first"].includes(version);
+        const idle = worked && takes && !round[otherSide(side)].dice.some((die) => die.lost);
+        expect(/Ha hecho efecto/.test(text)).toBe(Boolean(worked && !idle));
+        expect(/Se ha aplicado, pero/.test(text)).toBe(Boolean(idle));
         expect(text).toMatch(/Mata por orden: /);
         if (version) {
           expect(text).toContain(VERSION_TEXT[version].effect);
@@ -89,7 +130,7 @@ describe("lo que se lee al tocar el resultado de una ronda", () => {
         } else expect(text).toMatch(/^Pide .+\. Sin esas tropas no hace efecto\./);
         seen.add(text.replace(/«.*»/, "").replace(/Mata por.*/, ""));
       }
-    expect(seen.size).toBeGreaterThan(4);
+    expect(seen.size).toBeGreaterThan(5);
   });
 });
 
@@ -119,6 +160,12 @@ describe("Reglas", () => {
     expect(chapters).toHaveLength(html.match(/<details/g)?.length ?? 0);
     expect(new Set(chapters).size).toBe(chapters.length);
     expect(html).not.toMatch(/<details[^>]* open/);
+  });
+
+  it("explican también las marcas que no son un dibujo", () => {
+    expect(html).toContain("Con una raya entre dos símbolos, vale solo uno.");
+    expect(html).toContain("Un dado apagado no cuenta");
+    expect(MEANING.unknown[1]).toContain("Junto a la rueda");
   });
 
   it("explican una vez cada símbolo del juego", () => {
