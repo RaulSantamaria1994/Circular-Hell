@@ -134,13 +134,13 @@ describe("entre una ronda y la siguiente", () => {
     const state = nextRound((before) => {
       before.missions[0] = "chaos";
       before.feats.cards = 2;
-      Object.assign(before, { claims: 1, marched: true, passiveUsed: true, borrowed: true });
+      Object.assign(before, { claims: 1, done: ["march"], passiveUsed: true, borrowed: true });
       expect(missionProgress(before, 3, "chaos")).toBe(2);
     });
     for (const id of [0, 1, 2, 3] as const) expect(missionProgress(state, id, "chaos")).toBe(0);
     expect(state).toMatchObject({
       claims: 0,
-      marched: false,
+      done: [],
       passiveUsed: false,
       borrowed: false,
       boons: [],
@@ -181,7 +181,7 @@ describe("lo que hace cada pecado", () => {
   const home = (state: GameState) => sectorAt(state, 3, 0);
   /** Una acción de cada tipo que un pecado puede ahorrar. */
   const free: [SinId, (state: GameState) => Action][] = [
-    ["envy", () => ({ type: "research", branch: "war" })],
+    ["envy", (s) => ({ type: "power", power: s.table[0] })],
     ["gluttony", (s) => ({ type: "recruit", sector: home(s).id, units: army({ imp: 1 }) })],
     [
       "wrath",
@@ -209,9 +209,9 @@ describe("lo que hace cada pecado", () => {
     expect(reasonFor(state, action(state))).toMatch(/acciones/);
   });
 
-  it("no se gasta en lo que ya es gratis por la tecnología", () => {
+  it("no se gasta en lo que ya es gratis por un poder", () => {
     const state = turnWith("wrath");
-    state.players[0].tech.war = 3;
+    state.players[0].powers = ["haste"];
     const march = free[2][1](state);
     let next = act(state, march);
     expect([next.boons, next.actionsLeft]).toEqual([["wrath"], state.actionsLeft]);

@@ -17,7 +17,6 @@ import {
   type SpinRing,
   soulsOn,
   spinLimit,
-  TECH_BRANCHES,
   type Units,
   type WheelFace,
   whyNot,
@@ -35,6 +34,7 @@ import { HelpDialog, type Sheet, Why } from "./HelpPanel.tsx";
 import { because } from "./help.ts";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
+import { Powers } from "./Powers.tsx";
 import {
   battleId,
   cardLabels,
@@ -45,7 +45,6 @@ import {
   percent,
   previewOf,
 } from "./plan.ts";
-import { Research } from "./Research.tsx";
 import { SectorPanel } from "./SectorPanel.tsx";
 import { SinChoice, Sins, SinTag } from "./Sins.tsx";
 import { type Heard, setSound, soundOn } from "./sound.ts";
@@ -55,7 +54,6 @@ import {
   cardPriceText,
   eventText,
   FACTION_TEXT,
-  LEVEL_TEXT,
   LOST_TEXT,
   MISSION_TEXT,
   playerName,
@@ -67,7 +65,6 @@ import {
   spinText,
   TAB_TEXT,
   type Tab,
-  TECH_TEXT,
   toPlayer,
   UNIT_TEXT,
   unitsText,
@@ -368,7 +365,7 @@ export function Game({
             {tab === "hand" && (
               <Hand view={view} myTurn={myTurn} bought={bought ?? null} onPlay={play} />
             )}
-            {tab === "research" && <Research view={view} myTurn={myTurn} onAction={send} />}
+            {tab === "powers" && <Powers view={view} myTurn={myTurn} onAction={send} />}
           </>
         )}
         <nav className="tools">
@@ -552,15 +549,9 @@ function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) =>
                 <span title="Cartas en mano">
                   <Icon name="cards" size={14} /> {player.hand.length}
                 </span>
-                {TECH_BRANCHES.some((branch) => player.tech[branch] > 0) && (
-                  <span className="known">
-                    {TECH_BRANCHES.filter((branch) => player.tech[branch] > 0)
-                      .map(
-                        (branch) => `${TECH_TEXT[branch].name} ${LEVEL_TEXT[player.tech[branch]]}`,
-                      )
-                      .join(", ")}
-                  </span>
-                )}
+                <span title="Poderes">
+                  <Icon name="power" size={14} /> {player.powers.length}
+                </span>
                 {eliteOf(player).length > 0 && (
                   <span className="known">
                     Mejores:{" "}

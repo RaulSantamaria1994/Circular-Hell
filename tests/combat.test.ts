@@ -257,15 +257,19 @@ describe("defender sin tropas y con edificios", () => {
     expect(next.sectors[target.id]).toMatchObject({ owner: 0, building: "mine" });
   });
 
-  it("la tecnología mejora las tropas de su dueño y la Forja le repite un fallo por nivel", () => {
+  it("los poderes mejoran las tropas de su dueño, y la Forja y Furia le repiten fallos", () => {
     const { state, target } = siege({}, {});
-    state.players[1].tech = { war: 2, industry: 1, abyss: 3 };
+    state.players[1].powers = ["colossi", "hounds", "fury", "hide"];
     Object.assign(sectorAt(state, 2, 4), { owner: 1, building: "forge", level: 2 });
     const units = army({ imp: 1 });
     expect(forceOf(state, "attack", 1, units, target, 0)).toMatchObject({
       elite: ["colossus", "hound"],
-      rerolls: 2,
+      rerolls: 3,
+      walls: 0,
     });
+    // Piel de piedra protege en todas las rondas, y solo a las tropas que defienden.
+    for (const round of [0, 1, 2])
+      expect(forceOf(state, "defense", 1, units, target, round).walls).toBe(1);
     expect(forceOf(state, "attack", 0, units, target, 0)).toMatchObject({ elite: [], rerolls: 0 });
     // Un Bastión vacío no usa nada de eso.
     Object.assign(target, { building: "bastion", level: 1 });
@@ -273,6 +277,7 @@ describe("defender sin tropas y con edificios", () => {
       units: army({ colossus: RULES.bastionGuards }),
       elite: [],
       rerolls: 0,
+      walls: 1,
     });
   });
 });

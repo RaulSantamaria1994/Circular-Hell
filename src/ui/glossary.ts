@@ -45,9 +45,9 @@ export const MEANING: Record<Drawable, Meaning> = {
     "Acciones",
     `Tienes ${RULES.actionsPerTurn} por turno. Cada rombo lleno es una que te queda.`,
   ],
-  tech: [
-    "Tecnología",
-    "Sus tres ramas dan edificios especiales, tropas mejores y acciones gratis.",
+  power: [
+    "Poderes",
+    "Ayudan a un demonio toda la partida. Hay una sola copia de cada uno, y se compran con azufre.",
   ],
   spin: ["Giro", "El anillo que va a girar y hacia dónde."],
   undo: [
@@ -112,7 +112,7 @@ export const MEANING: Record<Drawable, Meaning> = {
 export const GLOSSARY: { title: string; intro?: string; icons: Drawable[] }[] = [
   {
     title: "Recursos y turno",
-    icons: ["souls", "brimstone", "dominion", "cards", "action", "tech", "spin", "undo"],
+    icons: ["souls", "brimstone", "dominion", "cards", "action", "power", "spin", "undo"],
   },
   {
     title: "Pecados",

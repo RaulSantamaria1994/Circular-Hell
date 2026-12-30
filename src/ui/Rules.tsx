@@ -6,12 +6,12 @@ import {
   faceOf,
   MISSION_IDS,
   MISSIONS,
+  POWER_IDS,
   RULES,
   SIN_IDS,
   TACTIC_IDS,
   TACTICS,
   TACTICS_HAND,
-  TECH_BRANCHES,
   UNIT_TYPES,
   UNITS,
   type UnitType,
@@ -32,14 +32,11 @@ import {
   BUILDING_TEXT,
   CARD_TEXT,
   cardPriceText,
-  LEVEL_TEXT,
   MISSION_TEXT,
-  needText,
+  POWER_TEXT,
   plural,
   resourceText,
   SIN_TEXT,
-  TECH_TEXT,
-  techUnlock,
   UNIT_TEXT,
 } from "./text.ts";
 
@@ -123,7 +120,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
               <b>Mejorar.</b> Pagas azufre y subes a nivel II un edificio tuyo.
             </li>
             <li>
-              <b>Investigar.</b> Pagas azufre y subes un nivel en una rama de tecnología.
+              <b>Comprar un poder.</b> Pagas azufre y te lo quedas toda la partida.
             </li>
             <li>
               <b>Cambiar una misión secreta</b> por otra.
@@ -212,38 +209,35 @@ export function Rules({ onClose }: { onClose: () => void }) {
             ))}
           </ul>
         </Chapter>
-        <Chapter title="Tecnología">
-          <p>Cada rama tiene tres niveles, que cuestan {RULES.techCost.join(", ")} azufre.</p>
-          {TECH_BRANCHES.map((branch) => (
-            <ul key={branch} className="plain">
-              {([1, 2, 3] as const).map((level) => {
-                const { name, detail } = techUnlock(branch, level);
-                return (
-                  <li key={level}>
-                    <span>
-                      <b>
-                        {TECH_TEXT[branch].name} {LEVEL_TEXT[level]}: {name}.
-                      </b>{" "}
-                      {detail}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ))}
+        <Chapter title="Poderes">
+          <p>
+            Hay {POWER_IDS.length}, con una sola copia de cada uno, y {RULES.tablePowers} a la
+            vista. Comprar uno gasta una acción y cuesta{" "}
+            {resourceText("brimstone", RULES.powerCost)}, y {RULES.powerStep} más por cada poder que
+            ya tengas. Es tuyo toda la partida.
+          </p>
+          <p>Al acabar cada turno salen otros en el sitio de los comprados, mientras queden.</p>
+          <ul className="plain">
+            {POWER_IDS.map((id) => (
+              <li key={id}>
+                <span>
+                  <b>{POWER_TEXT[id].name}.</b> {POWER_TEXT[id].effect}
+                </span>
+              </li>
+            ))}
+          </ul>
         </Chapter>
         <Chapter title="Tropas">
           <p>
             Cada una cuesta {resourceText("souls", UNITS.imp.cost)}. Las mejores llevan un aro
-            claro: su tecnología cambia un fallo del dado por un ataque.
+            claro: un poder cambia un fallo de su dado por un ataque.
           </p>
           <ul className="plain">
             {UNIT_TYPES.map((type) => (
               <li key={type}>
                 <Icon name={type} size={24} />
                 <span>
-                  <b>{UNIT_TEXT[type].name}.</b> {UNIT_TEXT[type].note} Mejora con{" "}
-                  {TECH_TEXT[UNITS[type].elite].name} II.
+                  <b>{UNIT_TEXT[type].name}.</b> {UNIT_TEXT[type].note}
                   <Faces unit={type} />
                 </span>
               </li>
@@ -296,7 +290,6 @@ export function Rules({ onClose }: { onClose: () => void }) {
                 <Icon name={id} size={24} />
                 <span>
                   <b>{BUILDING_TEXT[id].name}.</b> {BUILDINGS[id].cost} azufre.{" "}
-                  {BUILDINGS[id].tech && `Necesita ${needText(BUILDINGS[id].tech)}. `}
                   {BUILDINGS[id].terrains && `Solo en: ${BUILDING_TEXT[id].place.toLowerCase()}. `}
                   {BUILDING_TEXT[id].effects[0]} Nivel II: {BUILDING_TEXT[id].effects[1]}
                 </span>

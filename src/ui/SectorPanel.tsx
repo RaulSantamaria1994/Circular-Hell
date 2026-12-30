@@ -6,9 +6,9 @@ import {
   BUILDINGS,
   type BuildingId,
   buildingFits,
+  canRecruitAt,
   countUnits,
   type GameView,
-  hasTech,
   noUnits,
   RULES,
   recruitCost,
@@ -22,7 +22,7 @@ import { Notes, Why } from "./HelpPanel.tsx";
 import { sectorNotes, sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
 import { Free } from "./Sins.tsx";
-import { BUILDING_TEXT, effectsOn, needText, resourceText, sectorName, UNIT_TEXT } from "./text.ts";
+import { BUILDING_TEXT, effectsOn, resourceText, sectorName, UNIT_TEXT } from "./text.ts";
 
 function Stepper({
   type,
@@ -85,15 +85,13 @@ export function SectorPanel(props: SectorPanelProps) {
   // La primera marcha del turno puede ser gratis.
   const march: Action = { type: "march", from: sector.id, to: sector.id, units: marching };
   const marchCost = actionCost(view, march);
-  const canRecruit = sector.terrain === "citadel" || sector.building === "portal";
+  const canRecruit = canRecruitAt(view, sector, view.viewer);
   const canBuild = active && sector.terrain !== "citadel" && !sector.building;
   const buildings = BUILDING_IDS.filter((id) => buildingFits(sector, id)).sort(
     (a, b) => Number(BUILDINGS[b].special) - Number(BUILDINGS[a].special),
   );
   const shared = sharedReason(
-    buildings
-      .filter((id) => hasTech(view.players[view.viewer], BUILDINGS[id].tech))
-      .map((building) => whyNot(view, { type: "build", sector: sector.id, building })),
+    buildings.map((building) => whyNot(view, { type: "build", sector: sector.id, building })),
   );
 
   return (
@@ -200,9 +198,6 @@ function BuildButton({
 }) {
   const { name, effects } = BUILDING_TEXT[building];
   const problem = whyNot(view, action);
-  const { tech } = BUILDINGS[building];
-  const locked = action.type === "build" && !hasTech(view.players[view.viewer], tech);
-  const reason = locked && tech ? `Necesita ${needText(tech)}.` : problem;
   return (
     <button
       type="button"
@@ -214,7 +209,7 @@ function BuildButton({
       <span>
         <b>{level > 1 ? `${name}, nivel II` : name}</b>
         <small>
-          {reason && reason !== told && <em>{reason} </em>}
+          {problem && problem !== told && <em>{problem} </em>}
           {effects[level - 1]}
         </small>
       </span>

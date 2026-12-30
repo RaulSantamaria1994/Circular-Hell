@@ -23,11 +23,9 @@ import {
   viewFor,
 } from "../src/engine/index.ts";
 import { cardPriceText } from "../src/ui/text.ts";
-import { act, army, endTurn, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
+import { act, army, lastEvent, openGame, pass, place, reasonFor, sectorAt } from "./helpers.ts";
 
 const BUY = { type: "buy" } as const;
-const pass = (state: GameState, turns = 1): GameState =>
-  turns === 0 ? state : pass(endTurn(state), turns - 1);
 
 /** Juega una carta con el tablero abierto. */
 const playCard = (
@@ -164,10 +162,7 @@ describe("las cartas", () => {
   });
 
   it("Profanación crea ruinas donde ya cabe un Altar", () => {
-    let after = playCard("defile", { sector: middleId }, (state) => {
-      own({ terrain: "souls", yield: 3 })(state);
-      state.players[0].tech.abyss = 1;
-    });
+    let after = playCard("defile", { sector: middleId }, own({ terrain: "souls", yield: 3 }));
     expect(after.sectors[middleId]).toMatchObject({ terrain: "ruins", yield: 1 });
     after = act(after, { type: "build", sector: middleId, building: "altar" });
     expect(after.sectors[middleId].building).toBe("altar");

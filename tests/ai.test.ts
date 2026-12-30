@@ -14,6 +14,7 @@ import {
   MISSION_IDS,
   MISSIONS,
   type MissionId,
+  type PowerId,
   RULES,
   UNIT_TYPES,
   viewFor,
@@ -175,14 +176,14 @@ describe("la IA al cambiar de misión", () => {
     for (const sector of state.sectors) if (sector.home !== null) sector.units = army({});
     for (const player of state.players) Object.assign(player, { missions: [], hand: [] });
     state.missions = ["wells", "chaos", "rampart"];
-    const tech = { war: 2, industry: 2, abyss: 0 };
-    Object.assign(state.players[0], { missions, souls: 0, brimstone: 0, tech });
+    const powers: PowerId[] = ["tithe", "vein", "oracle", "reaper"];
+    Object.assign(state.players[0], { missions, souls: 0, brimstone: 0, powers });
     state.round = 4;
     return chooseAction(viewFor(state, 0));
   };
 
   it("se queda con la más avanzada", () => {
-    // Lleva 4 de las 5 tecnologías de Saber prohibido, y nada de Reliquias.
+    // Tiene 4 de los 5 poderes de Saber prohibido, y nada de Reliquias.
     expect(choose(["scholar", "relics"])).toEqual({ type: "swap", mission: "relics" });
     expect(choose(["relics", "scholar"])).toEqual({ type: "swap", mission: "relics" });
   });

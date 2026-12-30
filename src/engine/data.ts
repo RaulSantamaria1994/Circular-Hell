@@ -4,10 +4,9 @@ import type {
   CardId,
   FactionId,
   MissionId,
-  Requirement,
+  PowerId,
   Resource,
   SinId,
-  TechBranch,
   Terrain,
   UnitType,
 } from "./types.ts";
@@ -29,7 +28,11 @@ export const RULES = {
   throneDominion: 2,
   publicMissions: 3,
   secretMissions: 2,
-  techCost: [3, 4, 6],
+  /** Poderes que hay a la vista mientras queden. */
+  tablePowers: 9,
+  /** Azufre que cuesta el primer poder, y lo que sube por cada uno que ya se tiene. */
+  powerCost: 3,
+  powerStep: 1,
   /** Misiones que se cumplen por turno: sin Pandemónium y con cada nivel. */
   claimsPerTurn: [1, 1, 2],
   /** Misiones secretas de más por nivel de Altar. */
@@ -61,38 +64,69 @@ export const RULES = {
   throneGuardian: 3,
 } as const;
 
-export const TECH_BRANCHES: TechBranch[] = ["war", "industry", "abyss"];
-
 export const UNIT_TYPES: UnitType[] = ["imp", "colossus", "hound"];
-/** `cost` son almas. `elite` es la rama cuyo nivel II mejora su dado. */
-export const UNITS: Record<UnitType, { cost: number; elite: TechBranch }> = {
-  imp: { cost: 2, elite: "industry" },
-  colossus: { cost: 2, elite: "war" },
-  hound: { cost: 2, elite: "abyss" },
+/** `cost` son almas. */
+export const UNITS: Record<UnitType, { cost: number }> = {
+  imp: { cost: 2 },
+  colossus: { cost: 2 },
+  hound: { cost: 2 },
 };
-/** Nivel de su rama al que mejora una tropa. */
-export const ELITE_LEVEL = 2;
+
+interface PowerSpec {
+  /** La tropa cuyo dado mejora. */
+  elite?: UnitType;
+  /** Lo que deja hacer sin gastar acción: siempre o, con `once`, la primera vez de cada turno. */
+  frees?: Action["type"][];
+  once?: true;
+  /** Lo que añade a cada cosecha. */
+  souls?: number;
+  brimstone?: number;
+  cards?: number;
+  /** Misiones secretas de más. */
+  missions?: number;
+  /** Dados fallados que se vuelven a tirar en cada ronda de batalla. */
+  rerolls?: number;
+  /** Escudos de más en cada ronda para las tropas que defienden. */
+  walls?: number;
+  /** Almas por cada tropa rival muerta. */
+  reap?: number;
+}
+/** `wings` y `gates` cambian por dónde se marcha y dónde se invoca: lo miran `canReach` y `canRecruitAt`. */
+export const POWERS: Record<PowerId, PowerSpec> = {
+  imps: { elite: "imp" },
+  colossi: { elite: "colossus" },
+  hounds: { elite: "hound" },
+  haste: { frees: ["march"], once: true },
+  levy: { frees: ["recruit"], once: true },
+  works: { frees: ["build", "improve"] },
+  spells: { frees: ["card"] },
+  tithe: { souls: 2 },
+  vein: { brimstone: 2 },
+  oracle: { cards: 1 },
+  whispers: { missions: 1 },
+  fury: { rerolls: 1 },
+  hide: { walls: 1 },
+  reaper: { reap: 1 },
+  wings: {},
+  gates: {},
+};
+export const POWER_IDS = Object.keys(POWERS) as PowerId[];
 
 /**
  * `cost` es el azufre de construirlo y también el de mejorarlo. `terrains` son los terrenos que
- * lo admiten; `null` es cualquiera. La tecnología solo hace falta para construirlo.
+ * lo admiten; `null` es cualquiera.
  */
 export const BUILDINGS: Record<
   BuildingId,
-  { cost: number; terrains: Terrain[] | null; special: boolean; tech: Requirement | null }
+  { cost: number; terrains: Terrain[] | null; special: boolean }
 > = {
-  mine: { cost: 2, terrains: ["souls", "brimstone"], special: false, tech: null },
-  bastion: { cost: 2, terrains: null, special: false, tech: null },
-  portal: { cost: 2, terrains: null, special: false, tech: null },
-  altar: { cost: 2, terrains: ["ruins"], special: true, tech: { branch: "abyss", level: 1 } },
-  arena: { cost: 2, terrains: ["bones"], special: true, tech: { branch: "war", level: 1 } },
-  forge: { cost: 2, terrains: ["crater"], special: true, tech: { branch: "industry", level: 1 } },
-  pandemonium: {
-    cost: 3,
-    terrains: ["throne"],
-    special: true,
-    tech: { branch: "industry", level: 2 },
-  },
+  mine: { cost: 2, terrains: ["souls", "brimstone"], special: false },
+  bastion: { cost: 2, terrains: null, special: false },
+  portal: { cost: 2, terrains: null, special: false },
+  altar: { cost: 2, terrains: ["ruins"], special: true },
+  arena: { cost: 2, terrains: ["bones"], special: true },
+  forge: { cost: 2, terrains: ["crater"], special: true },
+  pandemonium: { cost: 3, terrains: ["throne"], special: true },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 
@@ -122,9 +156,9 @@ export const MISSIONS: Record<MissionId, MissionSpec> = {
   legion: { dominion: 2, target: 12 },
   giants: { dominion: 3, target: 5 },
   pack: { dominion: 3, target: 3 },
-  veterans: { dominion: 2, target: 2 },
+  pact: { dominion: 2, target: 3 },
   scholar: { dominion: 3, target: 5 },
-  master: { dominion: 3, target: 3 },
+  master: { dominion: 2, target: 2 },
   soulTribute: { dominion: 2, target: 10, pays: "souls" },
   fireTribute: { dominion: 2, target: 6, pays: "brimstone" },
   rampart: { dominion: 2, target: 2 },
@@ -158,7 +192,7 @@ export const SINS: Record<
   pride: { claims: 1 },
   greed: { brimstone: 3 },
   lust: { cards: 2 },
-  envy: { frees: ["research"] },
+  envy: { frees: ["power"] },
   gluttony: { frees: ["recruit"] },
   wrath: { frees: ["march"] },
   sloth: { frees: ["build", "improve"] },

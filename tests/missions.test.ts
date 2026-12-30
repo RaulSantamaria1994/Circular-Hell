@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  actionCost,
   type CardTarget,
   type GameState,
   MISSION_IDS,
@@ -14,9 +13,9 @@ import {
 import {
   act,
   army,
-  endTurn,
   lastEvent,
   openGame,
+  pass,
   place,
   reasonFor,
   sectorAt,
@@ -31,8 +30,6 @@ function deal(state: GameState, open: MissionId[], secret: MissionId[] = []): Ga
   state.missionDeck = MISSION_IDS.filter((id) => !open.includes(id) && !secret.includes(id));
   return state;
 }
-const pass = (state: GameState, turns = 1): GameState =>
-  turns === 0 ? state : pass(endTurn(state), turns - 1);
 const claim = (mission: MissionId) => ({ type: "claim", mission }) as const;
 
 describe("misiones", () => {
@@ -137,8 +134,12 @@ describe("misiones", () => {
     Object.assign(inner, { building: "altar", level: 2 });
     Object.assign(middle, { building: "arena", level: 1 });
     expect([progress("builder"), progress("temples"), progress("masters")]).toEqual([2, 2, 1]);
-    state.players[0].tech = { war: 1, industry: 0, abyss: 2 };
-    expect([progress("scholar"), progress("master")]).toEqual([3, 2]);
+    state.players[0].powers = ["fury", "vein", "wings"];
+    expect([progress("pact"), progress("scholar"), progress("master")]).toEqual([3, 3, 3]);
+    // Supremacía mira a quien menos tiene.
+    for (const id of [1, 2, 3])
+      state.players[id].powers = ["imps", "hounds"].slice(id % 2) as never;
+    expect(progress("master")).toBe(2);
   });
 
   it("anota lo hecho en el turno y lo olvida al acabarlo", () => {
@@ -231,58 +232,7 @@ describe("lo que cuenta en el turno", () => {
   });
 });
 
-describe("tecnologías", () => {
-  it("cada rama se investiga en orden, paga azufre y una acción, y acaba en el nivel III", () => {
-    let state = openGame();
-    for (const level of [1, 2, 3]) {
-      state = act(state, { type: "research", branch: "abyss" });
-      expect(state.players[0].tech.abyss).toBe(level);
-    }
-    expect(state.players[0].brimstone).toBe(
-      20 - RULES.techCost.reduce((sum: number, cost) => sum + cost, 0),
-    );
-    expect(state.actionsLeft).toBe(0);
-    state.actionsLeft = 1;
-    expect(reasonFor(state, { type: "research", branch: "abyss" })).toMatch(/completado/);
-  });
-
-  it("un edificio especial necesita su tecnología, pero conquistado funciona sin ella", () => {
-    const state = openGame();
-    const sector = Object.assign(sectorAt(state, 2, 0), { owner: 0, terrain: "crater" as const });
-    const build = { type: "build", sector: sector.id, building: "forge" } as const;
-    expect(reasonFor(state, build)).toMatch(/tecnología/);
-    state.players[0].tech.industry = 1;
-    expect(reasonFor(state, build)).toBeNull();
-    Object.assign(sector, { terrain: "ruins", building: "altar", level: 1 });
-    const { missions } = pass(state, 4).players[0];
-    expect(missions).toHaveLength(RULES.secretMissions + 1);
-  });
-
-  it("Veteranos cuenta las ramas que han llegado al nivel II", () => {
-    const state = openGame();
-    const progress = () => missionProgress(state, 0, "veterans");
-    state.players[0].tech = { war: 1, industry: 2, abyss: 0 };
-    expect(progress()).toBe(1);
-    state.players[0].tech = { war: 3, industry: 2, abyss: 1 };
-    expect(progress()).toBe(2);
-  });
-
-  it("completar una rama deja sin coste de acción lo suyo", () => {
-    const state = openGame();
-    const { id } = place(sectorAt(state, 3, 0), 0, { imp: 2 });
-    const mine = Object.assign(sectorAt(state, 2, 0), { owner: 0, terrain: "souls" as const });
-    const march = { type: "march", from: id, to: mine.id, units: army({ imp: 1 }) } as const;
-    const build = { type: "build", sector: mine.id, building: "mine" } as const;
-    const vortex = { type: "card", card: "vortex", target: { ring: 1, steps: 1 } } as const;
-    state.players[0].hand = ["vortex"];
-    expect([march, build, vortex].map((a) => actionCost(state, a))).toEqual([1, 1, 1]);
-    state.players[0].tech = { war: 3, industry: 3, abyss: 3 };
-    state.actionsLeft = 0;
-    const next = act(act(act(state, march), build), vortex);
-    expect(next.actionsLeft).toBe(0);
-    expect(reasonFor(next, march)).toMatch(/acciones/);
-  });
-
+describe("Pandemónium", () => {
   it("un Pandemónium da una acción más al empezar el turno", () => {
     const state = openGame();
     Object.assign(state.sectors[0], { owner: 1, building: "pandemonium", level: 2 });

@@ -4,6 +4,7 @@ import {
   boonFor,
   type GameView,
   type PlayerId,
+  powerFor,
   RULES,
   SIN_IDS,
   SINS,
@@ -15,7 +16,7 @@ import { Dialog } from "./Dialog.tsx";
 import { Why } from "./HelpPanel.tsx";
 import { lower, sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
-import { listText, playerName, resourceText, SIN_TEXT } from "./text.ts";
+import { listText, POWER_TEXT, playerName, resourceText, SIN_TEXT } from "./text.ts";
 
 /** La elección del principio de la ronda. Es pública: no hay nada que tapar a los demás. */
 export function SinChoice({
@@ -153,15 +154,16 @@ export function Sins({ view, onAction }: { view: GameView; onAction: (action: Ac
   );
 }
 
-/** Avisa, junto a una acción, de que un pecado la deja gratis. */
+/** Avisa, junto a una acción, de que un poder o un pecado la deja gratis. */
 export function Free({ view, action }: { view: GameView; action: Action }) {
+  const power = powerFor(view, action);
   const sin = boonFor(view, action);
+  if (!power && !sin) return null;
   return (
-    sin && (
-      <p className="free">
-        <Icon name={sin} size={18} /> No gasta acción, por {SIN_TEXT[sin].name}.
-      </p>
-    )
+    <p className="free">
+      <Icon name={sin ?? "power"} size={18} /> No gasta acción, por{" "}
+      {power ? POWER_TEXT[power].name : sin && SIN_TEXT[sin].name}.
+    </p>
   );
 }
 

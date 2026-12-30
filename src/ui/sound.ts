@@ -12,7 +12,7 @@ export type Cue =
   | "march"
   | "recruit"
   | "build"
-  | "research"
+  | "power"
   | "card"
   | "spin"
   | "spinFar"
@@ -96,7 +96,7 @@ export const SCORES: Record<Cue, Score> = {
     notes: [note("sawtooth", 0, 0.38, 70, 0.5, 150), note("noise", 0, 0.35, 400, 0.8, 1400)],
   },
   build: { notes: [...bell(0, 520, 0.26, 0.4), ...bell(0.2, 520, 0.32, 0.6), ...drum(0.2, 0.25)] },
-  research: {
+  power: {
     notes: [...bell(0, D4, 0.22), ...bell(0.12, A4, 0.22), ...bell(0.24, D5, 0.26, 0.9)],
   },
   card: { notes: [note("noise", 0, 0.22, 700, 1.8, 3200)] },
@@ -211,7 +211,7 @@ export function cuesOf(
       case "march":
       case "recruit":
       case "build":
-      case "research":
+      case "power":
       case "card":
       case "claim":
       case "turn":

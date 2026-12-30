@@ -1,14 +1,10 @@
 import { type Board, countUnits, neighbors, SLOTS, slotsOf } from "./board.ts";
-import { eliteOf, levelsOf } from "./combat.ts";
-import { BUILDINGS, MISSIONS, RULES, SINS, TECH_BRANCHES, type UNITS } from "./data.ts";
-import type { MissionId, Player, PlayerId, PublicState, Requirement, Terrain } from "./types.ts";
+import { levelsOf } from "./combat.ts";
+import { BUILDINGS, MISSIONS, RULES, SINS, type UNITS } from "./data.ts";
+import { bonusOf } from "./powers.ts";
+import type { MissionId, PlayerId, PublicState, Terrain } from "./types.ts";
 
 type Table = Board & Pick<PublicState, "players" | "feats" | "active">;
-
-/** Si un jugador tiene la tecnología que pide un edificio. */
-export function hasTech(player: Player, need: Requirement | null): boolean {
-  return !need || player.tech[need.branch] >= need.level;
-}
 
 /** Cuántas misiones puede cumplir en este turno quien juega. */
 export const claimLimit = (state: Pick<PublicState, "sectors" | "active" | "boons">) =>
@@ -16,8 +12,10 @@ export const claimLimit = (state: Pick<PublicState, "sectors" | "active" | "boon
   state.boons.reduce((sum, sin) => sum + (SINS[sin].claims ?? 0), 0);
 
 /** Cuántas misiones secretas repone un jugador en su cosecha. */
-export const secretLimit = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
-  RULES.secretMissions + levelsOf(state, player, "altar") * RULES.altarMissions;
+export const secretLimit = (state: Pick<PublicState, "sectors" | "players">, player: PlayerId) =>
+  RULES.secretMissions +
+  levelsOf(state, player, "altar") * RULES.altarMissions +
+  bonusOf(state.players[player], "missions");
 
 /** Lo que lleva hecho un jugador de una misión. Se cumple al llegar a `MISSIONS[mission].target`. */
 export function missionProgress(state: Table, id: PlayerId, mission: MissionId): number {
@@ -65,12 +63,11 @@ export function missionProgress(state: Table, id: PlayerId, mission: MissionId):
       return troops("colossus");
     case "pack":
       return troops("hound");
-    case "veterans":
-      return eliteOf(player).length;
+    case "pact":
     case "scholar":
-      return TECH_BRANCHES.reduce((sum, branch) => sum + player.tech[branch], 0);
+      return player.powers.length;
     case "master":
-      return Math.max(...TECH_BRANCHES.map((branch) => player.tech[branch]));
+      return player.powers.length - Math.min(...state.players.map(({ powers }) => powers.length));
     case "soulTribute":
       return player.souls;
     case "fireTribute":

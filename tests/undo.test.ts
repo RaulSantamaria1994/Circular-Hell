@@ -16,6 +16,7 @@ const without = ({ events: _, nextEvent: __, ...state }: GameState) => state;
 const known = (state: GameState) => [
   ...state.players.flatMap((p) => [...p.hand, ...p.missions].map((id) => `${p.id} ${id}`)),
   ...state.missions,
+  ...state.table,
   ...state.sectors.filter((s) => s.revealed).map((s) => `sector ${s.id}`),
 ];
 
@@ -46,7 +47,7 @@ it("en partidas enteras se vuelve atrás sin perder nada y sin haber averiguado 
       state = result.state;
     }
   }
-  for (const name of ["march", "recruit", "build", "research", "claim"])
+  for (const name of ["march", "recruit", "build", "power", "claim"])
     expect(undone).toContain(name);
   for (const name of ["endTurn", "buy", "swap"]) {
     expect(kept).toContain(name);
