@@ -19,18 +19,18 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 26,7 % | 31,1 % |
-| Gana Mammón | 23,9 % | 21,4 % |
-| Gana Belcebú | 25,6 % | 23,3 % |
-| Gana Leviatán | 23,9 % | 24,2 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 31,7 / 20,8 / 21,7 / 25,8 % | 27,5 / 23,1 / 23,3 / 26,1 % |
-| Rondas, media | 9,6 | 9,5 |
-| Minutos estimados, media | 110 | 109 |
-| Minutos estimados, 80 % central | 83 a 134 | 84 a 135 |
-| Ventaja media del ganador | 5,4 | 5,6 |
-| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,2 | 3,3 |
+| Gana Baal | 26,7 % | 27,5 % |
+| Gana Mammón | 25,6 % | 26,7 % |
+| Gana Belcebú | 22,8 % | 25,6 % |
+| Gana Leviatán | 25,0 % | 20,3 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 30,0 / 20,8 / 23,1 / 26,1 % | 28,6 / 20,0 / 25,3 / 26,1 % |
+| Rondas, media | 9,7 | 9,5 |
+| Minutos estimados, media | 112 | 110 |
+| Minutos estimados, 80 % central | 87 a 140 | 84 a 135 |
+| Ventaja media del ganador | 5,3 | 6,1 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,3 | 3,1 |
 
-El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, Baal gana el 29 % y quien juega primero, el 30 %: dentro de los límites, pero los dos algo por encima del resto.
+El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, ganan Baal el 27 %, Mammón el 26 %, Belcebú el 24 % y Leviatán el 23 %. Quien juega primero gana el 29 %, y quien juega segundo, el 20 %.
 
 De cada 100 de Dominio, 48 salen de misiones públicas, 47 de secretas y 5 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, casi 8.
 
@@ -42,28 +42,28 @@ Cada ronda, cada demonio elige un pecado y puede pagar por el de un rival. Eso d
 
 | Medida | 2 acciones, meta 22 | 2 acciones, meta 22 y pagar 3 almas | 3 acciones, meta 20 |
 | --- | --- | --- | --- |
-| Gana Baal, Mammón, Belcebú y Leviatán | 29 / 33 / 13 / 25 % | 29 / 25 / 16 / 30 % | 27 / 28 / 26 / 19 % |
-| Rondas, media | 11,0 | 11,2 | 9,5 |
-| Minutos estimados, media | 108 | 105 | 108 |
-| Ventaja media del ganador | 6,3 | 6,7 | 6,0 |
-| Almas sin gastar al acabar el turno, desde la ronda 9 | 7,9 | 8,5 | 3,7 |
-| Pecados de rivales usados por partida | 26 | 16 | 17 |
+| Gana Baal, Mammón, Belcebú y Leviatán | 30 / 28 / 15 / 27 % | 35 / 17 / 18 / 31 % | 24 / 27 / 28 / 21 % |
+| Rondas, media | 11,0 | 11,3 | 9,5 |
+| Minutos estimados, media | 109 | 106 | 109 |
+| Ventaja media del ganador | 6,2 | 6,8 | 5,4 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 7,7 | 7,9 | 3,6 |
+| Pecados de rivales usados por partida | 26 | 15 | 18 |
 
 El margen de cada porcentaje es de unos 8 puntos. Se eligió 3 acciones y meta 20: es la única en la que todas las facciones quedan dentro de los límites y no sobran almas. A cambio, los pecados de los rivales se usan menos.
 
-Con 3 acciones y la meta en 22, 48 partidas duraron 117 minutos de media, casi en el límite.
+Antes de los últimos ajustes de la IA, con 3 acciones y la meta en 22, 48 partidas duraron 117 minutos de media, casi en el límite.
 
 Lo que elige y lo que paga la IA, en las 360 partidas de la semilla 3:
 
 | Pecado | Parte de los elegidos | Parte de los pagados a un rival |
 | --- | --- | --- |
-| Gula | 20 % | 15 % |
+| Gula | 20 % | 16 % |
 | Envidia | 18 % | 2 % |
 | Lujuria | 14 % | 27 % |
-| Ira | 14 % | 20 % |
-| Avaricia | 14 % | 26 % |
+| Ira | 15 % | 22 % |
+| Avaricia | 14 % | 25 % |
 | Pereza | 14 % | 3 % |
-| Soberbia | 8 % | 8 % |
+| Soberbia | 5 % | 5 % |
 
 Ninguno domina ni sobra. Soberbia se elige poco porque solo sirve cuando hay dos misiones a punto.
 
@@ -264,7 +264,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Cartas por 1 alma y 1 azufre, Bastión vacío de 2 dados y la IA calcula qué gana al cambiar de misión | 14 % | 32 % | 25 % | 29 % |
 | Baal saquea 2 almas y la IA valora mejor el Bastión | 27 % | 25 % | 25 % | 24 % |
 | Guardián del Trono de fuerza 3 | 25 % | 25 % | 24 % | 26 % |
-| Siete pecados y meta en 20 | 29 % | 23 % | 24 % | 24 % |
+| Siete pecados y meta en 20 | 27 % | 26 % | 24 % | 23 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
