@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { chooseAction } from "../src/ai/ai.ts";
 import {
   type Action,
+  type CardId,
   createGame,
   type GameState,
   isWheelHeld,
@@ -19,7 +20,7 @@ import {
 import { previewOf } from "../src/ui/plan.ts";
 import { eventText } from "../src/ui/text.ts";
 import { BidPanel, WheelDialog } from "../src/ui/Wheel.tsx";
-import { act, endTurn, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
+import { act, army, endTurn, lastEvent, openGame, place, reasonFor, sectorAt } from "./helpers.ts";
 
 const middle: WheelFace = { ring: 2, spin: 1 };
 const outer: WheelFace = { ring: 3, spin: -1 };
@@ -144,6 +145,41 @@ describe("la IA y la rueda", () => {
     expect(chooseAction(viewFor(next, 0))).toEqual({ type: "endTurn" });
   });
 
+  it("no gasta Rueda trucada ni Ancla en un giro que no se va a hacer", () => {
+    /** Tableros en los que Baal, con una acción y sin almas, juega la carta para mover la rueda. */
+    const plays = (card: "clock" | "anchor", wheel: WheelFace, bids: GameState["bids"]) => {
+      const played: [GameState, Action][] = [];
+      for (let mine = 0; mine < 8; mine++)
+        for (let enemy = 0; enemy < 4; enemy++) {
+          const state = table();
+          Object.assign(state, { wheel, bids, missions: [], borrowed: true, actionsLeft: 1 });
+          for (const sector of state.sectors) if (sector.owner === 0) sector.units = army({});
+          place(sectorAt(state, 1, enemy), 1, { colossus: 4 });
+          const jewel = { owner: 0, terrain: "bones", yield: 2, building: "pandemonium", level: 2 };
+          Object.assign(sectorAt(state, 2, mine), jewel);
+          // Con la mano llena, Rueda trucada no se juega por las cartas que roba.
+          const rest: CardId[] = ["chain", "chain", "bridge", "bridge", "truce"];
+          const hand = card === "clock" ? [card, ...rest] : [card];
+          Object.assign(state.players[0], { souls: 0, brimstone: 0, missions: [], hand });
+          const action = chooseAction(viewFor(state, 0));
+          if (action.type === "card" && action.card === card) played.push([state, action]);
+        }
+      return played;
+    };
+    for (const card of ["clock", "anchor"] as const) {
+      expect(plays(card, middle, []).length).toBeGreaterThan(0);
+      const others = [{ player: 2 as const, ...outer, souls: 9 }];
+      for (const [state, action] of plays(card, middle, others)) {
+        const next = act(state, action);
+        expect([leadingSpin(next), isWheelHeld(next)]).not.toEqual([outer, false]);
+      }
+    }
+    // Y ancla el medio también cuando lo que lo hace girar son las almas.
+    const byBids = plays("anchor", outer, [{ player: 2, ...middle, souls: 2 }]);
+    expect(byBids.length).toBeGreaterThan(0);
+    for (const [, action] of byBids) expect(action).toMatchObject({ target: { ring: 2 } });
+  });
+
   it("si no le alcanzan para ganar, no pone ninguna", () => {
     expect(chooseAction(viewFor(threatened(2), 0))).toEqual({ type: "endTurn" });
   });
@@ -186,6 +222,29 @@ describe("lo que se lee de la rueda", () => {
     );
     state.players[0].souls = 0;
     expect(panel(state, inner)).toContain("Te faltan almas.");
+  });
+
+  it("las almas seguidas en el mismo giro son una línea, y deshacer no la borra", () => {
+    const start = table();
+    const one = act(start, bid(outer));
+    const two = act(one, bid(outer, 2));
+    const told = (state: GameState) =>
+      state.events.flatMap((event) => (event.type === "bid" ? [event.souls] : []));
+    expect(told(two)).toEqual([3]);
+    // Es un suceso nuevo, para que quien mira se entere.
+    expect(lastEvent(two, "bid").id).toBeGreaterThan(lastEvent(one, "bid").id);
+    expect(two.bids.map(({ souls }) => souls)).toEqual([1, 2]);
+    expect(told(act(two, bid(inner)))).toEqual([3, 1]);
+    expect(told(act(undo(two, one), bid(outer)))).toEqual([3, 1]);
+  });
+
+  it("Rueda trucada se cuenta como un anuncio, no como el giro que habrá", () => {
+    const state = act(table(), bid(outer));
+    state.players[0].hand = ["clock"];
+    const next = act(state, { type: "card", card: "clock", target: { ring: 1, steps: 1 } });
+    expect(eventText(next, lastEvent(next, "wheel"))).toBe(
+      "Baal truca la rueda: ahora anuncia el anillo interior, a derechas.",
+    );
   });
 
   it("el tablero enseña el giro por el que se puja", () => {

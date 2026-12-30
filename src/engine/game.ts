@@ -4,6 +4,7 @@ import {
   countUnits,
   isAnchored,
   isEclipsed,
+  isSameSpin,
   leadingSpin,
   noUnits,
   RING_SIZES,
@@ -301,7 +302,13 @@ function perform(state: GameState, action: Action): void {
       const { ring, spin, souls } = action;
       const bid = { player: player.id, ring, spin, souls };
       player.souls -= souls;
-      state.bids.push(bid);
+      state.bids.push({ ...bid });
+      // Las almas puestas seguidas en el mismo giro ocupan una sola línea de la crónica.
+      const last = state.events.at(-1);
+      if (last?.type === "bid" && last.player === player.id && isSameSpin(last, bid)) {
+        state.events.pop();
+        bid.souls += last.souls;
+      }
       emit(state, { type: "bid", ...bid });
       return;
     }

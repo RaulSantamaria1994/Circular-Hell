@@ -101,6 +101,8 @@ export function Game({
   const [selected, setSelected] = useState<number | null>(null);
   const [marching, setMarching] = useState<Units>(noUnits);
   const [intent, setIntent] = useState<Intent>(NONE);
+  // A distancia el turno se puede acabar solo, con algo a medio preparar.
+  if (!myTurn && intent.type !== "none") setIntent(NONE);
   const [tab, setTab] = useState<Tab>("missions");
   const [sound, setSoundState] = useState(soundOn);
   const [chronicle, setChronicle] = useState(false);
@@ -739,7 +741,7 @@ function IntentPanel({
       <h2>{card ? CARD_TEXT[card].name : "Girar un anillo"}</h2>
       <p>
         {card === "clock"
-          ? "Al acabar la ronda girará lo que elijas. El tablero enseña cómo quedaría."
+          ? "La rueda anunciará lo que elijas, y girará si ningún otro giro le gana con almas. El tablero enseña cómo quedaría."
           : everyRing
             ? "Elige hacia dónde giran el interior y el exterior. El medio va al contrario."
             : "El tablero enseña cómo quedaría."}

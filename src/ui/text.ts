@@ -517,7 +517,7 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
     case "expire":
       return `Nadie ha cumplido misiones públicas: se va ${MISSION_TEXT[event.mission].name}.`;
     case "wheel":
-      return `${who} truca la rueda: girará el ${RING_TEXT[event.ring]}, ${spinText(event.spin)}.`;
+      return `${who} truca la rueda: ahora anuncia el ${RING_TEXT[event.ring]}, ${sideText(event.spin)}.`;
     case "bid":
       return `${who} pone ${resourceText("souls", event.souls)} para que gire el ${RING_TEXT[event.ring]}, ${sideText(event.spin)}.`;
     case "eruption":

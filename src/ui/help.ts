@@ -265,7 +265,7 @@ function ringNote(view: GameView, { ring }: Sector): Note {
     title: capital(RING_TEXT[ring]),
     line: next
       ? `Gira al acabar la ronda, ${spinText(spin.spin)}, si nadie puja más por otro giro.`
-      : "No gira al acabar esta ronda.",
+      : "Tal como va la rueda, no gira al acabar esta ronda.",
     more: [turnText, "También lo puede girar una carta o la habilidad de Leviatán."],
   };
 }

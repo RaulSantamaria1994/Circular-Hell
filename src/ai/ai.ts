@@ -637,13 +637,16 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
       return spinValue(view, spins, before) + refund - SPENT;
     }
     case "clock": {
-      // Cambiar la rueda vale la diferencia entre el giro elegido y el anunciado.
-      const chosen = spinValue(view, [[target.ring ?? 1, target.steps ?? 1]], before);
-      const announced = spinValue(view, [[view.wheel.ring, view.wheel.spin]], before);
+      // Vale lo que cambia el giro que va ganando: nada, si gana con almas y no por anunciado.
+      const wheel: WheelFace = { ring: target.ring ?? 1, spin: (target.steps ?? 1) > 0 ? 1 : -1 };
+      const [now, after] = [view, { ...view, wheel }].map(leadingSpin);
+      const change =
+        spinValue(view, [[after.ring, after.spin]], before) -
+        spinValue(view, [[now.ring, now.spin]], before);
       const room = RULES.handLimit - view.players[me].hand.length + 1;
       // Robar una carta solo repone la que se gasta.
       const drawn = Math.min(EFFECTS.clockCards, room);
-      return (chosen - announced) * 0.5 + (drawn - 1) * SPENT;
+      return change * 0.5 + (drawn - 1) * SPENT;
     }
     case "quake": {
       if (sector.owner === me || sector.owner === null || !sector.building) return -5;
@@ -681,8 +684,8 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
     case "truce":
       return passing(view, { player: me, card, sector: sector.id }, before) - SPENT;
     case "anchor": {
-      // Solo se sabe qué anillo iba a girar con la rueda.
-      const { ring, spin } = view.wheel;
+      // Solo se sabe qué anillo va a girar con la rueda.
+      const { ring, spin } = leadingSpin(view);
       const held = ring === target.ring ? -spinValue(view, [[ring, spin]], before) * 0.5 : 0;
       return held - SPENT;
     }
