@@ -4,7 +4,7 @@ Cuatro grandes demonios se disputan un infierno de anillos que giran. Cada uno e
 
 ## Cómo se gana
 
-La partida acaba al cerrar la ronda en la que algún demonio llega a 22 de Dominio, o al cerrar la ronda 15. Gana quien tenga más Dominio. Los empates se deshacen por sectores, después por almas más azufre y, si sigue el empate, a favor de quien juega más tarde.
+La partida acaba al cerrar la ronda en la que algún demonio llega a 20 de Dominio, o al cerrar la ronda 15. Gana quien tenga más Dominio. Los empates se deshacen por sectores, después por almas más azufre y, si sigue el empate, a favor de quien juega más tarde.
 
 El Dominio sale de dos sitios:
 
@@ -112,9 +112,28 @@ El Trono y las cuatro ciudadelas se ven desde el principio. Los demás sectores 
 
 Cada demonio empieza con su ciudadela, 2 Diablillos y 1 Cerbero en ella, 1 carta, 3 almas y 3 azufre. Quienes juegan en segundo y tercer lugar reciben 1 alma más, y quien juega en cuarto, 2 más.
 
+## Los siete pecados
+
+Cada ronda empieza eligiendo pecado, antes del primer turno. Elige primero quien tiene menos Dominio y, si empatan, quien juega más tarde. Cada pecado es de un solo demonio, y todos ven quién tiene cuál.
+
+| Pecado | Efecto |
+| --- | --- |
+| Soberbia | Puedes cumplir 1 misión más. |
+| Avaricia | Ganas 3 azufre. |
+| Lujuria | Robas 2 cartas. |
+| Envidia | Investigas una vez sin gastar acción. |
+| Gula | Invocas una vez sin gastar acción. |
+| Ira | Marchas una vez sin gastar acción. |
+| Pereza | Construyes o mejoras una vez sin gastar acción. |
+
+- Tu pecado hace efecto solo, al empezar tu turno, después de la cosecha. Ahorra la acción, no lo que cuestan las tropas, el edificio o la tecnología.
+- Una vez por turno puedes usar el pecado de un rival. Le pagas 2 almas y te hace el mismo efecto. Él no lo pierde.
+- Lo que no uses se pierde al acabar el turno.
+- Cada pecado que nadie elige guarda 1 alma más en cada ronda. Se las queda todas quien lo elija después.
+
 ## Tu turno
 
-1. **Cosecha.** Recibes lo que dan tus sectores y repones tus misiones secretas.
+1. **Cosecha.** Recibes lo que dan tus sectores y repones tus misiones secretas. Después hace efecto tu pecado.
 2. **Acciones.** Haces hasta 3, en el orden que quieras y repitiendo si quieres:
 
 | Acción | Qué haces |
@@ -196,12 +215,12 @@ La rueda tiene 6 caras: cada anillo, hacia cada lado. No repite ninguna hasta qu
 
 ## Demonios
 
-| Demonio | Pecado | Habilidad |
-| --- | --- | --- |
-| Baal | Ira | Saquea 2 almas en cada ataque que gana. |
-| Mammón | Avaricia | Cosecha 1 azufre más en cada turno y cada carta le cuesta 1 azufre menos. |
-| Belcebú | Gula | Devora a sus caídos: gana 1 alma por cada tropa suya que muere, hasta 2 por batalla. |
-| Leviatán | Envidia | Una vez por turno gira gratis un anillo un paso y gana 1 alma. |
+| Demonio | Habilidad |
+| --- | --- |
+| Baal | Saquea 2 almas en cada ataque que gana. |
+| Mammón | Cosecha 1 azufre más en cada turno y cada carta le cuesta 1 azufre menos. |
+| Belcebú | Devora a sus caídos: gana 1 alma por cada tropa suya que muere, hasta 2 por batalla. |
+| Leviatán | Una vez por turno gira gratis un anillo un paso y gana 1 alma. |
 
 El saqueo de Baal también cuenta al vencer a un guardián.
 

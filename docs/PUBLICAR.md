@@ -47,7 +47,7 @@ En GitHub, abre la pull request que causó el problema, pulsa **Revert** y fusio
 
 ## Cuánto aguanta
 
-El plan gratuito permite 100.000 escrituras al día, unas 150 partidas a distancia. Al pasarse, las salas dejan de funcionar hasta las 00:00 UTC y no se cobra nada. Jugar en un solo dispositivo no gasta de ese cupo.
+El plan gratuito permite 100.000 escrituras al día, unas 110 partidas a distancia. Al pasarse, las salas dejan de funcionar hasta las 00:00 UTC y no se cobra nada. Jugar en un solo dispositivo no gasta de ese cupo.
 
 Los límites por minuto están en [ARCHITECTURE.md](ARCHITECTURE.md#límites). Evitan accidentes y abusos sencillos, pero no a alguien decidido a gastar el cupo del día.
 

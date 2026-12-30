@@ -15,23 +15,57 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 ## Resultado
 
-720 partidas con cada semilla:
+360 partidas con cada semilla:
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 27,4 % | 23,3 % |
-| Gana Mammón | 23,6 % | 25,4 % |
-| Gana Belcebú | 22,9 % | 24,7 % |
-| Gana Leviatán | 26,1 % | 26,5 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 26,4 / 23,2 / 23,9 / 26,5 % | 28,1 / 21,4 / 24,3 / 26,3 % |
-| Rondas, media | 12,5 | 12,5 |
-| Minutos estimados, media | 112 | 112 |
-| Minutos estimados, 80 % central | 85 a 134 | 83 a 135 |
-| Ventaja media del ganador | 6,5 | 6,8 |
+| Gana Baal | 26,7 % | 31,1 % |
+| Gana Mammón | 23,9 % | 21,4 % |
+| Gana Belcebú | 25,6 % | 23,3 % |
+| Gana Leviatán | 23,9 % | 24,2 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 31,7 / 20,8 / 21,7 / 25,8 % | 27,5 / 23,1 / 23,3 / 26,1 % |
+| Rondas, media | 9,6 | 9,5 |
+| Minutos estimados, media | 110 | 109 |
+| Minutos estimados, 80 % central | 83 a 134 | 84 a 135 |
+| Ventaja media del ganador | 5,4 | 5,6 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,2 | 3,3 |
 
-De cada 100 de Dominio, 48 salen de misiones públicas, 46 de secretas y 6 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, casi 8.
+El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, Baal gana el 29 % y quien juega primero, el 30 %: dentro de los límites, pero los dos algo por encima del resto.
 
-Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono.
+De cada 100 de Dominio, 48 salen de misiones públicas, 47 de secretas y 5 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, casi 8.
+
+Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono. Solo «Resultado» y «Pecados» cuentan los siete pecados.
+
+## Pecados
+
+Cada ronda, cada demonio elige un pecado y puede pagar por el de un rival. Eso da más cosas que hacer por turno, así que había que compensarlo. Se compararon dos formas, y la primera también con otro precio, con 120 partidas y la semilla 5:
+
+| Medida | 2 acciones, meta 22 | 2 acciones, meta 22 y pagar 3 almas | 3 acciones, meta 20 |
+| --- | --- | --- | --- |
+| Gana Baal, Mammón, Belcebú y Leviatán | 29 / 33 / 13 / 25 % | 29 / 25 / 16 / 30 % | 27 / 28 / 26 / 19 % |
+| Rondas, media | 11,0 | 11,2 | 9,5 |
+| Minutos estimados, media | 108 | 105 | 108 |
+| Ventaja media del ganador | 6,3 | 6,7 | 6,0 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 7,9 | 8,5 | 3,7 |
+| Pecados de rivales usados por partida | 26 | 16 | 17 |
+
+El margen de cada porcentaje es de unos 8 puntos. Se eligió 3 acciones y meta 20: es la única en la que todas las facciones quedan dentro de los límites y no sobran almas. A cambio, los pecados de los rivales se usan menos.
+
+Con 3 acciones y la meta en 22, 48 partidas duraron 117 minutos de media, casi en el límite.
+
+Lo que elige y lo que paga la IA, en las 360 partidas de la semilla 3:
+
+| Pecado | Parte de los elegidos | Parte de los pagados a un rival |
+| --- | --- | --- |
+| Gula | 20 % | 15 % |
+| Envidia | 18 % | 2 % |
+| Lujuria | 14 % | 27 % |
+| Ira | 14 % | 20 % |
+| Avaricia | 14 % | 26 % |
+| Pereza | 14 % | 3 % |
+| Soberbia | 8 % | 8 % |
+
+Ninguno domina ni sobra. Soberbia se elige poco porque solo sirve cuando hay dos misiones a punto.
 
 ## Trono
 
@@ -45,7 +79,7 @@ Casi nadie conquistaba el Trono: con cinco tropas, el máximo por sector, se ven
 | Parte del Dominio que sale del Trono | 2,7 % | 5,8 % |
 | Pandemónium construidos por partida, entre los cuatro | 0,2 | 0,4 |
 
-La columna de fuerza 5 sale de 360 partidas con la semilla 3, y la de fuerza 3, de las 1440 del resultado.
+La columna de fuerza 5 sale de 360 partidas con la semilla 3, y la de fuerza 3, de 1440 partidas anteriores a los pecados.
 
 El ganador saca un punto más de ventaja y la partida dura media ronda menos. No se sabe si además se decide antes: harían falta muchas más partidas. Estas cuentas solo orientan:
 
@@ -197,7 +231,7 @@ Estos números comparan IA con IA. Cuánto gana una persona en cada nivel no se 
 
 ## Cómo se estima el tiempo
 
-Los minutos son una estimación, sin medir con personas: 25 segundos por turno, 22 por acción, 20 por ronda de batalla y 8 por carta comprada o misión cumplida.
+Los minutos son una estimación, sin medir con personas: 25 segundos por turno, 22 por acción, 20 por ronda de batalla, 10 por elegir pecado y 8 por carta comprada, misión cumplida o pecado de un rival.
 
 ## Qué se probó
 
@@ -230,12 +264,13 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Cartas por 1 alma y 1 azufre, Bastión vacío de 2 dados y la IA calcula qué gana al cambiar de misión | 14 % | 32 % | 25 % | 29 % |
 | Baal saquea 2 almas y la IA valora mejor el Bastión | 27 % | 25 % | 25 % | 24 % |
 | Guardián del Trono de fuerza 3 | 25 % | 25 % | 24 % | 26 % |
+| Siete pecados y meta en 20 | 29 % | 23 % | 24 % | 24 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
 Con las misiones, los costes y la meta también se ajustaron:
 
-- Con la meta en 21, la partida dura unos 4 minutos menos que con 22, con el mismo reparto de victorias.
+- Antes de los pecados, con la meta en 21, la partida dura unos 4 minutos menos que con 22, con el mismo reparto de victorias.
 - Con la meta en 20, la partida duraba 83 minutos. Con 26 duraba 105, y con menos azufre, 102.
 - Con tecnologías de 2, 4 y 6 azufre, cada demonio investigaba casi 7 niveles. Con 3, 5 y 8, unos 5, cuando la ciudadela daba 2 azufres.
 
@@ -243,8 +278,8 @@ Con las misiones, los costes y la meta también se ajustaron:
 
 - La IA no pacta ni se alía contra quien va ganando, y las personas sí.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
-- Cada demonio cambia 2,6 misiones por partida. Eran 6,5 cuando la IA lo hacía por no encontrar nada mejor; ahora calcula qué ganaría de media con otra.
-- Todos investigan Industria I. Guerra I la investigan tres de cada cuatro demonios, y Abismo I, seis de cada diez.
-- Las misiones que más se cumplen son Guardia negra, Gigantes y Asedio. Las que menos, Avalancha y Fiebre amarilla.
-- La IA juega poco Ancla, Despertar y Cadena: son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
+- Cada demonio cambia 2 misiones por partida. Eran 6,5 cuando la IA lo hacía por no encontrar nada mejor; ahora calcula qué ganaría de media con otra.
+- Casi todos investigan Industria I. Guerra I la investigan tres de cada cuatro demonios, y Abismo I, dos de cada tres.
+- Las misiones que más se cumplen son Guardia negra, Gigantes, Hueste y Asedio. Las que menos, Fiebre amarilla, Imperio, Sed de almas y Al corazón.
+- La IA juega poco Ancla, Cadena y Tregua: son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
 - Si divierte, solo lo dicen las partidas con personas.
