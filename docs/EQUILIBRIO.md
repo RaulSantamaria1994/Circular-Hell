@@ -19,20 +19,20 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 30,0 % | 26,7 % |
-| Gana Mammón | 25,3 % | 26,7 % |
-| Gana Belcebú | 21,7 % | 22,2 % |
-| Gana Leviatán | 23,1 % | 24,4 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 30,3 / 23,9 / 20,6 / 25,3 % | 26,7 / 20,0 / 24,4 / 28,9 % |
-| Rondas, media | 9,6 | 9,5 |
+| Gana Baal | 29,2 % | 26,1 % |
+| Gana Mammón | 26,1 % | 28,1 % |
+| Gana Belcebú | 22,5 % | 20,3 % |
+| Gana Leviatán | 22,2 % | 25,6 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 32,5 / 24,2 / 18,9 / 24,4 % | 24,7 / 20,0 / 24,7 / 30,6 % |
+| Rondas, media | 9,7 | 9,5 |
 | Minutos estimados, media | 111 | 110 |
 | Minutos estimados, 80 % central | 83 a 137 | 83 a 139 |
 | Ventaja media del ganador | 5,5 | 5,9 |
-| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,2 | 2,9 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,1 | 2,9 |
 
-El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, ganan Baal el 28 %, Mammón el 26 %, Belcebú el 22 % y Leviatán el 24 %. Por orden de turno, ganan el 29, el 22, el 23 y el 27 %.
+El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, ganan Baal el 28 %, Mammón el 27 %, Belcebú el 21 % y Leviatán el 24 %. Por orden de turno, ganan el 28,6, el 22,1, el 21,8 y el 27,5 %.
 
-De cada 100 de Dominio, 47 salen de misiones públicas, 47 de secretas y casi 6 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, 7,5.
+De cada 100 de Dominio, 48 salen de misiones públicas, 47 de secretas y algo más de 5 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, 7,5.
 
 Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono. «Pecados» se midió antes de que se pudiera pujar por la rueda. Solo «Resultado» y «Rueda» cuentan las pujas.
 
@@ -49,11 +49,11 @@ Las almas puestas en un giro lo cambian. Con las 720 partidas de «Resultado»:
 | Rondas en las que no gira lo anunciado | 40 % |
 | Pujas de quien juega 1.º, 2.º, 3.º y 4.º | 28 / 25 / 23 / 24 % |
 
-Quien juega el último ve todas las pujas y puede superarlas, así que podía ganar demasiado. No se ve: gana el 27 % y no puja más que los otros. Tampoco cambia la duración ni el reparto entre facciones más de lo que puede cambiar por azar.
+Quien juega el último ve todas las pujas y puede superarlas, así que podía ganar demasiado. No se ve: gana el 27,5 % y no puja más que los otros. Tampoco cambia la duración ni el reparto entre facciones más de lo que puede cambiar por azar.
 
 Por eso el giro anunciado no empieza con almas a su favor, que era la forma prevista de frenarlo.
 
-Para medir si compensa, un demonio jugó de forma distinta a los otros tres en 192 partidas. Sin diferencia ganaría el 25 %, con un margen de unos 6 puntos.
+Para medir si compensa, un demonio jugó de forma distinta a los otros tres en 192 partidas. Se midió antes de que la IA contara las pujas al valorar Rueda trucada y Ancla. Sin diferencia ganaría el 25 %, con un margen de unos 6 puntos.
 
 | Ese demonio | Los otros tres | Gana |
 | --- | --- | --- |
@@ -292,7 +292,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Baal saquea 2 almas y la IA valora mejor el Bastión | 27 % | 25 % | 25 % | 24 % |
 | Guardián del Trono de fuerza 3 | 25 % | 25 % | 24 % | 26 % |
 | Siete pecados y meta en 20 | 27 % | 26 % | 24 % | 23 % |
-| Pujas por la rueda | 28 % | 26 % | 22 % | 24 % |
+| Pujas por la rueda | 28 % | 27 % | 21 % | 24 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
