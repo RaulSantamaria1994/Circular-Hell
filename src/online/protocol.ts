@@ -25,6 +25,8 @@ export type ClientMessage =
   | { type: "leave" }
   | { type: "skill"; skill: Skill }
   | { type: "start" }
+  /** Con la partida acabada, vuelve a la sala de espera con los mismos asientos. */
+  | { type: "rematch" }
   /** `move` es la jugada que estaba viendo quien actúa: si ya ha pasado, la acción no vale. */
   | { type: "act"; move: number; action: Action }
   /** Deshace su última acción. */
@@ -93,6 +95,7 @@ export function parseMessage(text: unknown): ClientMessage | null {
   switch (data.type) {
     case "leave":
     case "start":
+    case "rematch":
     case "back":
       return { type: data.type };
     case "hello":

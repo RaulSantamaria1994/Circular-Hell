@@ -15,6 +15,7 @@ import {
   isEclipsed,
   MISSIONS,
   type MissionId,
+  type Origins,
   type PublicState,
   type Requirement,
   type Resource,
@@ -398,7 +399,7 @@ export const spinText = (steps: number) =>
   `${plural(Math.abs(steps), "paso", "pasos")} ${steps > 0 ? "a derechas" : "a izquierdas"}`;
 
 /** El nombre de un sector dentro de una frase. */
-function placeText(state: Pick<PublicState, "players" | "sectors">, id: number): string {
+export function placeText(state: Pick<PublicState, "players" | "sectors">, id: number): string {
   const name = sectorName(state, state.sectors[id]);
   return name.startsWith("Ciudadela") ? name : name.toLowerCase();
 }
@@ -528,6 +529,13 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
       return null;
   }
 }
+
+/** De dónde sale el Dominio, en el final de la partida. */
+export const ORIGIN_TEXT = {
+  public: "Públicas",
+  secret: "Secretas",
+  throne: "Trono",
+} as const satisfies Record<keyof Origins, string>;
 
 export const LOST_TEXT = "Sin conexión. Volviendo a entrar.";
 

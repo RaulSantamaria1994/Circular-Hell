@@ -26,6 +26,7 @@ import {
 import { actionCost, recruitCost, whyNot } from "./legal.ts";
 import { secretLimit } from "./missions.ts";
 import { shuffle } from "./rng.ts";
+import { newStory, record } from "./story.ts";
 import { drawTactics } from "./tactics.ts";
 import type {
   Action,
@@ -115,6 +116,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     missionDiscard: [],
     effects: [],
     events: [],
+    story: newStory(),
     nextEvent: 1,
     winner: null,
   };
@@ -292,7 +294,9 @@ function raise(state: GameState, player: Player, sector: Sector, building: Build
 }
 
 function emit(state: GameState, event: NewEvent): void {
-  state.events.push({ ...event, id: state.nextEvent++ });
+  const numbered = { ...event, id: state.nextEvent++ };
+  state.events.push(numbered);
+  if (state.story) record(state.story, state.round, numbered);
   if (state.events.length > EVENT_MEMORY) state.events.shift();
 }
 

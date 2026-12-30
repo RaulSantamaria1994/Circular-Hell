@@ -42,6 +42,8 @@ Los efectos que duran están en `state.effects`, cada uno con quien lo jugó, y 
 
 Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
 
+`state.story` guarda lo que cuenta el final: de dónde ha sacado cada demonio su Dominio y la batalla entre dos demonios con más muertos. `story.ts` lo anota con cada suceso, porque la crónica solo conserva los 80 últimos. Es público: sale de sucesos que ven todos. Las partidas empezadas antes de que existiera no lo llevan, y su final sale sin esa parte.
+
 Los números del juego están en `src/engine/data.ts`. Un test comprueba que [REGLAS.md](REGLAS.md) dice lo mismo.
 
 ## IA
@@ -58,6 +60,8 @@ El nivel cambia solo cuántas opciones ve. `src/ai/skill.ts` descarta una parte 
 - `Board.tsx` dibuja el tablero en SVG. Girar un anillo es una transformación de su grupo.
 - `Game.tsx` une el tablero, el panel del sector, la mano y los diálogos.
 - `BattleDialogs.tsx` dibuja la batalla: la elección de táctica, el resultado de cada ronda y el final. `battleText.ts` tiene los textos de tácticas y dados, y explica qué ha hecho cada uno en una ronda ya jugada. No decide nada: lee el resultado del motor, y un test compara las dos cosas en cientos de rondas.
+- `Ending.tsx` dibuja el final: la clasificación, la historia de la partida y la revancha.
+- `newMatch.ts` crea las partidas de este dispositivo, también la revancha: mismas personas y nivel, con otro tablero y otro orden de turno.
 - `turn.ts` calcula cómo queda una partida local tras cada acción y al deshacerla.
 - `useMatch.ts` lleva la partida local. Con varias personas, quién tiene el dispositivo no se guarda: al recargar, la partida pide a quién dárselo y la IA espera, para no enseñar lo secreto de nadie.
 - `guide.ts` contiene la partida guiada: sus lecciones, qué acción cumple cada una y qué toca hacer ahora. Lo aprendido se guarda con la partida, y deshacer una acción quita lo que enseñó. No limita lo que se puede hacer. `GuidePanel.tsx` la dibuja. Dentro de una batalla, los consejos salen de `battleGuide.ts`, que lee la vista y la ronda, y los enseña `BattleDialogs.tsx`.
@@ -100,6 +104,12 @@ El servidor es el único que tiene el estado completo. `parseMessage` descarta l
 El servidor saca una semilla nueva de 128 bits para repartir y otra para cada acción. En local la semilla es un número de 32 bits, que alguien podría averiguar probando todos hasta dar con su propia mano.
 
 Los estados a los que se puede volver están en la sala, y cada dispositivo sabe solo si puede deshacer. `undo` pasa por las mismas comprobaciones que una acción y no devuelve tiempo. No se deshace lo que juega la IA por ti ni lo que hizo quien ocupaba antes tu asiento.
+
+### Revancha
+
+Con la partida acabada, cualquiera sentado envía `rematch`. La sala vuelve a la espera con el mismo enlace, el mismo nivel de la IA y cada persona en su demonio. Volver al inicio desde el final envía `leave`: el nombre sigue en el final de los demás, y el demonio queda libre si hay revancha. También queda libre el de quien ya no estaba y había dejado el mando a la IA.
+
+El servidor borra la partida anterior al volver a la espera. Quien aún lee el final lo conserva en su pantalla (`follow`, en `useRoom.ts`) hasta que pide la revancha, sale o empieza la partida nueva.
 
 ### Reloj y ausencias
 

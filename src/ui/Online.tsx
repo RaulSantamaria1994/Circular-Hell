@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SKILLS } from "../ai/skill.ts";
 import { FACTION_IDS, type FactionId, type GameView } from "../engine/index.ts";
 import { cleanName, MAX_NAME, type RoomView } from "../online/protocol.ts";
@@ -17,7 +17,7 @@ interface Exits {
 /** Una sala: la espera, la partida o el motivo por el que no se puede entrar. */
 export function Online({ code, onExit, onRules }: Exits & { code: string }) {
   const online = useRoom(code);
-  const { room, link } = online;
+  const { room, link, ended, games } = online;
   const closed = link === "gone" || link === "full";
   const seated = room ? room.you !== null && room.phase !== "over" : null;
   // La portada ofrece volver mientras haya algo a lo que volver.
@@ -46,8 +46,15 @@ export function Online({ code, onExit, onRules }: Exits & { code: string }) {
       </main>
     );
   const exits = { onExit, onRules };
-  return room.view ? (
-    <OnlineGame online={{ ...online, room }} view={room.view} {...exits} />
+  const shown = ended ?? room;
+  return shown.view ? (
+    <OnlineGame
+      key={games}
+      code={code}
+      online={{ ...online, room: shown }}
+      view={shown.view}
+      {...exits}
+    />
   ) : (
     <Lobby code={code} online={{ ...online, room }} {...exits} />
   );
@@ -55,8 +62,23 @@ export function Online({ code, onExit, onRules }: Exits & { code: string }) {
 
 type Entered = OnlineRoom & { room: RoomView };
 
-function OnlineGame({ online, view, ...exits }: Exits & { online: Entered; view: GameView }) {
-  return <Game game={useOnlineMatch(online, view)} {...exits} />;
+function OnlineGame({
+  code,
+  online,
+  view,
+  onExit,
+  onRules,
+}: Exits & { code: string; online: Entered; view: GameView }) {
+  const game = useOnlineMatch(online, view);
+  const exit = () => {
+    // Con la partida acabada, irse es dejar el demonio libre para la revancha.
+    if (game.over) {
+      online.send({ type: "leave" });
+      forgetRoom(code);
+    }
+    onExit();
+  };
+  return <Game game={game} onExit={exit} onRules={onRules} onRematch={online.rematch} />;
 }
 
 function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online: Entered }) {
@@ -66,6 +88,10 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
   const [missing, setMissing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const waiting = phase === "lobby";
+  // Se puede llegar desde el final de una partida, a media página.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const mine = you === null ? null : seats[you];
   const free = seats.filter((seat) => seat.name === null).length;
 

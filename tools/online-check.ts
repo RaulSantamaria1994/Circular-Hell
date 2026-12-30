@@ -122,6 +122,22 @@ async function wholeMatch() {
   );
   assert.equal(new Set(ends.map((room) => room.view?.winner)).size, 1);
   assert.deepEqual(ends.map((room) => room.you).sort(), [0, 1, 2, 3]);
+
+  // La revancha: uno sale, otro la pide y los que quedan siguen en su demonio.
+  for (const client of clients) client.autoplay = false;
+  clients[3].send({ type: "leave" });
+  await clients[0].until("ver que sale", (room) => room.seats.some((seat) => !seat.online));
+  clients[1].send({ type: "rematch" });
+  const lobby = await clients[0].until("volver a la sala", (room) => room.phase === "lobby");
+  assert.equal(lobby.view, null);
+  assert.deepEqual(
+    lobby.seats.flatMap(({ faction, name }) => (name ? [`${faction} ${name}`] : [])).sort(),
+    [0, 1, 2].map((i) => `${FACTION_IDS[i]} Persona ${i + 1}`).sort(),
+  );
+  clients[0].send({ type: "start" });
+  const again = await clients[2].until("empezar otra", (room) => room.phase === "playing");
+  assert.equal(again.view?.round, 1);
+  assert.equal(again.view?.winner, null);
   for (const client of clients) {
     assert.deepEqual(client.errors, []);
     client.close();
@@ -130,7 +146,7 @@ async function wholeMatch() {
   assert(undone > 0, "Nadie ha podido deshacer.");
   const dropped = clients.reduce((sum, client) => sum + client.dropped, 0);
   assert(dropped > 0, "Nadie se ha caído en mitad de una batalla.");
-  return `partida entera, ${dropped} caídas en mitad de una batalla, ${ends[0].move} acciones, ${undone} deshechas y ${ends[0].view?.round} rondas`;
+  return `partida entera y su revancha, ${dropped} caídas en mitad de una batalla, ${ends[0].move} acciones, ${undone} deshechas y ${ends[0].view?.round} rondas`;
 }
 
 /** Una persona se cae, vuelve, y alguien manda basura. */

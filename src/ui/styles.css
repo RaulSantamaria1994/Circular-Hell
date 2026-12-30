@@ -1237,6 +1237,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   gap: 6px;
   width: 100%;
 }
+/* Recibe el foco para abrirse por arriba, pero no se toca. */
+.podium:focus {
+  outline: none;
+}
 .podium li {
   display: grid;
   grid-template-columns: 24px 1fr auto 40px;
@@ -1253,6 +1257,30 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .podium strong {
   font: 700 30px / 1 var(--title);
   text-align: end;
+}
+.podium dl {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  margin: 0;
+}
+.podium dl div {
+  display: flex;
+  gap: 6px;
+}
+.podium dd {
+  margin: 0;
+  font-weight: 700;
+}
+.fiercest {
+  display: grid;
+  gap: 4px;
+}
+.last {
+  display: grid;
+  gap: 10px;
+  width: 100%;
 }
 .chronicle {
   display: grid;
