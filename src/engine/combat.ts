@@ -1,16 +1,8 @@
 import type { Force } from "./battle.ts";
 import { countUnits, noUnits } from "./board.ts";
-import { ELITE_LEVEL, RULES, UNIT_TYPES, UNITS } from "./data.ts";
-import type {
-  BuildingId,
-  Player,
-  PlayerId,
-  PublicState,
-  Sector,
-  Side,
-  Units,
-  UnitType,
-} from "./types.ts";
+import { RULES } from "./data.ts";
+import { bonusOf, eliteOf } from "./powers.ts";
+import type { BuildingId, PlayerId, PublicState, Sector, Side, Units } from "./types.ts";
 
 export const buildingsOf = (state: Pick<PublicState, "sectors">, player: PlayerId) =>
   state.sectors.filter((s) => s.owner === player && s.building !== null);
@@ -26,10 +18,6 @@ export const levelsOf = (
 /** Lo que produce un sector en cada cosecha, contando su Mina. */
 export const yieldOf = (sector: Sector) =>
   sector.yield + (sector.building === "mine" ? sector.level * RULES.mineYield : 0);
-
-/** Las tropas que un jugador tiene mejoradas. */
-export const eliteOf = (player: Pick<Player, "tech">): UnitType[] =>
-  UNIT_TYPES.filter((type) => player.tech[UNITS[type].elite] >= ELITE_LEVEL);
 
 /** Dados con los que se defiende un sector sin tropas: los de su guardián o los de su Bastión. */
 export function guardsOf(sector: Sector): number {
@@ -52,7 +40,7 @@ export const isDefended = (sector: Sector, attacker: PlayerId) =>
     sector.owner !== attacker &&
     (countUnits(sector.units) > 0 || sector.building === "bastion"));
 
-/** Un bando de una batalla por este sector, con sus mejoras y edificios. */
+/** Un bando de una batalla por este sector, con sus poderes y edificios. */
 export function forceOf(
   state: Pick<PublicState, "sectors" | "players">,
   side: Side,
@@ -65,6 +53,11 @@ export function forceOf(
   const guards = side === "defense" && countUnits(units) === 0 ? guardsOf(sector) : 0;
   if (guards > 0 || player === null)
     return { units: { ...noUnits(), colossus: guards }, elite: [], rerolls: 0, walls };
-  const rerolls = levelsOf(state, player, "forge");
-  return { units, elite: eliteOf(state.players[player]), rerolls, walls };
+  const owner = state.players[player];
+  return {
+    units,
+    elite: eliteOf(owner),
+    rerolls: levelsOf(state, player, "forge") + bonusOf(owner, "rerolls"),
+    walls: walls + (side === "defense" && round === 0 ? bonusOf(owner, "walls") : 0),
+  };
 }

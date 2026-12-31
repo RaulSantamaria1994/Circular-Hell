@@ -10,7 +10,7 @@ Entra:
 
 - Partidas de cuatro demonios en un mismo dispositivo: de una a cuatro personas, y la IA lleva los demonios que falten.
 - Ordenador y móvil con la misma aplicación web.
-- Tablero de anillos concéntricos que giran, exploración, conquista, misiones, tecnologías, edificios, cartas y combate con dados.
+- Tablero de anillos concéntricos que giran, exploración, conquista, misiones, poderes, edificios, cartas y combate con dados.
 - Partidas online entre personas que se conocen: una sala con enlace, en directo y con reloj. La IA juega por quien falta.
 - Un motor de reglas separado de la pantalla, el mismo en el dispositivo y en el servidor.
 

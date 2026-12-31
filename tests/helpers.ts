@@ -37,6 +37,10 @@ export const startGame = (config: GameConfig): GameState => settle(createGame(co
 /** Acaba el turno y, si empieza otra ronda, pasa la elección de pecado. */
 export const endTurn = (state: GameState): GameState => settle(act(state, { type: "endTurn" }));
 
+/** Acaba varios turnos seguidos. */
+export const pass = (state: GameState, turns = 1): GameState =>
+  turns === 0 ? state : pass(endTurn(state), turns - 1);
+
 /** Partida con todos los sectores a la vista, sin guardianes y sin cartas en mano. */
 export function openGame(seed = 7): GameState {
   const state = startGame({ seed });

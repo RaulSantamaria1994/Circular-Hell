@@ -1,14 +1,11 @@
 import type { Skill } from "../ai/skill.ts";
 import {
-  BUILDING_IDS,
-  BUILDINGS,
   type BuildingId,
   type CardId,
   cardPrice,
   countUnits,
   EFFECTS,
   type Effect,
-  ELITE_LEVEL,
   FACTIONS,
   type FactionId,
   type GameEvent,
@@ -16,17 +13,15 @@ import {
   MISSIONS,
   type MissionId,
   type Origins,
+  POWERS,
+  type PowerId,
   type PublicState,
-  type Requirement,
   type Resource,
   type Ring,
   RULES,
   type Sector,
   SINS,
   type SinId,
-  type TechBranch,
-  UNIT_TYPES,
-  UNITS,
   type Units,
   type UnitType,
 } from "../engine/index.ts";
@@ -72,7 +67,7 @@ export const SIN_TEXT: Record<SinId, { name: string; effect: string }> = {
   },
   greed: { name: "Avaricia", effect: `Ganas ${resourceText("brimstone", greed.brimstone ?? 0)}.` },
   lust: { name: "Lujuria", effect: `Robas ${plural(lust.cards ?? 0, "carta", "cartas")}.` },
-  envy: { name: "Envidia", effect: "Investigas una vez sin gastar acción." },
+  envy: { name: "Envidia", effect: "Compras un poder sin gastar acción." },
   gluttony: { name: "Gula", effect: "Invocas una vez sin gastar acción." },
   wrath: { name: "Ira", effect: "Marchas una vez sin gastar acción." },
   sloth: { name: "Pereza", effect: "Construyes o mejoras una vez sin gastar acción." },
@@ -103,23 +98,59 @@ export const UNIT_TEXT: Record<
   },
 };
 
-/** Las ramas de tecnología y lo que deja gratis completarlas. */
-export const TECH_TEXT: Record<TechBranch, { name: string; last: string; free: string }> = {
-  war: {
-    name: "Guerra",
-    last: "Marcha forzada",
-    free: "La primera marcha de cada turno no gasta acción.",
+const better = (type: UnitType) => ({
+  name: `${UNIT_TEXT[type].many} mejores`,
+  effect: `Uno de los tres fallos del dado ${UNIT_TEXT[type].die} pasa a ser un ataque.`,
+});
+const { tithe, vein, oracle, whispers, fury, hide, reaper } = POWERS;
+/** Habla de quien lo lee: los de un rival se enseñan junto a su nombre. */
+export const POWER_TEXT: Record<PowerId, { name: string; effect: string }> = {
+  imps: better("imp"),
+  colossi: better("colossus"),
+  hounds: better("hound"),
+  haste: { name: "Marcha forzada", effect: "La primera marcha de cada turno no gasta acción." },
+  levy: {
+    name: "Leva infernal",
+    effect: "La primera vez que se invoca en cada turno no gasta acción.",
   },
-  industry: {
-    name: "Industria",
-    last: "Obra sin descanso",
-    free: "Construir y mejorar edificios no gasta acción.",
+  works: {
+    name: "Obra sin descanso",
+    effect: "Construir y mejorar edificios no gasta acción.",
   },
-  abyss: {
-    name: "Abismo",
-    last: "Conjuro libre",
-    free: "Jugar cartas no gasta acción.",
+  spells: { name: "Conjuro libre", effect: "Jugar cartas no gasta acción." },
+  tithe: {
+    name: "Diezmo",
+    effect: `Cada cosecha da ${resourceText("souls", tithe.souls ?? 0)} más.`,
   },
+  vein: {
+    name: "Veta eterna",
+    effect: `Cada cosecha da ${resourceText("souls", vein.souls ?? 0)} y ${resourceText("brimstone", vein.brimstone ?? 0)} más.`,
+  },
+  oracle: {
+    name: "Oráculo",
+    effect: `Cada cosecha da ${plural(oracle.cards ?? 0, "carta", "cartas")} y ${resourceText("souls", oracle.souls ?? 0)} más.`,
+  },
+  whispers: {
+    name: "Susurros",
+    effect: `Permite tener ${plural(whispers.missions ?? 0, "misión secreta", "misiones secretas")} más, y la da ya.`,
+  },
+  fury: {
+    name: "Furia",
+    effect: `En cada ronda de batalla se vuelve a tirar ${plural(fury.rerolls ?? 0, "dado", "dados")} que haya fallado.`,
+  },
+  hide: {
+    name: "Piel de piedra",
+    effect: `En la primera ronda, las tropas que defienden tienen ${plural(hide.walls ?? 0, "escudo", "escudos")} más.`,
+  },
+  reaper: {
+    name: "Segador",
+    effect: `Da ${resourceText("souls", reaper.reap ?? 0)} por cada tropa rival que muere en una batalla propia.`,
+  },
+  wings: {
+    name: "Alas negras",
+    effect: "Al marchar, las tropas cruzan todos los sectores propios que haga falta.",
+  },
+  gates: { name: "Puertas abiertas", effect: "Permite invocar en cualquier sector propio." },
 };
 
 export const SKILL_TEXT: Record<Skill, { name: string; detail: string }> = {
@@ -128,10 +159,7 @@ export const SKILL_TEXT: Record<Skill, { name: string; detail: string }> = {
   hard: { name: "Difícil", detail: "No pasa nada por alto." },
 };
 
-export const LEVEL_TEXT = ["", "I", "II", "III"];
-
-export const needText = ({ branch, level }: Requirement) =>
-  `${TECH_TEXT[branch].name} ${LEVEL_TEXT[level]}`;
+export const LEVEL_TEXT = ["", "I", "II"];
 
 const target = (id: MissionId) => MISSIONS[id].target;
 export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
@@ -156,9 +184,9 @@ export const MISSION_TEXT: Record<MissionId, { name: string; goal: string }> = {
   legion: { name: "Legión", goal: `Ten ${target("legion")} tropas en el tablero.` },
   giants: { name: "Gigantes", goal: `Ten ${target("giants")} Colosos en el tablero.` },
   pack: { name: "Guardia negra", goal: `Ten ${target("pack")} Cerberos en el tablero.` },
-  veterans: { name: "Veteranos", goal: `Ten ${target("veterans")} ramas en nivel II.` },
-  scholar: { name: "Saber prohibido", goal: `Investiga ${target("scholar")} tecnologías.` },
-  master: { name: "Maestría", goal: "Completa una rama de tecnología." },
+  pact: { name: "Pacto", goal: `Ten ${target("pact")} poderes.` },
+  scholar: { name: "Saber prohibido", goal: `Ten ${target("scholar")} poderes.` },
+  master: { name: "Supremacía", goal: `Ten ${target("master")} poderes más que otro demonio.` },
   soulTribute: { name: "Tributo de almas", goal: `Paga ${target("soulTribute")} almas.` },
   fireTribute: { name: "Tributo de fuego", goal: `Paga ${target("fireTribute")} azufre.` },
   rampart: { name: "Muralla", goal: `Ten ${target("rampart")} Bastiones.` },
@@ -249,29 +277,6 @@ export const BUILDING_TEXT: Record<
     ],
   },
 };
-
-/** Lo que da un nivel de tecnología. */
-export function techUnlock(branch: TechBranch, level: 1 | 2 | 3): { name: string; detail: string } {
-  if (level === 3) return { name: TECH_TEXT[branch].last, detail: TECH_TEXT[branch].free };
-  const names: string[] = [];
-  const details: string[] = [];
-  for (const type of UNIT_TYPES) {
-    if (level !== ELITE_LEVEL || UNITS[type].elite !== branch) continue;
-    const { many, die } = UNIT_TEXT[type];
-    names.push(`${many} mejores`);
-    details.push(`Uno de los tres fallos del dado ${die} pasa a ser un ataque.`);
-  }
-  for (const id of BUILDING_IDS) {
-    const { tech } = BUILDINGS[id];
-    if (tech?.branch !== branch || tech.level !== level) continue;
-    const { name, place, effects } = BUILDING_TEXT[id];
-    names.push(name);
-    details.push(
-      `${names.length > 1 ? `${name}: edificio` : "Edificio"}. Terreno: ${place.toLowerCase()}. ${effects[0]}`,
-    );
-  }
-  return { name: names.join(" y "), detail: details.join(" ") };
-}
 
 export const CARD_TEXT: Record<CardId, { name: string; effect: string }> = {
   gear: { name: "Engranaje", effect: "Gira un anillo un paso." },
@@ -508,8 +513,8 @@ export function eventText(state: PublicState, event: GameEvent): string | null {
       return event.level > 1
         ? `${who} mejora a nivel II: ${BUILDING_TEXT[event.building].name}.`
         : `${who} construye: ${BUILDING_TEXT[event.building].name}.`;
-    case "research":
-      return `${who} investiga ${TECH_TEXT[event.branch].name} ${LEVEL_TEXT[event.level]}.`;
+    case "power":
+      return `${who} se queda el poder ${POWER_TEXT[event.power].name}.`;
     case "claim":
       return `${who} cumple ${MISSION_TEXT[event.mission].name} y gana ${event.dominion} Dominio.`;
     case "swap":
@@ -565,5 +570,5 @@ export const ORIGIN_TEXT = {
 export const LOST_TEXT = "Sin conexión. Volviendo a entrar.";
 
 /** Las pestañas que se ven sin ningún sector elegido. */
-export const TAB_TEXT = { missions: "Misiones", hand: "Cartas", research: "Tecnología" };
+export const TAB_TEXT = { missions: "Misiones", hand: "Cartas", powers: "Poderes" };
 export type Tab = keyof typeof TAB_TEXT;

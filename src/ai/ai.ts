@@ -1,22 +1,22 @@
 import {
   type Action,
   addUnits,
-  areAdjacent,
   BUILDING_IDS,
   BUILDINGS,
   type BuildingId,
+  buildingFits,
   type CardId,
   type CardTarget,
+  canReach,
+  canRecruitAt,
   cardPrice,
   claimLimit,
   costOf,
   countUnits,
   EFFECTS,
   type Effect,
-  ELITE_LEVEL,
   FACTIONS,
   type GameView,
-  hasTech,
   inTruce,
   isDefended,
   isEclipsed,
@@ -34,7 +34,11 @@ import {
   noUnits,
   type Player,
   type PlayerId,
+  POWER_IDS,
+  POWERS,
+  type PowerId,
   pickerOf,
+  powerPrice,
   RULES,
   recruitCost,
   type Sector,
@@ -44,11 +48,9 @@ import {
   type SpinRing,
   spinsOf,
   subtractUnits,
-  type TechBranch,
   turnActions,
-  UNIT_TYPES,
-  UNITS,
   type Units,
+  type UnitType,
   WHEEL_FACES,
   type WheelFace,
   yieldOf,
@@ -242,12 +244,9 @@ function missionValue(view: GameView, action: Action, hope: number): number {
       const change = { building, level: sector.level + 1 };
       return gain(withSector(withMe(view, left), sector.id, change));
     }
-    case "research": {
-      const level = player.tech[action.branch];
-      const brimstone = player.brimstone - RULES.techCost[level];
-      return gain(
-        withMe(view, { brimstone, tech: { ...player.tech, [action.branch]: level + 1 } }),
-      );
+    case "power": {
+      const brimstone = player.brimstone - powerPrice(player);
+      return gain(withMe(view, { brimstone, powers: [...player.powers, action.power] }));
     }
     case "buy": {
       const { souls, brimstone } = cardPrice(player.faction);
@@ -406,19 +405,26 @@ function sectorValue(view: GameView, sector: Sector): number {
 
 const armyValue = (units: Units) => costOf(units) * RESOURCE * 0.8;
 
+/** Las tropas de un sector que pueden llegar a otro en una marcha: todas, o solo las que saltan. */
+function reaching(view: GameView, from: Sector, to: Sector, player: PlayerId): Units {
+  const { units } = from;
+  if (countUnits(units) === 0 || canReach(view, from, to, units, player)) return units;
+  const hounds = { ...noUnits(), hound: units.hound };
+  return units.hound > 0 && canReach(view, from, to, hounds, player) ? hounds : noUnits();
+}
+
 /** Riesgo de perder un sector propio con la guarnición indicada. */
-function risk(view: GameView, sector: Sector, me: PlayerId, units: Units): number {
+export function risk(view: GameView, sector: Sector, me: PlayerId, units: Units): number {
   if (sector.home === me || inTruce(view, sector)) return 0;
-  const threats = view.sectors.filter(
-    (s) =>
-      s.owner !== null && s.owner !== me && countUnits(s.units) > 0 && areAdjacent(view, s, sector),
-  );
+  const threats = view.sectors.flatMap((s) => {
+    if (s.owner === null || s.owner === me) return [];
+    const units = reaching(view, s, sector, s.owner);
+    return countUnits(units) > 0 ? [{ owner: s.owner, units }] : [];
+  });
   if (threats.length === 0) return 0;
   if (countUnits(units) === 0 && sector.building !== "bastion") return 0.7;
   const guarded = { ...sector, owner: me, units, guardian: 0 };
-  const odds = threats.map(
-    (s) => forecast(clashAt(view, s.owner as PlayerId, s.units, guarded)).win,
-  );
+  const odds = threats.map((s) => forecast(clashAt(view, s.owner, s.units, guarded)).win);
   return 0.7 * Math.max(...odds);
 }
 
@@ -545,8 +551,8 @@ function actionValue(view: GameView, action: Action, before: number): number {
       const after = withSector(view, sector.id, { level: 2 });
       return (position(after, me) - before) * 1.5 * rounds - cost * 0.5;
     }
-    case "research":
-      return researchValue(view, action.branch);
+    case "power":
+      return powerValue(view, action.power);
     case "card":
       return cardValue(view, action.card, action.target, before);
     case "buy": {
@@ -569,33 +575,77 @@ function actionValue(view: GameView, action: Action, before: number): number {
 const mineValue = (view: GameView, sector: Sector, rounds: number) =>
   RULES.mineYield * RESOURCE * 0.83 * (rounds - (isEclipsed(view, sector) ? 1 : 0));
 
-/** Lo que abre el siguiente nivel de una rama en lo que queda de partida. */
-function researchValue(view: GameView, branch: TechBranch): number {
+/**
+ * Puntos por ronda que da cada poder a quien mira. En una situación corriente valen parecido, como en
+ * el simulador: lo que decide es si puede aprovecharlo.
+ */
+function powerWorth(view: GameView, power: PowerId): number {
   const me = view.viewer;
-  const player = view.players[me];
-  const level = player.tech[branch] + 1;
+  const { hand, souls, brimstone } = view.players[me];
+  const own = view.sectors.filter((s) => s.owner === me);
+  const armies = own.filter((s) => countUnits(s.units) > 0);
+  const rivalsOf = (sector: Sector) =>
+    neighbors(view, sector).filter((s) => s.owner !== null && s.owner !== me);
+  switch (power) {
+    case "imps":
+    case "colossi":
+    case "hounds": {
+      const type = POWERS[power].elite as UnitType;
+      return 4.5 + own.reduce((sum, s) => sum + s.units[type], 0);
+    }
+    // Vale más el recurso que falta.
+    case "tithe":
+      return 8.6 - 0.08 * souls;
+    case "vein":
+      return 8.5 - 0.08 * brimstone;
+    case "levy":
+      return 6.9 + 0.08 * souls;
+    case "haste":
+      return 6.3 + 0.55 * armies.length;
+    case "works": {
+      const sites = own.filter((s) =>
+        s.building ? s.level < 2 : BUILDING_IDS.some((building) => buildingFits(s, building)),
+      );
+      return 5.5 + 0.9 * Math.min(sites.length, 4);
+    }
+    case "spells":
+      return 5 + 0.5 * hand.length;
+    case "oracle":
+      return 8.7 - 0.45 * hand.length;
+    case "whispers":
+      return 7;
+    case "fury":
+      return (
+        6.3 + 0.2 * Math.min(countUnits(armies.map((s) => s.units).reduce(addUnits, noUnits())), 12)
+      );
+    case "hide":
+      return 6.2 + armies.filter((s) => s.home === null && rivalsOf(s).length > 0).length;
+    case "reaper": {
+      const near = new Set(own.flatMap(rivalsOf));
+      return (
+        6 +
+        0.2 *
+          Math.min(
+            [...near].reduce((sum, s) => sum + countUnits(s.units), 0),
+            12,
+          )
+      );
+    }
+    case "wings":
+      return 6.4 + 0.45 * own.length;
+    case "gates":
+      return 6.1 + own.filter((s) => !canRecruitAt(view, s, me)).length;
+  }
+}
+
+/** Lo que da un poder en lo que queda de partida. */
+function powerValue(view: GameView, power: PowerId): number {
   const rounds = Math.min(roundsLeft(view) - 0.5, 5);
-  let perRound = 2;
-  for (const building of BUILDING_IDS) {
-    const { tech, terrains } = BUILDINGS[building];
-    if (tech?.branch !== branch || tech.level !== level) continue;
-    const site = view.sectors.some(
-      (s) => s.owner === me && !s.building && s.terrain && terrains?.includes(s.terrain),
-    );
-    perRound += SPECIAL_WORTH[building] * (site ? 0.6 : 0.2);
-  }
-  if (level === ELITE_LEVEL) {
-    const troops = view.sectors
-      .filter((s) => s.owner === me)
-      .reduce((sum, { units }) => {
-        const better = UNIT_TYPES.filter((type) => UNITS[type].elite === branch);
-        return sum + better.reduce((count, type) => count + units[type], 0);
-      }, 0);
-    perRound += 0.7 * (1 + troops);
-  }
-  // El nivel III deja hacer algo sin gastar acción.
-  if (level === 3) perRound += 4;
-  return perRound * rounds - RULES.techCost[level - 1] * RESOURCE * 0.8;
+  // El azufre que queda al final no sirve de nada.
+  const price = powerPrice(view.players[view.viewer]) * RESOURCE * 0.8 * Math.min(1, rounds / 4);
+  // Si dos empatan, que no decida cuál salió antes a la mesa.
+  const tie = POWER_IDS.indexOf(power) * 1e-6;
+  return powerWorth(view, power) * rounds - price - tie;
 }
 
 function marchValue(
@@ -659,8 +709,7 @@ function cardValue(view: GameView, card: CardId, target: CardTarget, before: num
       const ruins = { ...sector, terrain: "ruins" as const, yield: 1 };
       const altar = SPECIAL_WORTH.altar * Math.min(roundsLeft(view) - 1, 4) * 0.4;
       const safety = 1 - risk(view, sector, me, sector.units);
-      const ready = hasTech(view.players[me], BUILDINGS.altar.tech) ? 1 : 0.4;
-      return altar * safety * ready + sectorValue(view, ruins) - sectorValue(view, sector) - SPENT;
+      return altar * safety + sectorValue(view, ruins) - sectorValue(view, sector) - SPENT;
     }
     case "awaken": {
       if (sector.owner === null || sector.owner === me) return -5;

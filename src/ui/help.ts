@@ -16,11 +16,12 @@ import {
   noUnits,
   type Player,
   type PlayerId,
+  POWERS,
+  powerPrice,
   RULES,
   type Sector,
   secretLimit,
   sinOf,
-  TECH_BRANCHES,
   type Terrain,
   TILES,
   turnActions,
@@ -37,7 +38,7 @@ import {
   cardPriceText,
   LEVEL_TEXT,
   listText,
-  needText,
+  POWER_TEXT,
   playerName,
   plural,
   RING_TEXT,
@@ -45,8 +46,6 @@ import {
   SIN_TEXT,
   sectorName,
   spinText,
-  TECH_TEXT,
-  techUnlock,
   UNIT_TEXT,
   unitsText,
 } from "./text.ts";
@@ -79,7 +78,7 @@ export const because = (what: string, reason: string | null) =>
 /** Para qué sirve cada recurso. */
 export const USE_TEXT = {
   souls: "Las almas pagan tropas, cartas, el pecado de un rival y pujas por la rueda.",
-  brimstone: "El azufre paga edificios, tecnología y cartas.",
+  brimstone: "El azufre paga edificios, poderes y cartas.",
   dominion: "Gana la partida quien tenga más Dominio.",
   cards: `Las cartas cambian el tablero o las reglas. Caben ${RULES.handLimit} en la mano.`,
 };
@@ -107,18 +106,14 @@ function terrainNote(sector: Sector, terrain: Terrain, title: string): Note {
   return { icon: terrain, title, line: `Da ${gain} en cada cosecha.`, more };
 }
 
-/** Los edificios que admite un sector, con lo que pide cada especial. */
+/** Los edificios que admite un sector, con lo que hace cada especial. */
 function roomText(sector: Sector): string[] {
   const fits = BUILDING_IDS.filter((id) => buildingFits(sector, id));
   const names = (ids: BuildingId[]) => ids.map((id) => BUILDING_TEXT[id].name);
   const special = fits.filter((id) => BUILDINGS[id].special);
   return [
     `Admite un edificio: ${listText(names(fits), "o")}.`,
-    ...special.map((id) => {
-      const { tech } = BUILDINGS[id];
-      const needs = tech ? ` Para construirlo hace falta ${needText(tech)}.` : "";
-      return `${BUILDING_TEXT[id].name}: ${lower(BUILDING_TEXT[id].effects[0])}${needs}`;
-    }),
+    ...special.map((id) => `${BUILDING_TEXT[id].name}: ${lower(BUILDING_TEXT[id].effects[0])}`),
   ];
 }
 export const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -307,7 +302,7 @@ export function demonNotes(view: GameView, id: PlayerId): Note[] {
   for (const sector of land) for (const type of UNIT_TYPES) units[type] += sector.units[type];
   const types = typesOf(units);
   const harvest = nextHarvest(view, id);
-  const known = TECH_BRANCHES.filter((branch) => player.tech[branch] > 0);
+  const { powers } = player;
   const sin = sinOf(view, id);
   const gains = (amount: string) => `Su próxima cosecha da ${amount}.`;
   return [
@@ -341,7 +336,7 @@ export function demonNotes(view: GameView, id: PlayerId): Note[] {
     {
       icon: "action",
       title: `${plural(turnActions(view, id), "acción", "acciones")} por turno`,
-      line: "Con ellas mueve tropas, construye e investiga.",
+      line: "Con ellas mueve tropas, construye y compra poderes.",
       more: [
         ...(id === view.viewer
           ? [
@@ -349,11 +344,11 @@ export function demonNotes(view: GameView, id: PlayerId): Note[] {
               "La flecha deshace lo último que hiciste. No se deshace lo que tira dados, roba cartas o misiones o descubre un sector, ni nada anterior.",
             ]
           : []),
-        "Gastan una acción marchar, invocar, construir, mejorar, investigar, jugar una carta y cambiar una misión secreta.",
+        "Gastan una acción marchar, invocar, construir, mejorar, comprar un poder, jugar una carta y cambiar una misión secreta.",
         "No gastan acción comprar una carta ni cumplir una misión.",
-        ...known
-          .filter((branch) => player.tech[branch] === 3)
-          .map((branch) => `Por ${TECH_TEXT[branch].last}: ${lower(TECH_TEXT[branch].free)}`),
+        ...powers
+          .filter((id) => POWERS[id].frees)
+          .map((id) => `Por ${POWER_TEXT[id].name}: ${lower(POWER_TEXT[id].effect)}`),
       ],
     },
     {
@@ -362,29 +357,22 @@ export function demonNotes(view: GameView, id: PlayerId): Note[] {
       line: `Domina ${plural(land.length, "sector", "sectores")}.`,
       more: [
         ...troopLines(player, types),
-        "Se invocan en la ciudadela o en un Portal, y se pagan con almas.",
+        `Se invocan en ${powers.includes("gates") ? "cualquier sector suyo" : "la ciudadela o en un Portal"}, y se pagan con almas.`,
       ],
     },
     {
-      icon: "tech",
-      title:
-        known.length > 0
-          ? listText(
-              known.map((branch) => `${TECH_TEXT[branch].name} ${LEVEL_TEXT[player.tech[branch]]}`),
+      icon: "power",
+      title: powers.length > 0 ? plural(powers.length, "poder", "poderes") : "Sin poderes",
+      line:
+        powers.length > 0
+          ? `${listText(
+              powers.map((id) => POWER_TEXT[id].name),
               "y",
-            )
-          : "Sin tecnología",
-      line: "Permite edificios especiales y mejora tropas.",
+            )}.`
+          : "Los compra con azufre, y son para toda la partida.",
       more: [
-        ...known.flatMap((branch) =>
-          ([1, 2, 3] as const)
-            .filter((level) => level <= player.tech[branch])
-            .map((level) => {
-              const { name, detail } = techUnlock(branch, level);
-              return `${TECH_TEXT[branch].name} ${LEVEL_TEXT[level]}, ${name}. ${detail}`;
-            }),
-        ),
-        `Los tres niveles de cada rama cuestan ${listText(RULES.techCost.map(String), "y")} azufre.`,
+        ...powers.map((id) => `${POWER_TEXT[id].name}. ${POWER_TEXT[id].effect}`),
+        `El próximo le cuesta ${resourceText("brimstone", powerPrice(player))}. Los que tiene no los puede comprar nadie más.`,
       ],
     },
     {

@@ -75,7 +75,7 @@ describe("primera partida guiada", () => {
     for (const id of ["march", "build", "recruit", "end"] as const) expect(rounds.get(id)).toBe(1);
     // Aunque en la primera ronda la ataque un demonio, la del guardián llega enseguida.
     expect(rounds.get("battle")).toBeLessThanOrEqual(2);
-    // Investigar espera a juntar azufre, y eso depende de cómo vayan las batallas.
+    // Comprar un poder espera a juntar azufre, y eso depende de cómo vayan las batallas.
     expect(Math.max(...rounds.values())).toBeLessThanOrEqual(6);
   });
 
@@ -130,7 +130,7 @@ describe("primera partida guiada", () => {
   it.each([
     ["missions", "Misiones"],
     ["cards", "Cartas"],
-    ["research", "Tecnología"],
+    ["power", "Poderes"],
   ] as const)("en %s dice qué pestaña abrir", (id, name) => {
     const state = settle(guidedMatch().state);
     const tab = id === "missions" ? "hand" : "missions";
@@ -147,7 +147,7 @@ describe("primera partida guiada", () => {
     ],
     ["build", /acaba el turno/, () => {}],
     ["recruit", /acaba el turno/, (s: GameState) => Object.assign(s.players[0], { souls: 0 })],
-    ["research", /Acaba el turno/, (s: GameState) => Object.assign(s.players[0], { brimstone: 0 })],
+    ["power", /Acaba el turno/, (s: GameState) => Object.assign(s.players[0], { brimstone: 0 })],
     ["claim", /Todavía no.*Llevas/, () => {}],
   ] as const)("si %s no se puede, dice qué hacer", (id, advice, prepare) => {
     const state = settle(guidedMatch().state);

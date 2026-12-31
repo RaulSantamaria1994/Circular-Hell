@@ -6,15 +6,15 @@ import {
   buildingFits,
   createGame,
   type GameState,
+  POWER_IDS,
   type Sector,
-  TECH_BRANCHES,
   TILES,
   viewFor,
 } from "../src/engine/index.ts";
 import { Hand } from "../src/ui/Hand.tsx";
 import { demonNotes, sectorNotes, sharedReason, wheelNotes } from "../src/ui/help.ts";
 import { Missions } from "../src/ui/Missions.tsx";
-import { Research } from "../src/ui/Research.tsx";
+import { Powers } from "../src/ui/Powers.tsx";
 import { SectorPanel } from "../src/ui/SectorPanel.tsx";
 import { BUILDING_TEXT, CARD_TEXT, MISSION_TEXT } from "../src/ui/text.ts";
 import { army, endTurn, openGame, place, sectorAt } from "./helpers.ts";
@@ -97,7 +97,7 @@ describe("explicación de un sector", () => {
         expect(text.includes(BUILDING_TEXT[id].name)).toBe(buildingFits(sector, id));
     }
     const ruins = state.sectors.find(({ terrain }) => terrain === "ruins") as Sector;
-    expect(textOf(notesOf(state, ruins))).toContain("hace falta Abismo I");
+    expect(textOf(notesOf(state, ruins))).toContain("Altar: su dueño tiene");
     Object.assign(ruins, { owner: 0, building: "portal", level: 1 });
     expect(textOf(notesOf(state, ruins))).not.toContain("Altar");
   });
@@ -155,7 +155,7 @@ describe("explicación de un sector", () => {
       for (const effect of BUILDING_TEXT[id as keyof typeof condition].effects)
         expect(effect, id).toContain(text);
     const state = openGame();
-    for (const branch of TECH_BRANCHES) state.players[1].tech[branch] = 3;
+    state.players[1].powers = [...POWER_IDS];
     expect(textOf(demonNotes(viewFor(state, 0), 1))).not.toMatch(
       /\b(tienes|robas|vuelves|empiezas|puedes|invocas|tu|tus|tuyo|tuya)\b/i,
     );
@@ -180,13 +180,13 @@ describe("ficha de un demonio", () => {
     const state = openGame();
     const rival = state.players[1];
     Object.assign(rival, { souls: 9, dominion: 6, hand: ["gear", "truce"] });
-    rival.tech.war = 3;
+    rival.powers = ["colossi", "oracle"];
     place(state.sectors.find((s) => s.home === 1) as Sector, 1, { colossus: 2 });
     rival.missions = ["lands", "court"];
     const text = textOf(demonNotes(viewFor(state, 0), 1));
     expect(text).toContain("6 de Dominio");
     expect(text).toContain("9 almas");
-    expect(text).toContain("Guerra III");
+    expect(text).toContain("Colosos mejores y Oráculo");
     expect(text).toContain("Está mejorado");
     expect(text).toContain("2 cartas en mano");
     expect(text).toContain("2 misiones secretas");
@@ -221,22 +221,20 @@ describe("motivo de un botón apagado", () => {
     const props = { view, myTurn: true, onAction: none };
     for (const html of [
       renderToStaticMarkup(createElement(Hand, { ...props, bought: null, onPlay: none })),
-      renderToStaticMarkup(createElement(Research, props)),
+      renderToStaticMarkup(createElement(Powers, props)),
       renderToStaticMarkup(createElement(Missions, props)),
     ])
       expect(said(html)).toBe(1);
   });
 
-  it("al construir, cada edificio dice lo suyo si no es lo mismo", () => {
+  it("al construir, el azufre que falta se dice una vez", () => {
     const poor = openGame();
     const sector = poor.sectors.find(({ terrain }) => terrain === "ruins") as Sector;
     place(sector, 0, {});
     const panel = () => panelOf(poor, sector);
-    expect(panel()).toContain("Necesita Abismo I.");
     expect(panel()).not.toContain("Te falta azufre.");
     poor.players[0].brimstone = 0;
     expect(panel().split("Te falta azufre.")).toHaveLength(2);
-    expect(panel()).toContain("Necesita Abismo I.");
     expect(panel()).not.toContain("title=");
   });
 
@@ -246,20 +244,34 @@ describe("motivo de un botón apagado", () => {
     const home = tired.sectors.find((s) => s.home === 0) as Sector;
     const panel = () => panelOf(tired, home);
     expect(panel()).toContain("No te quedan acciones.");
-    tired.players[0].tech.war = 3;
+    tired.players[0].powers = ["haste"];
     expect(panel()).toContain("Elige qué tropas marchan.");
     expect(panel()).not.toContain("No te quedan acciones.");
-    tired.marched = true;
+    tired.done = ["march"];
     expect(panel()).toContain("No te quedan acciones.");
   });
 
-  it("fuera de tu turno, investigar no dice lo que le falta a otro", () => {
+  it("con la mesa de poderes vacía, no ofrece comprar ni dice que sea gratis", () => {
+    const state = openGame();
+    state.boons = ["envy"];
+    const html = () =>
+      renderToStaticMarkup(
+        createElement(Powers, { view: viewFor(state, 0), myTurn: true, onAction: none }),
+      );
+    expect(html()).toContain("Envidia");
+    state.table = [];
+    state.powerDeck = [];
+    expect(html()).toContain("Ya no quedan poderes.");
+    expect(html()).not.toContain("Envidia");
+  });
+
+  it("fuera de tu turno, comprar un poder no dice lo que le falta a otro", () => {
     const next = endTurn(openGame());
     next.players[next.active].brimstone = 0;
     const html = renderToStaticMarkup(
-      createElement(Research, { view: viewFor(next, 0), myTurn: false, onAction: none }),
+      createElement(Powers, { view: viewFor(next, 0), myTurn: false, onAction: none }),
     );
-    expect(html).toContain("Podrás investigar en tu turno.");
+    expect(html).toContain("Podrás comprar en tu turno.");
     expect(html).not.toContain("Te falta azufre.");
   });
 });

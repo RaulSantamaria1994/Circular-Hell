@@ -23,6 +23,8 @@ import {
   FACTIONS,
   MISSION_IDS,
   MISSIONS,
+  POWER_IDS,
+  POWERS,
   RULES,
   SIN_IDS,
   SINS,
@@ -30,6 +32,7 @@ import {
 } from "./data.ts";
 import { actionCost, boonFor, decider, pickerOf, recruitCost, sinOf, whyNot } from "./legal.ts";
 import { secretLimit } from "./missions.ts";
+import { bonusOf, powerPrice } from "./powers.ts";
 import { shuffle } from "./rng.ts";
 import { newStory, record } from "./story.ts";
 import { drawTactics } from "./tactics.ts";
@@ -61,7 +64,7 @@ import type {
   WheelFace,
 } from "./types.ts";
 
-export const STATE_VERSION = 8;
+export const STATE_VERSION = 9;
 const EVENT_MEMORY = 80;
 const SIDES: Side[] = ["attack", "defense"];
 
@@ -96,7 +99,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     active: 0,
     actionsLeft: 0,
     passiveUsed: false,
-    marched: false,
+    done: [],
     sins: noSins(),
     boons: [],
     borrowed: false,
@@ -104,6 +107,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     battle: null,
     claims: 0,
     missions: [],
+    table: [],
     publicClaimed: false,
     players: factions.map((faction, seat) => ({
       id: seat as PlayerId,
@@ -112,7 +116,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
       brimstone: RULES.startingBrimstone,
       dominion: 0,
       hand: [],
-      tech: { war: 0, industry: 0, abyss: 0 },
+      powers: [],
       stands: 0,
       missions: [],
     })),
@@ -128,6 +132,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
     discard: [],
     missionDeck: shuffle(rng, MISSION_IDS),
     missionDiscard: [],
+    powerDeck: shuffle(rng, POWER_IDS),
     effects: [],
     events: [],
     story: newStory(),
@@ -139,6 +144,7 @@ export function createGame({ seed, factions = FACTION_IDS }: GameConfig): GameSt
   for (const player of state.players) draw(state, player, RULES.startingHand);
   for (const player of state.players) drawSecrets(state, player);
   drawMissions(state, state.missions, RULES.publicMissions);
+  fillTable(state);
   return state;
 }
 
@@ -222,6 +228,7 @@ function perform(state: GameState, action: Action): void {
   const boon = boonFor(state, action);
   state.actionsLeft -= actionCost(state, action);
   if (boon) state.boons.splice(state.boons.indexOf(boon), 1);
+  if (action.type === "march" || action.type === "recruit") state.done.push(action.type);
   switch (action.type) {
     case "pick": {
       const sin = state.sins[action.sin];
@@ -244,7 +251,6 @@ function perform(state: GameState, action: Action): void {
       return;
     }
     case "march":
-      state.marched = true;
       enter(state, action.from, action.to, action.units);
       return;
     case "recruit": {
@@ -267,10 +273,13 @@ function perform(state: GameState, action: Action): void {
       if (sector.building) raise(state, player, sector, sector.building);
       return;
     }
-    case "research": {
-      player.brimstone -= RULES.techCost[player.tech[action.branch]];
-      const level = ++player.tech[action.branch];
-      emit(state, { type: "research", player: player.id, branch: action.branch, level });
+    case "power": {
+      const { power } = action;
+      player.brimstone -= powerPrice(player);
+      player.powers.push(power);
+      state.table.splice(state.table.indexOf(power), 1);
+      emit(state, { type: "power", player: player.id, power });
+      grow(state, player, POWERS[power].missions ?? 0);
       return;
     }
     case "claim":
@@ -345,12 +354,17 @@ function raise(state: GameState, player: Player, sector: Sector, building: Build
     player[sector.terrain === "souls" ? "souls" : "brimstone"] += RULES.mineYield;
   if (building === "pandemonium" && sector.level === 1)
     state.actionsLeft += RULES.pandemoniumActions;
-  // Solo la misión de este nivel: las cumplidas se reponen en la cosecha.
-  if (building === "altar") {
-    const { missions } = player;
-    const count = Math.min(secretLimit(state, player.id), missions.length + RULES.altarMissions);
-    drawMissions(state, missions, count);
-  }
+  if (building === "altar") grow(state, player, RULES.altarMissions);
+}
+
+/** Roba las misiones secretas que añade lo que se acaba de comprar. Las cumplidas se reponen en la cosecha. */
+function grow(state: GameState, { id, missions }: Player, extra: number): void {
+  drawMissions(state, missions, Math.min(secretLimit(state, id), missions.length + extra));
+}
+
+/** Saca poderes a la mesa hasta llenarla, mientras queden. */
+function fillTable({ table, powerDeck }: GameState): void {
+  table.push(...powerDeck.splice(0, RULES.tablePowers - table.length));
 }
 
 function emit(state: GameState, event: NewEvent): void {
@@ -446,6 +460,7 @@ export function harvestOf(state: Pick<GameState, "sectors" | "players" | "effect
     if (sector.terrain === "brimstone" || sector.terrain === "crater") gain.brimstone += mined;
   }
   if (player.faction === "mammon") gain.brimstone += FACTIONS.mammon.brimstone;
+  for (const what of ["souls", "brimstone", "cards"] as const) gain[what] += bonusOf(player, what);
   return gain;
 }
 
@@ -467,7 +482,7 @@ function clearTurn(state: GameState): void {
   state.effects = state.effects.filter((effect) => effect.player !== state.active);
   state.actionsLeft = 0;
   state.passiveUsed = false;
-  state.marched = false;
+  state.done = [];
   state.boons = [];
   state.borrowed = false;
   state.feats = noFeats();
@@ -496,6 +511,8 @@ function startTurn(state: GameState): void {
 
 function endTurn(state: GameState): void {
   state.players[state.active].stands = 0;
+  // Al acabar el turno y no al comprar: así la compra se puede deshacer.
+  fillTable(state);
   if (state.active < 3) {
     state.active = (state.active + 1) as PlayerId;
     startTurn(state);
@@ -786,7 +803,11 @@ function settle(state: GameState, battle: Battle): void {
   });
 
   mourn(state, attacker, attack.losses);
-  if (defender !== null && guards === 0) mourn(state, defender, defense.losses);
+  if (defender !== null) reap(state, defender, attack.losses);
+  if (defender !== null && guards === 0) {
+    mourn(state, defender, defense.losses);
+    reap(state, attacker, defense.losses);
+  }
   if (attackerWins) occupy(state, to, attacker, units);
 }
 
@@ -796,4 +817,10 @@ function mourn(state: GameState, id: PlayerId, losses: Units): void {
   const player = state.players[id];
   if (player.faction === "belcebu")
     player.souls += Math.min(countUnits(losses) * soulsPerOwnDeath, soulsPerBattle);
+}
+
+/** Segador: almas por las tropas rivales que mueren. */
+function reap(state: GameState, id: PlayerId, losses: Units): void {
+  const player = state.players[id];
+  player.souls += countUnits(losses) * bonusOf(player, "reap");
 }

@@ -31,6 +31,7 @@ export function viewFor(state: GameState, viewer: PlayerId): GameView {
     wheelBag: _bag,
     missionDeck: _missions,
     missionDiscard: _used,
+    powerDeck: _powers,
     nextEvent: _next,
     ...visible
   } = state;
@@ -41,7 +42,7 @@ export function viewFor(state: GameState, viewer: PlayerId): GameView {
     deckSize: deck.length,
     players: state.players.map((player) => ({
       ...player,
-      tech: { ...player.tech },
+      powers: [...player.powers],
       missions: player.id === viewer ? [...player.missions] : player.missions.map(() => null),
       hand: player.id === viewer ? [...player.hand] : player.hand.map(() => null),
     })),

@@ -86,7 +86,7 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
       seconds += SECONDS.quick;
       bump(totals, `borrow:${event.sin}`);
     }
-    if (["march", "recruit", "build", "research", "swap", "card"].includes(event.type))
+    if (["march", "recruit", "build", "power", "swap", "card"].includes(event.type))
       seconds += SECONDS.action;
     if (event.type === "buy" || event.type === "bid") seconds += SECONDS.quick;
     if (event.type === "bid") {
@@ -111,8 +111,6 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
     if ("player" in event && event.player !== null) {
       const { player } = event;
       if (event.type === "build") bump(perPlayer[player], `build ${event.building} ${event.level}`);
-      else if (event.type === "research")
-        bump(perPlayer[player], `research ${event.branch} ${event.level}`);
       else bump(perPlayer[player], event.type);
       if (event.type === "recruit")
         for (const type of UNIT_TYPES)
@@ -151,6 +149,13 @@ function playGame(seed: number, factions: FactionId[], lone: PlayerId, skill: Sk
   bump(totals, `seat:${winner}`);
   if (winner === lone) bump(totals, "lone");
   bump(totals, "loneDominion", state.players[lone].dominion);
+  for (const id of state.table) bump(totals, `powerSeen:${id}`);
+  for (const { id: owner, powers } of state.players)
+    for (const id of powers) {
+      bump(totals, `powerSeen:${id}`);
+      bump(totals, `power:${id}`);
+      if (owner === winner) bump(totals, `powerWon:${id}`);
+    }
   for (const player of state.players) {
     bump(totals, `dominion:${player.faction}`, player.dominion);
     for (const [key, value] of Object.entries(perPlayer[player.id])) {
@@ -262,6 +267,13 @@ function report(results: Summary[], seed: number, skill: Skill): void {
       `\n${label}: ${(total / games).toFixed(1)}\n  ${ids.map((id) => `${id} ${percent(get(prefix + id), total)}`).join(", ")}`,
     );
   };
+  // Quien gana suele tener más poderes: lo que importa es si uno se aparta de los demás.
+  const powers = group("powerSeen:").sort((a, b) => get(`power:${b}`) - get(`power:${a}`));
+  console.log("\nPoderes (partidas en las que alguien lo compra, si sale / gana quien lo tiene):");
+  for (const id of powers)
+    console.log(
+      `  ${id}: ${percent(get(`power:${id}`), get(`powerSeen:${id}`))} / ${percent(get(`powerWon:${id}`), get(`power:${id}`))}`,
+    );
   each("Pecados elegidos por partida", "pick:");
   each("Pecados de un rival usados por partida", "borrow:");
   const cards = group("card:").sort((a, b) => get(`card:${b}`) - get(`card:${a}`));

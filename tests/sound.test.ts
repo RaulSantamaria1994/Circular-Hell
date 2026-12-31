@@ -27,9 +27,9 @@ const battle = (attacker: number, defender: number | null, attackerWins: boolean
 
 describe("qué suena", () => {
   it("suenan las acciones propias y no las de los rivales", () => {
-    for (const type of ["march", "recruit", "build", "research", "card", "claim", "turn"])
+    for (const type of ["march", "recruit", "build", "power", "card", "claim", "turn"])
       expect(cues({ type, player: 0 })).toEqual([type]);
-    for (const type of ["march", "recruit", "build", "research", "card", "turn", "buy"])
+    for (const type of ["march", "recruit", "build", "power", "card", "turn", "buy"])
       expect(cues({ type, player: 1 })).toEqual([]);
     expect(cues({ type: "claim", player: 1 })).toEqual(["claimFar"]);
     expect(cues({ type: "buy", player: 0 })).toEqual(["card"]);

@@ -207,7 +207,6 @@ describe("acciones", () => {
 describe("mejoras y edificios especiales", () => {
   it("un edificio hace efecto al construirlo", () => {
     let state = openGame();
-    state.players[0].tech = { war: 0, industry: 2, abyss: 1 };
     const [vein, ruins] = [sectorAt(state, 2, 0), sectorAt(state, 1, 0)];
     Object.assign(vein, { owner: 0, terrain: "brimstone", yield: 1 });
     Object.assign(ruins, { owner: 0, terrain: "ruins", yield: 1 });
@@ -244,7 +243,6 @@ describe("mejoras y edificios especiales", () => {
     const special = { altar: "ruins", arena: "bones", forge: "crater" } as const;
     const terrains = ["souls", "brimstone", "ruins", "bones", "crater"] as const;
     const state = openGame();
-    state.players[0].tech = { war: 1, industry: 2, abyss: 1 };
     const sector = Object.assign(sectorAt(state, 2, 0), { owner: 0 });
     state.sectors[0].owner = 0;
     for (const [building, home] of Object.entries(special) as [BuildingId, Terrain][]) {

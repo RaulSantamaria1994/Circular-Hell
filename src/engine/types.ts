@@ -13,12 +13,24 @@ export type BuildingId =
 export type Terrain = "throne" | "citadel" | "souls" | "brimstone" | "ruins" | "bones" | "crater";
 export type Resource = "souls" | "brimstone";
 
-export type TechBranch = "war" | "industry" | "abyss";
-/** Tecnología que hace falta. */
-export interface Requirement {
-  branch: TechBranch;
-  level: 1 | 2 | 3;
-}
+/** Los poderes. Hay una sola copia de cada uno. */
+export type PowerId =
+  | "imps"
+  | "colossi"
+  | "hounds"
+  | "haste"
+  | "levy"
+  | "works"
+  | "spells"
+  | "tithe"
+  | "vein"
+  | "oracle"
+  | "whispers"
+  | "fury"
+  | "hide"
+  | "reaper"
+  | "wings"
+  | "gates";
 
 /** Misiones que miran cómo está el tablero o el jugador. */
 export type StandingMissionId =
@@ -37,7 +49,7 @@ export type StandingMissionId =
   | "legion"
   | "giants"
   | "pack"
-  | "veterans"
+  | "pact"
   | "scholar"
   | "master"
   | "soulTribute"
@@ -142,8 +154,8 @@ export interface Player {
   dominion: number;
   /** En la vista de otro jugador, cada carta oculta es `null`. */
   hand: (CardId | null)[];
-  /** Nivel alcanzado en cada rama. */
-  tech: Record<TechBranch, number>;
+  /** Los poderes que ha comprado, en orden. */
+  powers: PowerId[];
   /** Ataques de otros demonios rechazados desde el final de su turno anterior. */
   stands: number;
   /** Misiones secretas. En la vista de otro jugador, cada una es `null`. */
@@ -292,7 +304,7 @@ export type GameEvent = { id: number } & (
     }
   | { type: "recruit"; player: PlayerId; sector: number; units: Units }
   | { type: "build"; player: PlayerId; sector: number; building: BuildingId; level: number }
-  | { type: "research"; player: PlayerId; branch: TechBranch; level: number }
+  | { type: "power"; player: PlayerId; power: PowerId }
   | { type: "claim"; player: PlayerId; mission: MissionId; secret: boolean; dominion: number }
   | { type: "swap"; player: PlayerId }
   /** Una misión pública que nadie ha cumplido deja sitio a otra. */
@@ -350,8 +362,8 @@ export interface PublicState {
   active: PlayerId;
   actionsLeft: number;
   passiveUsed: boolean;
-  /** Si ya ha marchado algún ejército este turno. */
-  marched: boolean;
+  /** Lo que ya se ha hecho en este turno, de lo que un poder deja gratis solo la primera vez. */
+  done: Action["type"][];
   sins: Record<SinId, Sin>;
   /** Pecados que hacen efecto este turno. Los que ahorran una acción se quitan al usarlos. */
   boons: SinId[];
@@ -363,6 +375,8 @@ export interface PublicState {
   claims: number;
   /** Misiones a la vista de todos, de la más antigua a la más nueva. */
   missions: MissionId[];
+  /** Los poderes que se pueden comprar. */
+  table: PowerId[];
   /** Si alguien ha cumplido una misión pública en esta ronda. */
   publicClaimed: boolean;
   players: Player[];
@@ -390,6 +404,8 @@ export interface GameState extends PublicState {
   wheelBag: WheelFace[];
   missionDeck: MissionId[];
   missionDiscard: MissionId[];
+  /** Los poderes que todavía no han salido. */
+  powerDeck: PowerId[];
   nextEvent: number;
 }
 
@@ -417,8 +433,7 @@ export type Action =
   | { type: "build"; sector: number; building: BuildingId }
   /** Mejora a nivel II un edificio. */
   | { type: "improve"; sector: number }
-  /** Sube un nivel en una rama de tecnología. */
-  | { type: "research"; branch: TechBranch }
+  | { type: "power"; power: PowerId }
   | { type: "claim"; mission: MissionId }
   /** Cambia una misión secreta por otra. */
   | { type: "swap"; mission: MissionId }

@@ -385,9 +385,20 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .rivals li.active .sin .icon {
   color: inherit;
 }
-.rivals li small,
-.rivals .detail {
+.rivals li small {
   display: none;
+}
+/* En estrecho, de los detalles solo caben los poderes. */
+@media (max-width: 899.98px) {
+  .rivals .detail {
+    order: 5;
+    grid-column: 1 / -1;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .rivals .detail > :not(.owned) {
+    display: none;
+  }
 }
 .rivals .wheel {
   display: flex;
@@ -732,7 +743,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   vertical-align: -4px;
 }
 
-/* Misiones y tecnología */
+/* Misiones y poderes */
 .ready {
   display: grid;
   gap: 6px;
@@ -784,45 +795,18 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   justify-self: end;
   background: var(--deep);
 }
-:is(.missions, .branch) small {
+:is(.missions, .powers li) small {
   display: block;
   color: var(--bone-dim);
 }
-.branch {
+.powers ul {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: 6px;
+}
+.powers li {
+  padding: 10px 12px;
   border-radius: 4px;
   background: var(--raised);
-}
-.branch ol {
-  display: grid;
-  gap: 8px;
-}
-.branch li {
-  display: grid;
-  grid-template-columns: 30px 1fr;
-  gap: 10px;
-}
-.branch li i {
-  align-self: start;
-  border: 2px solid var(--bone-dim);
-  border-radius: 4px;
-  color: var(--bone-dim);
-  font: 700 18px / 26px var(--title);
-  text-align: center;
-}
-.branch li.done i {
-  border-color: var(--sulphur);
-  background: var(--sulphur);
-  color: var(--deep);
-}
-.branch li.next i {
-  border-color: var(--bone);
-  color: var(--bone);
-}
-.branch button {
-  background: var(--deep);
 }
 /* El motivo de un botón apagado se tiene que leer bien. */
 .choices button:disabled {
@@ -840,11 +824,11 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 /* Mano */
 .hand,
 .missions,
-.research {
+.powers {
   display: grid;
   gap: 8px;
 }
-:is(.hand, .missions, .research) > p {
+:is(.hand, .missions, .powers) > p {
   color: var(--bone-dim);
 }
 .hand ul {

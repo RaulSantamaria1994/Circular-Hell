@@ -277,7 +277,7 @@ export function BattleChoice({
     else if (needed === 1) setPicks([id]);
     else if (picks.length < needed) setPicks([...picks, id]);
   };
-  const walls = wallsText(target);
+  const walls = wallsText(view, target);
   return (
     <Dialog title={title} className="battle">
       <p>

@@ -10,11 +10,11 @@ import {
   type GameView,
   MISSION_IDS,
   type PlayerId,
+  POWER_IDS,
   RULES,
   SIN_IDS,
   TACTIC_IDS,
   type TacticId,
-  TECH_BRANCHES,
   UNIT_TYPES,
   type Units,
 } from "../engine/index.ts";
@@ -158,8 +158,8 @@ export function parseAction(data: unknown): Action | null {
         ? { type, tactics: [...tactics] }
         : null;
     }
-    case "research":
-      return isOneOf(TECH_BRANCHES, data.branch) ? { type, branch: data.branch } : null;
+    case "power":
+      return isOneOf(POWER_IDS, data.power) ? { type, power: data.power } : null;
     case "claim":
     case "swap":
       return isOneOf(MISSION_IDS, data.mission) ? { type, mission: data.mission } : null;

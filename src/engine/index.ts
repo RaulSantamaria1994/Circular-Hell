@@ -5,6 +5,7 @@ export * from "./data.ts";
 export * from "./game.ts";
 export * from "./legal.ts";
 export * from "./missions.ts";
+export * from "./powers.ts";
 export { nextRandom } from "./rng.ts";
 export * from "./tactics.ts";
 export * from "./types.ts";

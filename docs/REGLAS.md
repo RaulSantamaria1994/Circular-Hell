@@ -47,9 +47,9 @@ Miran cómo estás cuando las cumples.
 | Legión | Ten 12 tropas en el tablero. | 2 |
 | Gigantes | Ten 5 Colosos en el tablero. | 3 |
 | Guardia negra | Ten 3 Cerberos en el tablero. | 3 |
-| Veteranos | Ten 2 ramas en nivel II. | 2 |
-| Saber prohibido | Investiga 5 tecnologías. | 3 |
-| Maestría | Completa una rama de tecnología. | 3 |
+| Pacto | Ten 3 poderes. | 2 |
+| Saber prohibido | Ten 5 poderes. | 3 |
+| Supremacía | Ten 2 poderes más que otro demonio. | 2 |
 | Tributo de almas | Paga 10 almas. | 2 |
 | Tributo de fuego | Paga 6 azufre. | 2 |
 | Muralla | Ten 2 Bastiones. | 2 |
@@ -121,12 +121,12 @@ Cada ronda empieza eligiendo pecado, antes del primer turno. Elige primero quien
 | Soberbia | Puedes cumplir 1 misión más. |
 | Avaricia | Ganas 3 azufre. |
 | Lujuria | Robas 2 cartas. |
-| Envidia | Investigas una vez sin gastar acción. |
+| Envidia | Compras un poder sin gastar acción. |
 | Gula | Invocas una vez sin gastar acción. |
 | Ira | Marchas una vez sin gastar acción. |
 | Pereza | Construyes o mejoras una vez sin gastar acción. |
 
-- Tu pecado hace efecto solo, al empezar tu turno, después de la cosecha. Ahorra la acción, no lo que cuestan las tropas, el edificio o la tecnología.
+- Tu pecado hace efecto solo, al empezar tu turno, después de la cosecha. Ahorra la acción, no lo que cuestan las tropas, el edificio o el poder.
 - Una vez por turno puedes usar el pecado de un rival. Le pagas 2 almas y te hace el mismo efecto. Él no lo pierde.
 - Lo que no uses se pierde al acabar el turno.
 - Cada pecado que nadie elige guarda 1 alma más en cada ronda. Se las queda todas quien lo elija después.
@@ -142,7 +142,7 @@ Cada ronda empieza eligiendo pecado, antes del primer turno. Elige primero quien
 | Invocar | Pagas almas y pones las tropas que quieras en tu ciudadela o en un Portal tuyo. |
 | Construir | Pagas azufre y levantas un edificio en un sector tuyo. |
 | Mejorar | Pagas azufre y subes a nivel II un edificio tuyo. |
-| Investigar | Pagas azufre y subes un nivel en una rama de tecnología. |
+| Comprar un poder | Pagas azufre y te quedas uno de la mesa para toda la partida. |
 | Cambiar una misión | Descartas una misión secreta y robas otra. |
 | Jugar una carta | Cambias el tablero o las reglas. No cuesta nada más. |
 
@@ -233,37 +233,44 @@ La rueda no repite ningún anuncio hasta que han salido los seis, salvo que algu
 
 El saqueo de Baal también cuenta al vencer a un guardián.
 
-## Tecnologías
+## Poderes
 
-Hay tres ramas de tres niveles. Investigar un nivel gasta una acción, y los niveles I, II y III cuestan 3, 4, 6 azufre. Cada rama se investiga en orden.
+Hay 16 poderes, con una sola copia de cada uno. Cada partida empieza con 9 a la vista, al azar: el que compra un demonio ya no lo tiene ningún otro.
 
-| Rama | Nivel I | Nivel II | Nivel III |
-| --- | --- | --- | --- |
-| Guerra | Coliseo | Colosos mejores | Marcha forzada |
-| Industria | Forja | Diablillos mejores y Pandemónium | Obra sin descanso |
-| Abismo | Altar | Cerberos mejores | Conjuro libre |
+- Comprar uno gasta una acción. El primero cuesta 4 azufre, y cada uno que ya tengas sube el precio en 1. En un mismo momento, todos te cuestan igual.
+- Es tuyo toda la partida, y puedes tener tantos como pagues.
+- Al acabar cada turno salen otros en el sitio de los comprados, mientras queden.
 
-El nivel II de cada rama mejora un tipo de tropa: con el dado de esa tropa, el 3 pasa de fallo a ataque. Vale para las que tienes y para las que invoques después.
-
-El nivel III te ahorra acciones:
-
-| Nivel III | Qué hace |
+| Poder | Qué hace |
 | --- | --- |
+| Diablillos mejores | Uno de los tres fallos del dado blanco pasa a ser un ataque. |
+| Colosos mejores | Uno de los tres fallos del dado negro pasa a ser un ataque. |
+| Cerberos mejores | Uno de los tres fallos del dado rojo pasa a ser un ataque. |
 | Marcha forzada | La primera marcha de cada turno no gasta acción. |
+| Leva infernal | La primera vez que se invoca en cada turno no gasta acción. |
 | Obra sin descanso | Construir y mejorar edificios no gasta acción. |
 | Conjuro libre | Jugar cartas no gasta acción. |
+| Diezmo | Cada cosecha da 2 almas más. |
+| Veta eterna | Cada cosecha da 1 alma y 1 azufre más. |
+| Oráculo | Cada cosecha da 1 carta y 1 alma más. |
+| Susurros | Permite tener 1 misión secreta más, y la da ya. |
+| Furia | En cada ronda de batalla se vuelve a tirar 1 dado que haya fallado. |
+| Piel de piedra | En la primera ronda, las tropas que defienden tienen 1 escudo más. |
+| Segador | Da 1 alma por cada tropa rival que muere en una batalla propia. |
+| Alas negras | Al marchar, las tropas cruzan todos los sectores propios que haga falta. |
+| Puertas abiertas | Permite invocar en cualquier sector propio. |
 
-La tecnología hace falta para construir un edificio especial. Si conquistas uno, funciona aunque no la tengas.
+Un poder que mejora una tropa vale para las que tienes y para las que invoques después. Piel de piedra protege a las tropas, no a un Bastión vacío.
 
 ## Tropas
 
 Las tres cuestan lo mismo y se pueden invocar desde el principio. Lo que cambia es su dado:
 
-| Tropa | Coste | Dado | 1 | 2 | 3 | 4 | 5 | 6 | Mejora con | Nota |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Diablillo | 2 almas | blanco | fallo | fallo | fallo | apoyo o defensa | apoyo y defensa | ataque | Industria II | Ataca poco, pero apoya y defiende mucho. |
-| Coloso | 2 almas | negro | fallo | fallo | fallo | defensa | ataque | ataque | Guerra II | Ataca y defiende. |
-| Cerbero | 2 almas | rojo | fallo | fallo | fallo | apoyo | ataque | ataque | Abismo II | Ataca y apoya. Si marcha sin otras tropas, cruza un sector de su dueño y llega al siguiente. |
+| Tropa | Coste | Dado | 1 | 2 | 3 | 4 | 5 | 6 | Nota |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Diablillo | 2 almas | blanco | fallo | fallo | fallo | apoyo o defensa | apoyo y defensa | ataque | Ataca poco, pero apoya y defiende mucho. |
+| Coloso | 2 almas | negro | fallo | fallo | fallo | defensa | ataque | ataque | Ataca y defiende. |
+| Cerbero | 2 almas | rojo | fallo | fallo | fallo | apoyo | ataque | ataque | Ataca y apoya. Si marcha sin otras tropas, cruza un sector de su dueño y llega al siguiente. |
 
 En los dados, el tridente es un ataque; el escudo con cuernos, una defensa; el cuerno de guerra, un apoyo, y el hueso roto, un fallo.
 
@@ -339,14 +346,14 @@ El Bastión y el Portal van en cualquier sector tuyo que no sea una ciudadela.
 
 ### Edificios especiales
 
-Cada uno pide una tecnología y se levanta solo en su terreno. Quien conquista el sector se queda con él.
+Cada uno se levanta solo en su terreno. Quien conquista el sector se queda con él.
 
-| Edificio | Terreno | Tecnología | Coste | Nivel I | Nivel II |
-| --- | --- | --- | --- | --- | --- |
-| Altar | Ruinas | Abismo I | 2 azufre | Su dueño tiene 1 misión secreta más. | Su dueño tiene 2 misiones secretas más. |
-| Coliseo | Osario | Guerra I | 2 azufre | Su dueño roba 1 carta cada vez que vence a otro demonio, al atacar o al defender. | Su dueño roba 2 cartas cada vez que vence a otro demonio, al atacar o al defender. |
-| Forja | Cráter | Industria I | 2 azufre | En cada ronda de batalla, su dueño vuelve a tirar un dado que haya fallado. | En cada ronda de batalla, su dueño vuelve a tirar dos dados que hayan fallado. |
-| Pandemónium | Trono | Industria II | 3 azufre | Su dueño empieza el turno con 1 acción más. | Su dueño empieza el turno con 1 acción más y puede cumplir 2 misiones por turno. |
+| Edificio | Terreno | Coste | Nivel I | Nivel II |
+| --- | --- | --- | --- | --- |
+| Altar | Ruinas | 2 azufre | Su dueño tiene 1 misión secreta más. | Su dueño tiene 2 misiones secretas más. |
+| Coliseo | Osario | 2 azufre | Su dueño roba 1 carta cada vez que vence a otro demonio, al atacar o al defender. | Su dueño roba 2 cartas cada vez que vence a otro demonio, al atacar o al defender. |
+| Forja | Cráter | 2 azufre | En cada ronda de batalla, su dueño vuelve a tirar un dado que haya fallado. | En cada ronda de batalla, su dueño vuelve a tirar dos dados que hayan fallado. |
+| Pandemónium | Trono | 3 azufre | Su dueño empieza el turno con 1 acción más. | Su dueño empieza el turno con 1 acción más y puede cumplir 2 misiones por turno. |
 
 Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 
@@ -354,7 +361,7 @@ Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 
 El mazo tiene 37 cartas de 18 clases, todas de un solo uso. Cuando se agota, se barajan los descartes.
 
-Se consiguen comprándolas, con las Ruinas, con el Coliseo y con Rueda trucada. Jugar una gasta una acción, salvo que hayas completado la rama del Abismo.
+Se consiguen comprándolas, con las Ruinas, con el Coliseo, con el poder Oráculo, con el pecado Lujuria y con Rueda trucada. Jugar una gasta una acción, salvo que tengas el poder Conjuro libre.
 
 ### Al momento
 

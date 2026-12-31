@@ -38,13 +38,13 @@ Cada ronda empieza eligiendo pecado. `state.sins` dice quién tiene cada uno y c
 
 `state.wheel` es el giro que anuncia la rueda y `state.bids`, las almas puestas en la ronda, en orden. Qué girará lo dice siempre `leadingSpin`: lo usan el motor, la IA y la interfaz. Los dos son públicos.
 
-Una batalla en curso está en `state.battle`: las tropas que marchan, las tácticas de cada bando y las rondas jugadas. Mientras dura, `decider` devuelve a quien le toca elegir táctica y ninguna otra acción es legal. `battle.ts` juega una ronda a partir de dos ejércitos, dos tácticas y la semilla, sin mirar el tablero. `tactics.ts` tiene las caras de los dados y las 15 tácticas, y `combat.ts` calcula qué ejército presenta cada bando, con sus tecnologías y edificios.
+Una batalla en curso está en `state.battle`: las tropas que marchan, las tácticas de cada bando y las rondas jugadas. Mientras dura, `decider` devuelve a quien le toca elegir táctica y ninguna otra acción es legal. `battle.ts` juega una ronda a partir de dos ejércitos, dos tácticas y la semilla, sin mirar el tablero. `tactics.ts` tiene las caras de los dados y las 15 tácticas, y `combat.ts` calcula qué ejército presenta cada bando, con sus poderes y edificios.
 
-`viewFor` quita las manos y las misiones secretas de los rivales, las tácticas del otro bando, los mazos, la semilla, los giros futuros de la bolsa y el contenido de los sectores ocultos. Comprar una carta anota en la crónica quién compra, no qué carta es.
+`viewFor` quita las manos y las misiones secretas de los rivales, las tácticas del otro bando, los mazos, los poderes que aún no han salido, la semilla, los giros futuros de la bolsa y el contenido de los sectores ocultos. Comprar una carta anota en la crónica quién compra, no qué carta es.
 
 Los efectos que duran están en `state.effects`, cada uno con quien lo jugó, y se borran al empezar su turno. `areAdjacent` tiene en cuenta Cadena y Puente, así que el resto del motor, la IA y la interfaz no los miran aparte.
 
-Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
+Deshacer es volver a un estado anterior guardado. `remember` compara el estado de antes y el de después de cada acción: si cambian el turno, el azar, los mazos o los sectores descubiertos, olvida todo lo guardado. Así una carta o un edificio nuevos no necesitan decir si se pueden deshacer. Por eso la mesa de poderes se repone al acabar el turno: si saliera otro al comprar, la compra no se podría deshacer. Los estados guardados no llevan la crónica, que nunca vuelve atrás.
 
 `state.story` guarda lo que cuenta el final: de dónde ha sacado cada demonio su Dominio y la batalla entre dos demonios con más muertos. `story.ts` lo anota con cada suceso, porque la crónica solo conserva los 80 últimos. Es público: sale de sucesos que ven todos. Las partidas empezadas antes de que existiera no lo llevan, y su final sale sin esa parte.
 
