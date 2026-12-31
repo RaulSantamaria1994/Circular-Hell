@@ -102,7 +102,7 @@ export const POWERS: Record<PowerId, PowerSpec> = {
   spells: { frees: ["card"] },
   tithe: { souls: 2 },
   vein: { souls: 1, brimstone: 1 },
-  oracle: { cards: 1 },
+  oracle: { cards: 1, souls: 1 },
   whispers: { missions: 1 },
   fury: { rerolls: 1 },
   hide: { walls: 1 },

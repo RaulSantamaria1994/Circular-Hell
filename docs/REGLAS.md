@@ -252,12 +252,12 @@ Hay 16 poderes, con una sola copia de cada uno. Cada partida empieza con 9 a la 
 | Conjuro libre | Jugar cartas no gasta acción. |
 | Diezmo | Cada cosecha da 2 almas más. |
 | Veta eterna | Cada cosecha da 1 alma y 1 azufre más. |
-| Oráculo | Cada cosecha da 1 carta más. |
+| Oráculo | Cada cosecha da 1 carta y 1 alma más. |
 | Susurros | Permite tener 1 misión secreta más, y la da ya. |
 | Furia | En cada ronda de batalla se vuelve a tirar 1 dado que haya fallado. |
 | Piel de piedra | En la primera ronda, las tropas que defienden tienen 1 escudo más. |
 | Segador | Da 1 alma por cada tropa rival que muere en una batalla propia. |
-| Alas negras | Todas las tropas pueden cruzar un sector al marchar, sea de quien sea. |
+| Alas negras | Todas las tropas pueden cruzar un sector al marchar, si es propio o no tiene dueño. |
 | Puertas abiertas | Permite invocar en cualquier sector propio. |
 
 Un poder que mejora una tropa vale para las que tienes y para las que invoques después. Piel de piedra protege a las tropas, no a un Bastión vacío. Con Alas negras, el sector que cruzas ni se conquista ni se descubre.

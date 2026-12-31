@@ -118,7 +118,10 @@ describe("lo que hace cada poder", () => {
 
   it("los de cosecha dan lo suyo en cada una", () => {
     const base = nextHarvest(openGame(), 0);
-    const souls = (POWERS.tithe.souls ?? 0) + (POWERS.vein.souls ?? 0);
+    const souls = [POWERS.tithe, POWERS.vein, POWERS.oracle].reduce(
+      (sum, p) => sum + (p.souls ?? 0),
+      0,
+    );
     const { brimstone = 0 } = POWERS.vein;
     const { cards = 0 } = POWERS.oracle;
     expect(nextHarvest(withPower("tithe", "vein", "oracle"), 0)).toEqual({
@@ -165,7 +168,7 @@ describe("lo que hace cada poder", () => {
     expect(costs(later)).toEqual([0, 0, 0, 0]);
   });
 
-  it("Alas negras deja cruzar un sector a cualquier tropa, sea de quien sea", () => {
+  it("Alas negras deja cruzar a cualquier tropa un sector que no sea de un rival", () => {
     const reach = (...powers: PowerId[]) =>
       ([0, 1, null] as const).map((owner) => {
         const state = withPower(...powers);
@@ -176,7 +179,7 @@ describe("lo que hace cada poder", () => {
         return reasonFor(state, { type: "march", from: from.id, to: to.id, units });
       });
     expect(reach()).toEqual(Array(3).fill("Está demasiado lejos."));
-    expect(reach("wings")).toEqual([null, null, null]);
+    expect(reach("wings")).toEqual([null, "Está demasiado lejos.", null]);
     const far = withPower("wings");
     const from = place(sectorAt(far, 3, 0), 0, { colossus: 1 });
     const to = sectorAt(far, 3, 3).id;

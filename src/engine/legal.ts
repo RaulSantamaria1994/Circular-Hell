@@ -125,7 +125,9 @@ export function canReach(state: PublicState, from: Sector, to: Sector, units: Un
   const flies = hasPower(state.players[state.active], "wings");
   if (!flies && !onlyHas(units, "hound")) return false;
   return neighbors(state, from).some(
-    (middle) => (flies || middle.owner === state.active) && areAdjacent(state, middle, to),
+    (middle) =>
+      (middle.owner === state.active || (flies && middle.owner === null)) &&
+      areAdjacent(state, middle, to),
   );
 }
 

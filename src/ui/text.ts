@@ -128,7 +128,7 @@ export const POWER_TEXT: Record<PowerId, { name: string; effect: string }> = {
   },
   oracle: {
     name: "Oráculo",
-    effect: `Cada cosecha da ${plural(oracle.cards ?? 0, "carta", "cartas")} más.`,
+    effect: `Cada cosecha da ${plural(oracle.cards ?? 0, "carta", "cartas")} y ${resourceText("souls", oracle.souls ?? 0)} más.`,
   },
   whispers: {
     name: "Susurros",
@@ -148,7 +148,7 @@ export const POWER_TEXT: Record<PowerId, { name: string; effect: string }> = {
   },
   wings: {
     name: "Alas negras",
-    effect: "Todas las tropas pueden cruzar un sector al marchar, sea de quien sea.",
+    effect: "Todas las tropas pueden cruzar un sector al marchar, si es propio o no tiene dueño.",
   },
   gates: { name: "Puertas abiertas", effect: "Permite invocar en cualquier sector propio." },
 };
