@@ -734,12 +734,12 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   color: var(--own-ink);
 }
 .picking .choices button {
-  padding: 6px 12px;
+  padding: 4px 12px;
 }
-/* Para que los siete quepan en un móvil sin desplazarse. */
+/* Pequeños, para que los siete quepan en un móvil de 360 × 740 sin desplazarse. */
 .picking .engraving {
-  width: 50px;
-  height: 50px;
+  width: 40px;
+  height: 40px;
 }
 
 /* Guía de la primera partida */

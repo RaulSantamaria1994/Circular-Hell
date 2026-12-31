@@ -11,7 +11,7 @@ Las ilustraciones del juego son grabados antiguos hechos por personas. Vienen de
 | `mammon.webp`, `mammon-face.webp` | Mammón, sentado en su cofre | *Dictionnaire infernal*, p. 439 |
 | `leviatan.webp`, `leviatan-face.webp` | Una serpiente marina saca a un marinero de su barco | *Sea Monsters Unmasked*, p. 58, fig. 12 |
 | `imp.webp` | El demonio Leonardo: los Diablillos | *Dictionnaire infernal*, p. 404 |
-| `hound.webp` | Un lobo: los Cerberos | *Dictionnaire infernal*, p. 414, sin firma |
+| `hound.webp` | Un lobo: los Cerberos | *Dictionnaire infernal*, p. 414, de autor desconocido |
 | `colossus.webp` | El demonio Behemoth: los Colosos | *Dictionnaire infernal*, p. 86 |
 | `paper.webp` | El papel de fondo | *Dictionnaire infernal*, hoja en blanco del principio |
 
@@ -58,7 +58,7 @@ Las cartas, los pecados, los poderes y los edificios tienen cada uno su carpeta,
 | `powers/wings.webp` | Tap, con alas de murciélago | *Dictionnaire infernal*, p. 651 |
 | `powers/gates.webp` | Haborym, con una serpiente | *Dictionnaire infernal*, p. 317 |
 | `buildings/mine.webp` | Mineros que ventilan una galería con un lienzo | *De re metallica*, p. 170 |
-| `buildings/bastion.webp` | La torre de Montpellier | *Dictionnaire infernal*, p. 662 |
+| `buildings/bastion.webp` | La torre de Montpellier, grabada por Sotain | *Dictionnaire infernal*, p. 662 |
 | `buildings/portal.webp` | La boca del infierno, con las puertas arrancadas | *Les estampes de Peter Bruegel l'ancien*, lámina 115 |
 | `buildings/altar.webp` | Un altar con una jarra | *A Choice of Emblemes*, p. 136 |
 | `buildings/arena.webp` | Un templo redondo, con un gallo encima y un león en la puerta | *A Choice of Emblemes*, p. 120 |
@@ -67,7 +67,7 @@ Las cartas, los pecados, los poderes y los edificios tienen cada uno su carpeta,
 
 ### Los libros
 
-- Jacques Collin de Plancy, *Dictionnaire infernal*, sexta edición, París, Henri Plon, 1863. Dibujos de Louis Le Breton (1818–1866), que firma «L. B.», grabados por Jarrault. [Ejemplar de la Biblioteca del Congreso de Estados Unidos](https://archive.org/details/dictionnaireinfe00coll_1), que no conoce ninguna restricción de derechos.
+- Jacques Collin de Plancy, *Dictionnaire infernal*, sexta edición, París, Henri Plon, 1863. Los demonios los dibujó Louis Le Breton (1818–1866), que en el libro firma «L. B.», y los grabó Jarrault. La torre del Bastión la grabó Sotain; el dibujante solo deja un monograma. Los demás dibujos no dicen de quién son: el lobo, el cerdo, el león, el buitre, el astrólogo, el puente y el eclipse. [Ejemplar de la Biblioteca del Congreso de Estados Unidos](https://archive.org/details/dictionnaireinfe00coll_1), que no conoce ninguna restricción de derechos.
 - Henry Lee, *Sea Monsters Unmasked*, Londres, William Clowes and Sons, 1883. La figura copia una xilografía de la *Historia de Gentibus Septentrionalibus* de Olaus Magnus, de 1555. [Ejemplar digitalizado](https://archive.org/details/seamonstersunmas00leeh).
 - Geffrey Whitney, *A Choice of Emblemes*, Leiden, casa de Christophe Plantin, 1586. Reúne xilografías que el taller ya había usado en otros libros de emblemas. [Ejemplar de 1586](https://archive.org/details/choiceofemblemes00whit), al que le faltan páginas. Las que faltan salen del [facsímil](https://archive.org/details/choiceofemblemes00whituoft) que publicó Henry Green en 1866.
 - Andrea Alciato, *Omnia Andreae Alciati emblemata*, Amberes, Christophe Plantin, 1577. [Ejemplar digitalizado](https://archive.org/details/omniaandreaealc00alciat).
@@ -76,7 +76,9 @@ Las cartas, los pecados, los poderes y los edificios tienen cada uno su carpeta,
 
 ### Qué se ha cambiado
 
-Se ha recortado cada figura, se ha quitado el papel para dejar solo la tinta y se ha reducido el tamaño. Detrás del Coloso, el fondo se ha rellenado de negro. El dibujo de las figuras no se ha retocado, y las firmas siguen donde estaban cuando el recorte las incluye. De los emblemas se ha dejado la viñeta con su línea, sin la orla ni los versos. Del papel se ha igualado la luz para que se repita sin juntas.
+Se ha recortado cada figura, se ha quitado el papel para dejar solo la tinta y se ha reducido el tamaño. Detrás del Coloso, el fondo se ha rellenado de negro. De los emblemas se ha dejado la viñeta con su línea, sin la orla ni los versos. Del papel se ha igualado la luz para que se repita sin juntas.
+
+También se han quitado las firmas y todo lo escrito dentro de los dibujos, para que solo se vea la imagen. Quién hizo cada uno se dice aquí y en las reglas del juego. Donde la letra pisaba el dibujo, el hueco se ha rellenado con la trama de al lado: en el mostrador de `sins/greed.webp`, en el cielo de `cards/maelstrom.webp` y en la pared de `buildings/mine.webp`. En `cards/exchange.webp` se ha rehecho igual un trozo de la tienda de la derecha, que en el libro digitalizado tapa un dedo.
 
 ## Letras
 

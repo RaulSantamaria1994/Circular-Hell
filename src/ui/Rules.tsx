@@ -326,8 +326,9 @@ export function Rules({ onClose }: { onClose: () => void }) {
             <li>
               Baal, Mammón, Belcebú, las tropas, los pecados, los poderes, el Bastión, las cartas
               Puente y Eclipse y el papel de fondo: <i lang="fr">Dictionnaire infernal</i>, de
-              Jacques Collin de Plancy, París, 1863. Dibujos de Louis Le Breton, grabados por
-              Jarrault. Algunos no llevan firma, como el lobo de los Cerberos.
+              Jacques Collin de Plancy, París, 1863. Los demonios los dibujó Louis Le Breton y los
+              grabó Jarrault. El Bastión lo grabó Sotain. De los demás dibujos de este libro, como
+              el lobo de los Cerberos, no sabemos el autor.
             </li>
             <li>
               Casi todas las cartas, el Altar, el Coliseo y la Forja:{" "}
