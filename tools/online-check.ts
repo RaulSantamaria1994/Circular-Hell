@@ -2,7 +2,7 @@
 // Uso: npm run online:check -- [dirección]. Sin dirección, la de `npm run online`.
 import assert from "node:assert/strict";
 import { chooseAction } from "../src/ai/ai.ts";
-import { decider, FACTION_IDS, pickerOf } from "../src/engine/index.ts";
+import { type Action, decider, FACTION_IDS, type GameView, pickerOf } from "../src/engine/index.ts";
 import {
   CLOSE_FLOOD,
   CLOSE_GONE,
@@ -74,7 +74,13 @@ class Client {
     if (room.undo && room.move % 5 === 0) {
       this.undone++;
       this.send({ type: "undo", move: room.move });
-    } else this.send({ type: "act", move: room.move, action: chooseAction(room.view) });
+    } else this.send({ type: "act", move: room.move, action: this.choose(room.view, room.move) });
+  }
+
+  /** Una partida larga, a esta velocidad, pasaría del tope de mensajes: al final solo se acaba turno. */
+  private choose(view: GameView, move: number): Action {
+    const hurry = move > TRAFFIC.messages * 0.75 && !view.battle && pickerOf(view) === null;
+    return hurry ? { type: "endTurn" } : chooseAction(view);
   }
 
   send = (message: ClientMessage) => this.raw(JSON.stringify(message));
