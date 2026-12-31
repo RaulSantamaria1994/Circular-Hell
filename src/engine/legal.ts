@@ -6,7 +6,6 @@ import {
   countUnits,
   isAnchored,
   isSameSpin,
-  neighbors,
   noUnits,
   onlyHas,
   subsetsOf,
@@ -118,17 +117,24 @@ function entryProblem(state: PublicState, target: Sector, units: Units): string 
 export const inTruce = (state: Pick<Board, "effects">, sector: Sector) =>
   state.effects.some((effect) => effect.card === "truce" && effect.sector === sector.id);
 
-/** Si estas tropas llegan de un sector a otro en una sola marcha. */
-export function canReach(state: PublicState, from: Sector, to: Sector, units: Units): boolean {
+/** Si estas tropas llegan de un sector a otro en una sola marcha de un jugador, que por defecto es quien juega. */
+export function canReach(
+  state: PublicState,
+  from: Sector,
+  to: Sector,
+  units: Units,
+  player = state.active,
+): boolean {
   if (areAdjacent(state, from, to)) return true;
   if (from.id === to.id) return false;
-  const flies = hasPower(state.players[state.active], "wings");
+  const flies = hasPower(state.players[player], "wings");
   if (!flies && !onlyHas(units, "hound")) return false;
   const crossed = new Set([from]);
   // Los sectores se añaden mientras se recorren: con Alas negras se sigue desde cada uno.
   for (const sector of flies ? crossed : [from])
-    for (const middle of neighbors(state, sector)) {
-      if (middle.owner !== state.active || crossed.has(middle)) continue;
+    for (const middle of state.sectors) {
+      if (middle.owner !== player || crossed.has(middle)) continue;
+      if (!areAdjacent(state, sector, middle)) continue;
       if (areAdjacent(state, middle, to)) return true;
       crossed.add(middle);
     }
