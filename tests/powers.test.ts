@@ -168,30 +168,26 @@ describe("lo que hace cada poder", () => {
     expect(costs(later)).toEqual([0, 0, 0, 0]);
   });
 
-  it("Alas negras deja cruzar a cualquier tropa un sector que no sea de un rival", () => {
-    const reach = (...powers: PowerId[]) =>
-      ([0, 1, null] as const).map((owner) => {
-        const state = withPower(...powers);
-        const from = place(sectorAt(state, 3, 0), 0, { colossus: 1 });
-        Object.assign(sectorAt(state, 3, 1), { owner });
-        const to = Object.assign(sectorAt(state, 3, 2), { owner: null, home: null });
-        const units = army({ colossus: 1 });
-        return reasonFor(state, { type: "march", from: from.id, to: to.id, units });
-      });
-    expect(reach()).toEqual(Array(3).fill("Está demasiado lejos."));
-    expect(reach("wings")).toEqual([null, "Está demasiado lejos.", null]);
-    const far = withPower("wings");
-    const from = place(sectorAt(far, 3, 0), 0, { colossus: 1 });
-    const to = sectorAt(far, 3, 3).id;
-    const march = (target: number) =>
-      reasonFor(far, { type: "march", from: from.id, to: target, units: from.units });
-    expect(march(to)).toMatch(/demasiado lejos/);
-    // Solo en la primera marcha del turno.
-    const two = Object.assign(sectorAt(far, 3, 2), { owner: null, home: null }).id;
-    Object.assign(sectorAt(far, 3, 1), { owner: null });
-    expect(march(two)).toBeNull();
-    far.done = ["march"];
-    expect(march(two)).toMatch(/demasiado lejos/);
+  it("Alas negras deja cruzar todo lo propio a cualquier tropa", () => {
+    /** Del primer sector del anillo exterior al que está a tantos pasos, con estos dueños en medio. */
+    const reach = (powers: PowerId[], ...owners: (0 | 1 | null)[]) => {
+      const state = withPower(...powers);
+      for (const sector of state.sectors) if (sector.ring < 3) sector.owner = null;
+      const from = place(sectorAt(state, 3, 0), 0, { colossus: 1 });
+      for (const [i, owner] of owners.entries()) sectorAt(state, 3, i + 1).owner = owner;
+      const to = sectorAt(state, 3, owners.length + 1);
+      Object.assign(to, { owner: null, home: null });
+      const units = army({ colossus: 1 });
+      return reasonFor(state, { type: "march", from: from.id, to: to.id, units });
+    };
+    const far = "Está demasiado lejos.";
+    expect(reach([], 0)).toBe(far);
+    expect(reach(["wings"], 0)).toBeNull();
+    expect(reach(["wings"], 0, 0)).toBeNull();
+    for (const owner of [1, null] as const) {
+      expect(reach(["wings"], owner)).toBe(far);
+      expect(reach(["wings"], 0, owner)).toBe(far);
+    }
   });
 
   it("Puertas abiertas deja invocar en todo lo propio", () => {

@@ -122,13 +122,17 @@ export const inTruce = (state: Pick<Board, "effects">, sector: Sector) =>
 export function canReach(state: PublicState, from: Sector, to: Sector, units: Units): boolean {
   if (areAdjacent(state, from, to)) return true;
   if (from.id === to.id) return false;
-  const flies = hasPower(state.players[state.active], "wings") && !state.done.includes("march");
+  const flies = hasPower(state.players[state.active], "wings");
   if (!flies && !onlyHas(units, "hound")) return false;
-  return neighbors(state, from).some(
-    (middle) =>
-      (middle.owner === state.active || (flies && middle.owner === null)) &&
-      areAdjacent(state, middle, to),
-  );
+  const crossed = new Set([from]);
+  // Los sectores se añaden mientras se recorren: con Alas negras se sigue desde cada uno.
+  for (const sector of flies ? crossed : [from])
+    for (const middle of neighbors(state, sector)) {
+      if (middle.owner !== state.active || crossed.has(middle)) continue;
+      if (areAdjacent(state, middle, to)) return true;
+      crossed.add(middle);
+    }
+  return false;
 }
 
 /** Si quien juega ya tiene esta carta en curso en el mismo sitio: otra igual no añadiría nada. */

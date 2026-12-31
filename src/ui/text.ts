@@ -148,8 +148,7 @@ export const POWER_TEXT: Record<PowerId, { name: string; effect: string }> = {
   },
   wings: {
     name: "Alas negras",
-    effect:
-      "En la primera marcha de cada turno, las tropas pueden cruzar un sector propio o sin dueño.",
+    effect: "Al marchar, las tropas cruzan todos los sectores propios que haga falta.",
   },
   gates: { name: "Puertas abiertas", effect: "Permite invocar en cualquier sector propio." },
 };
