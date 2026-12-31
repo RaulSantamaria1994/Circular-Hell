@@ -38,7 +38,7 @@ Cada ronda empieza eligiendo pecado. `state.sins` dice quién tiene cada uno y c
 
 `state.wheel` es el giro que anuncia la rueda y `state.bids`, las almas puestas en la ronda, en orden. Qué girará lo dice siempre `leadingSpin`: lo usan el motor, la IA y la interfaz. Los dos son públicos.
 
-Una batalla en curso está en `state.battle`: las tropas que marchan, las tácticas de cada bando y las rondas jugadas. Mientras dura, `decider` devuelve a quien le toca elegir táctica y ninguna otra acción es legal. `battle.ts` juega una ronda a partir de dos ejércitos, dos tácticas y la semilla, sin mirar el tablero. `tactics.ts` tiene las caras de los dados y las 15 tácticas, y `combat.ts` calcula qué ejército presenta cada bando, con sus tecnologías y edificios.
+Una batalla en curso está en `state.battle`: las tropas que marchan, las tácticas de cada bando y las rondas jugadas. Mientras dura, `decider` devuelve a quien le toca elegir táctica y ninguna otra acción es legal. `battle.ts` juega una ronda a partir de dos ejércitos, dos tácticas y la semilla, sin mirar el tablero. `tactics.ts` tiene las caras de los dados y las 15 tácticas, y `combat.ts` calcula qué ejército presenta cada bando, con sus poderes y edificios.
 
 `viewFor` quita las manos y las misiones secretas de los rivales, las tácticas del otro bando, los mazos, los poderes que aún no han salido, la semilla, los giros futuros de la bolsa y el contenido de los sectores ocultos. Comprar una carta anota en la crónica quién compra, no qué carta es.
 

@@ -549,7 +549,7 @@ function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) =>
                 <span title="Cartas en mano">
                   <Icon name="cards" size={14} /> {player.hand.length}
                 </span>
-                <span title="Poderes">
+                <span title="Poderes" className="owned">
                   <Icon name="power" size={14} /> {player.powers.length}
                 </span>
                 {eliteOf(player).length > 0 && (
@@ -640,8 +640,8 @@ function IntentPanel({
         {odds !== null ? (
           <p>
             {sectorName(view, target)}. Llevas {unitsText(action.units)}
-            {garrison && ` contra ${unitsText(target.units)}`}. {wallsText(target)} Con tácticas al
-            azar ganarías el <b>{percent(odds)}</b> de las veces.
+            {garrison && ` contra ${unitsText(target.units)}`}. {wallsText(view, target)} Con
+            tácticas al azar ganarías el <b>{percent(odds)}</b> de las veces.
             {garrison &&
               ` Tienes ${RULES.battleRounds} rondas para acabar con todos los defensores.`}
           </p>

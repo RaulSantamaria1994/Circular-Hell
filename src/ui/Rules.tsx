@@ -299,8 +299,9 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </Chapter>
         <Chapter title="Cartas">
           <p>
-            Empiezas con {RULES.startingHand}. Las demás se compran, o salen de las Ruinas y del
-            Coliseo. Lo que dura hasta tu próximo turno se ve en el tablero.
+            Empiezas con {RULES.startingHand}. Las demás se compran, o salen de las Ruinas, del
+            Coliseo, del poder Oráculo y del pecado Lujuria. Lo que dura hasta tu próximo turno se
+            ve en el tablero.
           </p>
           <ul className="plain">
             {CARD_IDS.map((id) => (

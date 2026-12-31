@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { chooseAction } from "../src/ai/ai.ts";
+import { chooseAction, risk } from "../src/ai/ai.ts";
 import {
   type Action,
   actionCost,
   applyAction,
   canRecruitAt,
   createGame,
+  decider,
+  forceOf,
   type GameState,
   legalActions,
   nextHarvest,
@@ -16,10 +18,12 @@ import {
   RULES,
   remember,
   secretLimit,
+  type Units,
   undo,
   viewFor,
 } from "../src/engine/index.ts";
 import { parseAction } from "../src/online/protocol.ts";
+import { wallsText } from "../src/ui/battleText.ts";
 import { act, army, openGame, pass, place, reasonFor, sectorAt } from "./helpers.ts";
 
 const buy = (power: PowerId): Action => ({ type: "power", power });
@@ -234,6 +238,86 @@ describe("lo que hace cada poder", () => {
         seen += dead;
       }
     expect(seen).toBeGreaterThan(0);
+  });
+});
+
+describe("con qué se defiende un sector", () => {
+  it("lo que se lee son los escudos que cuentan en cada ronda", () => {
+    for (const power of [null, "hide"] as const)
+      for (const building of [null, "mine", "bastion"] as const)
+        for (const imp of [0, 2]) {
+          const state = openGame();
+          state.players[1].powers = power ? [power] : [];
+          const sector = Object.assign(place(sectorAt(state, 2, 0), 1, { imp }), {
+            building,
+            level: building ? 2 : 0,
+          });
+          const text = wallsText(state, sector) ?? "";
+          const said = (when: RegExp) =>
+            [...text.matchAll(when)].reduce((sum, [, count]) => sum + Number(count), 0);
+          const always = said(/(\d) escudos? en cada ronda/g) + said(/suma (\d) escudo/g);
+          const first = said(/(\d) escudos?(?: más)? en la primera ronda/g);
+          const walls = [0, 1, 2].map(
+            (round) => forceOf(state, "defense", 1, sector.units, sector, round).walls,
+          );
+          // Un sector sin tropas ni Bastión no se defiende: no hay batalla en la que cuenten.
+          if (imp === 0 && building !== "bastion") expect(text).toBe("");
+          else expect(walls).toEqual([always + first, always, always]);
+        }
+  });
+});
+
+describe("la IA y los poderes", () => {
+  /** Lo que hace Baal si solo puede comprar uno de estos, con tantas cartas que ahora no puede jugar. */
+  const choice = (table: PowerId[], cards: number) => {
+    const state = openGame();
+    for (const sector of state.sectors) if (sector.home !== null) sector.units = army({});
+    for (const player of state.players) Object.assign(player, { missions: [], souls: 0 });
+    state.players[0].hand = Array(cards).fill("eruption");
+    state.table = table;
+    return chooseAction(viewFor(state, 0));
+  };
+
+  it("compra el que le sirve, esté donde esté en la mesa", () => {
+    for (const table of [
+      ["oracle", "spells"],
+      ["spells", "oracle"],
+    ] as PowerId[][]) {
+      expect(choice(table, RULES.handLimit)).toEqual(buy("spells"));
+      expect(choice(table, 0)).toEqual(buy("oracle"));
+    }
+  });
+
+  it("en una partida, dar la vuelta a la mesa no cambia lo que compra", () => {
+    let state = createGame({ seed: 5 });
+    let bought = 0;
+    while (state.winner === null && state.round < 7) {
+      const view = viewFor(state, decider(state));
+      const action = chooseAction(view);
+      if (action.type === "power") {
+        bought++;
+        expect(chooseAction({ ...view, table: view.table.toReversed() })).toEqual(action);
+      }
+      state = act(state, action);
+    }
+    expect(bought).toBeGreaterThan(4);
+  });
+
+  it("teme a las tropas que llegan de lejos con Alas negras o saltando", () => {
+    const danger = (powers: PowerId[], units: Partial<Units>) => {
+      const state = openGame();
+      state.players[1].powers = powers;
+      for (const sector of state.sectors) Object.assign(sector, { owner: null, units: army({}) });
+      const mine = Object.assign(place(sectorAt(state, 3, 0), 0, { imp: 1 }), { home: null });
+      place(sectorAt(state, 3, 1), 1, {});
+      place(sectorAt(state, 3, 2), 1, units);
+      return risk(viewFor(state, 0), mine, 0, mine.units);
+    };
+    expect(danger([], { colossus: 4 })).toBe(0);
+    expect(danger(["wings"], { colossus: 4 })).toBeGreaterThan(0.3);
+    expect(danger([], { hound: 4 })).toBeGreaterThan(0.3);
+    // De un ejército mezclado solo saltan los Cerberos.
+    expect(danger([], { hound: 1, colossus: 5 })).toBe(danger([], { hound: 1 }));
   });
 });
 

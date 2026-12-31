@@ -2,9 +2,11 @@
 import {
   type BattleRound,
   BEATS,
+  bonusOf,
   countUnits,
   type Die,
   type Face,
+  type GameView,
   otherSide,
   REROLLS,
   RULES,
@@ -20,7 +22,7 @@ import {
   type VersionId,
   versionOf,
 } from "../engine/index.ts";
-import { capital, plural, UNIT_TEXT, unitsText } from "./text.ts";
+import { capital, POWER_TEXT, plural, UNIT_TEXT, unitsText } from "./text.ts";
 
 export const STANCE_TEXT: Record<Stance, string> = {
   offense: "Ofensiva",
@@ -238,14 +240,22 @@ export function lossText(losses: Units, isGuard: boolean): string {
 }
 
 /** Con qué se defiende un sector además de sus tropas, o `null` si con nada. */
-export function wallsText({ guardian, building, level, units, revealed }: Sector): string | null {
+export function wallsText({ players }: Pick<GameView, "players">, sector: Sector): string | null {
+  const { guardian, building, level, units, revealed, owner } = sector;
   if (!revealed) return null;
   if (guardian > 0) return `Su guardián tira ${plural(guardian, "dado", "dados")} de Coloso.`;
   const shields = plural(level, "escudo", "escudos");
-  const empty = units.imp + units.colossus + units.hound === 0;
-  if (building === "bastion")
-    return empty
+  if (countUnits(units) === 0)
+    return building === "bastion"
       ? `Sin tropas, su Bastión tira ${level * RULES.bastionGuards} dados de Coloso y suma ${shields}.`
-      : `Su Bastión le da ${shields} en cada ronda.`;
-  return building && !empty ? `Su edificio le da ${shields} en la primera ronda.` : null;
+      : null;
+  const lines: string[] = [];
+  if (building === "bastion") lines.push(`Su Bastión le da ${shields} en cada ronda.`);
+  else if (building) lines.push(`Su edificio le da ${shields} en la primera ronda.`);
+  const hide = owner === null ? 0 : bonusOf(players[owner], "walls");
+  if (hide > 0)
+    lines.push(
+      `${POWER_TEXT.hide.name} le da ${plural(hide, "escudo", "escudos")}${building ? " más" : ""} en la primera ronda.`,
+    );
+  return lines.join(" ") || null;
 }

@@ -361,7 +361,7 @@ Si tienes varios Altares, Coliseos o Forjas, sus niveles se suman.
 
 El mazo tiene 37 cartas de 18 clases, todas de un solo uso. Cuando se agota, se barajan los descartes.
 
-Se consiguen comprándolas, con las Ruinas, con el Coliseo y con Rueda trucada. Jugar una gasta una acción, salvo que tengas el poder Conjuro libre.
+Se consiguen comprándolas, con las Ruinas, con el Coliseo, con el poder Oráculo, con el pecado Lujuria y con Rueda trucada. Jugar una gasta una acción, salvo que tengas el poder Conjuro libre.
 
 ### Al momento
 
