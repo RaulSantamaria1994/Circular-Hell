@@ -122,7 +122,7 @@ export const inTruce = (state: Pick<Board, "effects">, sector: Sector) =>
 export function canReach(state: PublicState, from: Sector, to: Sector, units: Units): boolean {
   if (areAdjacent(state, from, to)) return true;
   if (from.id === to.id) return false;
-  const flies = hasPower(state.players[state.active], "wings");
+  const flies = hasPower(state.players[state.active], "wings") && !state.done.includes("march");
   if (!flies && !onlyHas(units, "hound")) return false;
   return neighbors(state, from).some(
     (middle) =>

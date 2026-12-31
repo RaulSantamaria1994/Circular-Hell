@@ -183,9 +183,15 @@ describe("lo que hace cada poder", () => {
     const far = withPower("wings");
     const from = place(sectorAt(far, 3, 0), 0, { colossus: 1 });
     const to = sectorAt(far, 3, 3).id;
-    expect(reasonFor(far, { type: "march", from: from.id, to, units: from.units })).toMatch(
-      /demasiado lejos/,
-    );
+    const march = (target: number) =>
+      reasonFor(far, { type: "march", from: from.id, to: target, units: from.units });
+    expect(march(to)).toMatch(/demasiado lejos/);
+    // Solo en la primera marcha del turno.
+    const two = Object.assign(sectorAt(far, 3, 2), { owner: null, home: null }).id;
+    Object.assign(sectorAt(far, 3, 1), { owner: null });
+    expect(march(two)).toBeNull();
+    far.done = ["march"];
+    expect(march(two)).toMatch(/demasiado lejos/);
   });
 
   it("Puertas abiertas deja invocar en todo lo propio", () => {

@@ -257,7 +257,7 @@ Hay 16 poderes, con una sola copia de cada uno. Cada partida empieza con 9 a la 
 | Furia | En cada ronda de batalla se vuelve a tirar 1 dado que haya fallado. |
 | Piel de piedra | En la primera ronda, las tropas que defienden tienen 1 escudo más. |
 | Segador | Da 1 alma por cada tropa rival que muere en una batalla propia. |
-| Alas negras | Todas las tropas pueden cruzar un sector al marchar, si es propio o no tiene dueño. |
+| Alas negras | En la primera marcha de cada turno, las tropas pueden cruzar un sector propio o sin dueño. |
 | Puertas abiertas | Permite invocar en cualquier sector propio. |
 
 Un poder que mejora una tropa vale para las que tienes y para las que invoques después. Piel de piedra protege a las tropas, no a un Bastión vacío. Con Alas negras, el sector que cruzas ni se conquista ni se descubre.
