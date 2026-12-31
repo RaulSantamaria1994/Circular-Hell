@@ -89,7 +89,7 @@ interface Placed {
 }
 
 /** Distancia entre fichas, para que quepan hasta tres tipos de tropa. */
-const tokenStep = (types: number) => (types < 3 ? 68 : 50);
+const tokenStep = (types: number) => (types < 3 ? 68 : 58);
 
 /**
  * Contenido de un sector, siempre derecho. A los lados del tablero la cuña es alta y estrecha,
@@ -131,7 +131,7 @@ function SectorContent({
         return (
           <g
             key={type}
-            className={`token of-${owner?.faction}${owner && eliteOf(owner).includes(type) ? " elite" : ""}`}
+            className={`token ${type} of-${owner?.faction}${owner && eliteOf(owner).includes(type) ? " elite" : ""}`}
             transform={`translate(${stacked ? `-30 ${along}` : `${along} ${-26 * side}`})`}
           >
             <circle r="33" />
@@ -328,6 +328,16 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
         >
           <path d="M0 2.5H9M0 7H5" />
         </pattern>
+        <pattern
+          id="dusk"
+          width="22"
+          height="22"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(-52)"
+        >
+          <rect width="22" height="22" />
+          <path d="M0 11H22" />
+        </pattern>
       </defs>
       <circle className="board-bed" r="497" />
       {([3, 2, 1, 0] as const).map((ring) => {
@@ -352,7 +362,6 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
                   "sector",
                   `depth-${ring}`,
                   faction && `owned of-${faction}`,
-                  !sector.revealed && "hidden",
                   sector.id === selected && "selected",
                   target !== undefined && "target",
                   target && "attack",

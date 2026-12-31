@@ -55,7 +55,7 @@ body::before {
 body::before,
 .dialog.handoff::backdrop {
   background:
-    radial-gradient(farthest-corner, transparent 62%, rgb(96 44 12 / 0.42)),
+    radial-gradient(farthest-corner, transparent 62%, rgb(96 44 12 / 0.2)),
     url("./art/paper.webp") var(--paper);
 }
 h1,
@@ -96,8 +96,12 @@ small {
   height: 38px;
   border: 1.5px solid var(--ink);
   border-radius: 50%;
-  background: var(--paper-light);
+  background: var(--die, var(--paper-light));
   object-fit: cover;
+}
+/* El color del dado, que es también el fondo de su ficha. El del Coloso va en el propio grabado. */
+.hound {
+  --die: #b3261e;
 }
 
 button {
@@ -140,9 +144,15 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   color: var(--paper-light);
   text-decoration: none;
 }
-:focus-visible {
-  outline: 3px solid var(--gold);
+/* El aro del teclado. Las láminas usan `outline` para su marco y necesitan recuperarlo. */
+:focus-visible,
+.demon:focus-visible {
+  outline: 3px solid var(--rubric);
   outline-offset: 2px;
+}
+/* Sobre las cajas de tinta, el rojo no se vería. */
+:is(.guide, .tip) :focus-visible {
+  outline-color: var(--gold);
 }
 
 /* Inicio */
@@ -323,6 +333,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .clock.late {
   color: #8e0016;
 }
+/* Dentro de «Acabar turno», que es de tinta. */
+.primary .clock.late {
+  color: var(--gold);
+}
 .purse .clock {
   display: block;
 }
@@ -379,7 +393,8 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   padding: 8px;
 }
 :is(.rivals button, .wealth):focus-visible {
-  outline-offset: -3px;
+  outline-color: var(--ink);
+  outline-offset: -4px;
 }
 :is(.rivals, .podium) .portrait {
   width: 34px;
@@ -958,7 +973,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 /* Al elegir un sector, los que no valen quedan en sombra: el borde solo no basta sobre el papel. */
 .board:has(.target, .hint) .sector:not(.target, .hint, .selected) .face {
-  filter: brightness(0.78) saturate(0.8);
+  filter: brightness(0.86) saturate(0.7);
 }
 .ring.previewed .face {
   stroke: var(--gold);
@@ -979,7 +994,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   text-anchor: middle;
 }
 .sector .token circle {
-  fill: var(--paper-light);
+  fill: var(--die, var(--paper-light));
   stroke: var(--ink);
   stroke-width: 4;
 }
@@ -1048,9 +1063,17 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   stroke-width: 6;
   stroke-dasharray: 26 14;
 }
+/* El Eclipse: rayas finas. Una sombra lisa que se note no deja leer la tinta de debajo. */
 .effects .shade {
   fill: none;
+  stroke: url("#dusk");
+}
+#dusk rect {
+  fill: rgb(20 2 6 / 0.08);
+}
+#dusk path {
   stroke: rgb(20 2 6 / 0.45);
+  stroke-width: 2;
 }
 .effects .badge circle {
   fill: var(--paper-deep);
@@ -1148,7 +1171,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   line-height: 0;
 }
 .side .dice [aria-expanded="true"] {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--rubric);
   outline-offset: 1px;
 }
 .asked:empty {
@@ -1181,7 +1204,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   fill: var(--ink);
 }
 .die.hound .body {
-  fill: #b3261e;
+  fill: var(--die);
 }
 .die.lost {
   opacity: 0.35;
@@ -1210,13 +1233,19 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   background: var(--paper-light);
 }
 .troops {
-  display: flex;
-  gap: 10px;
-  white-space: nowrap;
-  font-weight: 700;
+  display: grid;
+  gap: 4px;
 }
-.troops .icon {
-  vertical-align: -4px;
+.troops > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.troops .coin {
+  width: 28px;
+  height: 28px;
 }
 .tactics button {
   align-items: start;

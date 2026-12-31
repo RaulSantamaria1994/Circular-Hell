@@ -22,7 +22,7 @@ Las ilustraciones del juego son grabados antiguos hechos por personas. Vienen de
 
 ### Qué se ha cambiado
 
-Se ha recortado cada figura, se ha quitado el papel para dejar solo la tinta y se ha reducido el tamaño. El dibujo no se ha retocado, y las firmas siguen donde estaban cuando el recorte las incluye. Del papel se ha igualado la luz para que se repita sin juntas.
+Se ha recortado cada figura, se ha quitado el papel para dejar solo la tinta y se ha reducido el tamaño. Detrás del Coloso, el fondo se ha rellenado de negro. El dibujo de las figuras no se ha retocado, y las firmas siguen donde estaban cuando el recorte las incluye. Del papel se ha igualado la luz para que se repita sin juntas.
 
 ## Letras
 

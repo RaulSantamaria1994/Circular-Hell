@@ -128,7 +128,7 @@ export const GLOSSARY: { title: string; intro?: string; icons: Drawable[] }[] = 
   {
     title: "Tropas",
     intro:
-      "Cada ficha es de quien domina el sector, y el número dice cuántas hay. Un aro dorado indica que están mejoradas.",
+      "El fondo de cada ficha es el color de su dado. Son de quien domina el sector, y el número dice cuántas hay. Un aro dorado indica que están mejoradas.",
     icons: ["imp", "colossus", "hound"],
   },
   {

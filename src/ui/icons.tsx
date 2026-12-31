@@ -1,4 +1,11 @@
-import type { BuildingId, Die as EngineDie, Face, FactionId, Terrain } from "../engine/index.ts";
+import type {
+  BuildingId,
+  Die as EngineDie,
+  Face,
+  FactionId,
+  Terrain,
+  UnitType,
+} from "../engine/index.ts";
 import { UNIT_ART } from "./art.tsx";
 import { FACE_TEXT } from "./battleText.ts";
 import { UNIT_TEXT } from "./text.ts";
@@ -14,11 +21,6 @@ const PATHS = {
   throne:
     "M4 19h16v2.500H4zM4 17.500 2 6.500l5.700 4.200L12 2.500l4.300 8.200L22 6.500l-2 11zM12 11l-2 2.500 2 2.500 2-2.500z",
   citadel: "M3 22V9l2-1V4l2 1.500V8l2-1 3-6 3 6 2 1V5.500L19 4v4l2 1v13h-6v-5a3 3 0 0 0-6 0v5z",
-  imp: "M3 2.500c-.4 3.500 1 6 3.200 7.300a7.500 7.500 0 1 0 11.600 0C20 8.500 21.400 6 21 2.500c-1.400 2.300-3.400 3.400-5.700 3.600a9 9 0 0 0-6.600 0C6.400 5.900 4.400 4.800 3 2.500zM7.500 11.500l4 2.300-3.300 1.300zM16.500 11.500l-4 2.300 3.300 1.300zM9 17.500h6l-1.500 1.600-1.500-1-1.500 1z",
-  hound:
-    "M3.500 2.500 8 6.200h4.200L15 3.500l.8 4 6.200 4.700-.8 3.600-6 .8-1.800-1-.7 2.300 2.600 1.200-2.300 2.900H4.500L2.500 14zM13 9.300l-1 2.200 3-.4z",
-  colossus:
-    "M6.500 1.500C4 1.500 2.600 3 2.800 5c1.300-.8 2.700-.3 3.700 1.300L3 9l-1.500 8.500H5l1-3.500v8.500h4.700v-6h2.600v6H18V14l1 3.500h3.500L21 9l-3.500-2.700c1-1.600 2.400-2.100 3.700-1.300.2-2-1.200-3.500-3.700-3.500L15.500 4h-7zM9 6.500l2.500 1.600-2.100.7zM15 6.500l-2.500 1.600 2.100.7z",
   mine: "M2.500 10C7 2.800 17 2.800 21.500 10 18.700 8.300 16 7.500 13.500 7.300V22h-3V7.300C8 7.500 5.300 8.300 2.500 10z",
   bastion: "M4 2.500h3.500V5H10V2.500h4V5h2.500V2.500H20V9l-2 2v11h-4v-5a2 2 0 0 0-4 0v5H6V11L4 9z",
   portal:
@@ -83,15 +85,15 @@ const PATHS = {
 } as const;
 
 export type IconName = keyof typeof PATHS;
-export type Drawable = IconName | BuildingId | FactionId | Terrain;
+export type Drawable = IconName | BuildingId | FactionId | Terrain | UnitType;
 
-export const iconPath = (name: Drawable) => PATHS[name];
+export const iconPath = (name: Exclude<Drawable, UnitType>) => PATHS[name];
 
-const isUnit = (name: Drawable): name is keyof typeof UNIT_ART => name in UNIT_ART;
+const isUnit = (name: Drawable): name is UnitType => name in UNIT_ART;
 
-/** Las tropas llevan su grabado, como en el tablero, salvo en pequeño: ahí no se distinguiría. */
+/** Las tropas llevan su grabado, como en el tablero. Mide lo que diga `.coin`, no `size`. */
 export function Icon({ name, size = 20, flip }: { name: Drawable; size?: number; flip?: boolean }) {
-  if (isUnit(name) && size >= 24) return <img className="icon coin" src={UNIT_ART[name]} alt="" />;
+  if (isUnit(name)) return <img className={`icon coin ${name}`} src={UNIT_ART[name]} alt="" />;
   return (
     <svg
       className="icon"

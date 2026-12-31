@@ -51,6 +51,7 @@ import {
   resourceText,
   sectorName,
   toPlayer,
+  UNIT_TEXT,
 } from "./text.ts";
 
 const SIDES: Side[] = ["attack", "defense"];
@@ -63,7 +64,8 @@ function Troops({ units }: { units: Units }) {
     <span className="troops">
       {UNIT_TYPES.filter((type) => units[type] > 0).map((type) => (
         <span key={type}>
-          <Icon name={type} size={20} /> {units[type]}
+          <Icon name={type} size={24} />
+          {plural(units[type], UNIT_TEXT[type].name, UNIT_TEXT[type].many)}
         </span>
       ))}
     </span>
