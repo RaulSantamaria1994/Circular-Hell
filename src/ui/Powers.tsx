@@ -6,6 +6,7 @@ import {
   RULES,
   whyNot,
 } from "../engine/index.ts";
+import { Engraving } from "./art.tsx";
 import { Why } from "./HelpPanel.tsx";
 import { Icon } from "./icons.tsx";
 import { Free } from "./Sins.tsx";
@@ -39,9 +40,13 @@ export function Powers({
           <h3>Tuyos</h3>
           <ul>
             {player.powers.map((id) => (
-              <li key={id}>
-                <b>{POWER_TEXT[id].name}</b>
-                <small>{POWER_TEXT[id].effect}</small>
+              <li key={id} className="mine">
+                <Engraving of={id} />
+                <span>
+                  {" "}
+                  <b>{POWER_TEXT[id].name}</b>
+                  <small>{POWER_TEXT[id].effect}</small>
+                </span>
               </li>
             ))}
           </ul>
@@ -68,6 +73,7 @@ export function Powers({
             disabled={problem !== null}
             onClick={() => onAction({ type: "power", power })}
           >
+            <Engraving of={power} />
             <span>
               <b>{POWER_TEXT[power].name}</b>
               <small>{POWER_TEXT[power].effect}</small>
