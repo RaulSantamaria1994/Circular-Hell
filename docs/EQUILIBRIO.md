@@ -19,26 +19,72 @@ El primer número son las partidas y el segundo, la semilla. Con un nivel detrá
 
 | Medida | Semilla 3 | Semilla 11 |
 | --- | --- | --- |
-| Gana Baal | 29,2 % | 26,1 % |
-| Gana Mammón | 26,1 % | 28,1 % |
-| Gana Belcebú | 22,5 % | 20,3 % |
-| Gana Leviatán | 22,2 % | 25,6 % |
-| Gana quien juega 1.º, 2.º, 3.º y 4.º | 32,5 / 24,2 / 18,9 / 24,4 % | 24,7 / 20,0 / 24,7 / 30,6 % |
-| Rondas, media | 9,7 | 9,5 |
-| Minutos estimados, media | 111 | 110 |
-| Minutos estimados, 80 % central | 83 a 137 | 83 a 139 |
-| Ventaja media del ganador | 5,5 | 5,9 |
-| Almas sin gastar al acabar el turno, desde la ronda 9 | 3,1 | 2,9 |
+| Gana Baal | 26,7 % | 30,0 % |
+| Gana Mammón | 25,0 % | 24,4 % |
+| Gana Belcebú | 25,6 % | 25,8 % |
+| Gana Leviatán | 22,8 % | 19,7 % |
+| Gana quien juega 1.º, 2.º, 3.º y 4.º | 27,5 / 25,3 / 23,9 / 23,3 % | 28,3 / 20,0 / 23,3 / 28,3 % |
+| Rondas, media | 9,0 | 9,0 |
+| Minutos estimados, media | 113 | 113 |
+| Minutos estimados, 80 % central | 85 a 138 | 88 a 138 |
+| Ventaja media del ganador | 5,4 | 5,1 |
+| Almas sin gastar al acabar el turno, desde la ronda 9 | 4,2 | 3,5 |
+| Azufre sin gastar al acabar el turno, desde la ronda 9 | 4,4 | 4,0 |
 
-El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, ganan Baal el 28 %, Mammón el 27 %, Belcebú el 21 % y Leviatán el 24 %. Por orden de turno, ganan el 28,6, el 22,1, el 21,8 y el 27,5 %.
+El margen de cada porcentaje es de unos 5 puntos. Sumando las dos semillas, ganan Baal el 28 %, Mammón el 25 %, Belcebú el 26 % y Leviatán el 21 %. Por orden de turno, ganan el 27,9, el 22,6, el 23,6 y el 25,8 %.
 
-De cada 100 de Dominio, 48 salen de misiones públicas, 47 de secretas y algo más de 5 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, 7,5.
+De cada 100 de Dominio, 44 salen de misiones públicas, 52 de secretas y 4 del Trono. Cada demonio cumple casi 6 misiones por partida, y quien gana, 7,8.
 
-Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono. «Pecados» se midió antes de que se pudiera pujar por la rueda. Solo «Resultado» y «Rueda» cuentan las pujas.
+Las secciones «Azufre», «Defensa y giro» y «Edificios» son de versiones anteriores, con otro combate. Las secciones «Combate», «Almas y cartas», «Bastión» y «Niveles de la IA» se midieron con un guardián de fuerza 5 en el Trono. «Pecados» se midió antes de que se pudiera pujar por la rueda, y «Rueda», antes de los poderes. Solo «Resultado» y «Poderes» cuentan los poderes: las demás secciones se midieron con las tecnologías que había antes.
+
+## Poderes
+
+Los poderes sustituyen a las tecnologías. Cada demonio compra 3,2 por partida, y quien gana, 3,6.
+
+Para saber si alguno es demasiado bueno, en 720 partidas cada demonio empezó con uno distinto, al azar y gratis. Si todos valieran lo mismo, cada uno ganaría el 25 %. El margen es de unos 7 puntos, y de casi 1 en el Dominio.
+
+| Poder | Gana quien empieza con él | Dominio frente a la media | Partidas en las que se compra, si sale |
+| --- | --- | --- | --- |
+| Diezmo | 34 % | +1,3 | 100 % |
+| Veta eterna | 29 % | +0,9 | 100 % |
+| Diablillos mejores | 27 % | +0,4 | 67 % |
+| Leva infernal | 29 % | +0,3 | 100 % |
+| Colosos mejores | 24 % | +0,1 | 96 % |
+| Cerberos mejores | 25 % | 0,0 | 93 % |
+| Conjuro libre | 26 % | 0,0 | 76 % |
+| Susurros | 25 % | 0,0 | 72 % |
+| Segador | 28 % | −0,1 | 76 % |
+| Marcha forzada | 27 % | −0,1 | 74 % |
+| Furia | 23 % | −0,2 | 74 % |
+| Puertas abiertas | 15 % | −0,3 | 72 % |
+| Obra sin descanso | 25 % | −0,3 | 73 % |
+| Piel de piedra | 24 % | −0,4 | 73 % |
+| Oráculo | 17 % | −0,7 | 75 % |
+| Alas negras | 22 % | −1,0 | 74 % |
+
+La última columna sale de las 720 partidas de «Resultado». Todos se compran, y tener uno desde el principio cambia el Dominio en 1 punto, más o menos. Los que más ayudan desde el primer turno son los dos que dan almas o azufre en cada cosecha. Puertas abiertas ganó entre el 23 y el 31 % en otras cinco tandas, así que su 15 % parece azar. Oráculo sí es de los más flojos en todas.
+
+Quien compra Colosos o Diablillos mejores gana cerca del 40 % de las veces. No parece que sea por el poder, que regalado no da ventaja: la IA los compra cuando ya tiene muchas de esas tropas, y seguramente quien las tiene ya va ganando.
+
+Lo que se cambió hasta llegar aquí:
+
+| Poder | Probado | Gana quien empieza con él | Se quedó en |
+| --- | --- | --- | --- |
+| Piel de piedra | 1 escudo en todas las rondas | 30 y 39 %, en dos tandas | Solo en la primera ronda |
+| Alas negras | Cruzar un sector propio | 20 y 17 % | Cruzar todos los propios que haga falta |
+| Alas negras | Cruzar un sector cualquiera | 48 % | |
+| Alas negras | Cruzar uno propio o sin dueño | 43 % | |
+| Alas negras | Lo mismo, solo en la primera marcha del turno | 42 % | |
+| Oráculo | 1 carta | 23, 19 y 15 % | 1 carta y 1 alma |
+| Veta eterna | 2 azufre | 24 y 31 % | 1 alma y 1 azufre |
+
+La Veta de 2 azufre no ganaba demasiado, pero hacía que sobrara: al acabar el turno, desde la ronda 9, quedaban 7 azufres sin gastar. Con 1 solo azufre se compraba en menos de una de cada cinco partidas.
+
+El primer poder cuesta 4 y no 3 por lo mismo. Aun así sobra algo más de azufre que con las tecnologías, 4,2 en vez de 2,9. Subir 2 el precio con cada poder no lo cambiaba, y se compraban menos: 2,8 por demonio en vez de 3,2.
 
 ## Rueda
 
-Las almas puestas en un giro lo cambian. Con las 720 partidas de «Resultado»:
+Las almas puestas en un giro lo cambian. En 720 partidas:
 
 | Por partida, entre los cuatro | |
 | --- | --- |
@@ -199,7 +245,7 @@ Jugando con personas, el azufre rebosaba mientras las almas escaseaban. La ciuda
 | Turnos que acaban con 8 azufres o más | 22 % | 10 % |
 | Almas sin gastar al acabar el turno | 5,6 | 5,6 |
 
-Con ese recorte y tecnologías de 3, 5 y 8, cada demonio investigaba 4 niveles en vez de 5,5, y solo 0,3 de nivel III en vez de 0,8. Con 3, 4 y 6 investiga 4,1 y 0,6, y sobra aún menos azufre. A cambio, se juegan menos cataclismos, 1,7 en vez de 2,1 por demonio.
+Entonces había tecnologías en vez de poderes. Con ese recorte y tecnologías de 3, 5 y 8, cada demonio investigaba 4 niveles en vez de 5,5, y solo 0,3 de nivel III en vez de 0,8. Con 3, 4 y 6 investiga 4,1 y 0,6, y sobra aún menos azufre. A cambio, se juegan menos cataclismos, 1,7 en vez de 2,1 por demonio.
 
 La IA gasta en cuanto puede. A una persona que ahorra le sobrará más que en esta tabla.
 
@@ -293,6 +339,7 @@ Victorias de Baal, Mammón, Belcebú y Leviatán en cada paso:
 | Guardián del Trono de fuerza 3 | 25 % | 25 % | 24 % | 26 % |
 | Siete pecados y meta en 20 | 27 % | 26 % | 24 % | 23 % |
 | Pujas por la rueda | 28 % | 27 % | 21 % | 24 % |
+| Poderes en vez de tecnologías | 28 % | 25 % | 26 % | 21 % |
 
 Algunos pasos cambiaron además otros costes, así que la diferencia entre dos filas no se debe solo a lo que nombra la tabla. Las filas salen de tandas de 240 a 1440 partidas: una diferencia de 3 o 4 puntos puede ser azar.
 
@@ -308,7 +355,7 @@ Con las misiones, los costes y la meta también se ajustaron:
 - La IA pone las almas justas para que gane un giro. No sube para asustar ni se pone de acuerdo con otro. Cuánto se disputa la rueda entre personas no se sabe.
 - La IA no busca combinaciones de varios turnos. Una facción puede rendir más en manos expertas.
 - Cada demonio cambia 2 misiones por partida. Eran 6,5 cuando la IA lo hacía por no encontrar nada mejor; ahora calcula qué ganaría de media con otra.
-- Casi todos investigan Industria I. Guerra I la investigan tres de cada cuatro demonios, y Abismo I, dos de cada tres.
-- Las misiones que más se cumplen son Guardia negra, Gigantes, Hueste y Asedio. Las que menos, Fiebre amarilla, Imperio, Sed de almas y Al corazón.
+- La IA valora cada poder casi igual, tenga la facción que tenga. Una persona puede encontrar parejas que rindan más.
+- Las misiones que más se cumplen son Guardia negra, Saqueo, Gigantes y Asedio. Las que menos, Fiebre amarilla, Sed de almas, Al corazón e Imperio.
 - La IA juega poco Ancla, Cadena y Tregua: son cartas para estorbar a otro o preparar el turno siguiente, y la IA no planifica.
 - Si divierte, solo lo dicen las partidas con personas.
