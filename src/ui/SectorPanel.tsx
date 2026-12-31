@@ -18,6 +18,7 @@ import {
   type UnitType,
   whyNot,
 } from "../engine/index.ts";
+import { Engraving } from "./art.tsx";
 import { Notes, Why } from "./HelpPanel.tsx";
 import { sectorNotes, sharedReason } from "./help.ts";
 import { Icon } from "./icons.tsx";
@@ -205,9 +206,11 @@ function BuildButton({
       disabled={problem !== null}
       onClick={() => onAction(action)}
     >
-      <Icon name={building} size={26} />
+      <Engraving of={building} />
       <span>
-        <b>{level > 1 ? `${name}, nivel II` : name}</b>
+        <b>
+          <Icon name={building} size={18} /> {level > 1 ? `${name}, nivel II` : name}
+        </b>
         <small>
           {problem && problem !== told && <em>{problem} </em>}
           {effects[level - 1]}

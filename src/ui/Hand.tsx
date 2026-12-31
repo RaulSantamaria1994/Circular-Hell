@@ -1,4 +1,5 @@
 import { type CardId, type GameView, RULES } from "../engine/index.ts";
+import { Engraving } from "./art.tsx";
 import { Why } from "./HelpPanel.tsx";
 import { sharedReason } from "./help.ts";
 import { cardProblem } from "./plan.ts";
@@ -37,6 +38,7 @@ export function Hand({
           return (
             <li key={hand.length - i} className={`card ${cardKind(card)}${fresh ? " fresh" : ""}`}>
               <header>{fresh ? "Recién comprada" : KIND_TEXT[cardKind(card)]}</header>
+              <Engraving of={card} />
               <h3>{CARD_TEXT[card].name}</h3>
               <p>{CARD_TEXT[card].effect}</p>
               {myTurn && (

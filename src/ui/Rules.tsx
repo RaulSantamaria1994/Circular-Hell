@@ -16,6 +16,7 @@ import {
   UNITS,
   type UnitType,
 } from "../engine/index.ts";
+import { Engraving } from "./art.tsx";
 import {
   BEATS_TEXT,
   killsText,
@@ -91,9 +92,9 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <ul className="plain">
             {SIN_IDS.map((id) => (
               <li key={id}>
-                <Icon name={id} size={24} />
+                <Engraving of={id} />
                 <span>
-                  <b>{SIN_TEXT[id].name}.</b> {SIN_TEXT[id].effect}
+                  <Icon name={id} size={18} /> <b>{SIN_TEXT[id].name}.</b> {SIN_TEXT[id].effect}
                 </span>
               </li>
             ))}
@@ -220,6 +221,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <ul className="plain">
             {POWER_IDS.map((id) => (
               <li key={id}>
+                <Engraving of={id} />
                 <span>
                   <b>{POWER_TEXT[id].name}.</b> {POWER_TEXT[id].effect}
                 </span>
@@ -287,9 +289,10 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <ul className="plain">
             {(Object.keys(BUILDING_TEXT) as (keyof typeof BUILDING_TEXT)[]).map((id) => (
               <li key={id}>
-                <Icon name={id} size={24} />
+                <Engraving of={id} />
                 <span>
-                  <b>{BUILDING_TEXT[id].name}.</b> {BUILDINGS[id].cost} azufre.{" "}
+                  <Icon name={id} size={18} /> <b>{BUILDING_TEXT[id].name}.</b> {BUILDINGS[id].cost}{" "}
+                  azufre.{" "}
                   {BUILDINGS[id].terrains && `Solo en: ${BUILDING_TEXT[id].place.toLowerCase()}. `}
                   {BUILDING_TEXT[id].effects[0]} Nivel II: {BUILDING_TEXT[id].effects[1]}
                 </span>
@@ -306,6 +309,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <ul className="plain">
             {CARD_IDS.map((id) => (
               <li key={id}>
+                <Engraving of={id} />
                 <span>
                   <b>{CARD_TEXT[id].name}.</b> {CARD_TEXT[id].effect} Hay {CARDS[id].copies}.
                 </span>
@@ -315,15 +319,31 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </Chapter>
         <Chapter title="Quién hizo los dibujos">
           <p>
-            Los demonios y las tropas son grabados antiguos, hechos a mano y de dominio público. Los
-            símbolos y los dados se dibujaron para este juego.
+            Son grabados antiguos, hechos a mano y de dominio público. Los símbolos y los dados se
+            dibujaron para este juego.
           </p>
           <ul>
             <li>
-              Baal, Mammón, Belcebú, las tropas y el papel de fondo:{" "}
-              <i lang="fr">Dictionnaire infernal</i>, de Jacques Collin de Plancy, París, 1863.
-              Dibujos de Louis Le Breton, grabados por Jarrault. El lobo de los Cerberos no lleva
-              firma.
+              Baal, Mammón, Belcebú, las tropas, los pecados, los poderes, el Bastión, las cartas
+              Puente y Eclipse y el papel de fondo: <i lang="fr">Dictionnaire infernal</i>, de
+              Jacques Collin de Plancy, París, 1863. Los demonios los dibujó Louis Le Breton y los
+              grabó Jarrault. El Bastión lo grabó Sotain. De los demás dibujos de este libro, como
+              el lobo de los Cerberos, no sabemos el autor.
+            </li>
+            <li>
+              Casi todas las cartas, el Altar, el Coliseo y la Forja:{" "}
+              <i lang="en">A Choice of Emblemes</i>, de Geffrey Whitney, Leiden, 1586, impreso por
+              la casa Plantin.
+            </li>
+            <li>
+              La carta Ancla y el Pandemónium: los <i lang="la">Emblemata</i> de Andrea Alciato,
+              Amberes, 1577, también de Plantin.
+            </li>
+            <li>
+              El Portal: <i>El descenso de Cristo al limbo</i>, de Pieter Bruegel el Viejo.
+            </li>
+            <li>
+              La Mina: <i lang="la">De re metallica</i>, de Georgius Agricola, Basilea, 1556.
             </li>
             <li>
               Leviatán: la serpiente marina de Olaus Magnus, de 1555, copiada en{" "}

@@ -12,6 +12,7 @@ import {
   sinOf,
   whyNot,
 } from "../engine/index.ts";
+import { Engraving } from "./art.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { Why } from "./HelpPanel.tsx";
 import { lower, sharedReason } from "./help.ts";
@@ -62,9 +63,11 @@ export function SinChoice({
               disabled={by !== null}
               onClick={() => onPick(sin)}
             >
-              <Icon name={sin} size={26} />
+              <Engraving of={sin} />
               <span>
-                <b>{name}</b>
+                <b>
+                  <Icon name={sin} size={18} /> {name}
+                </b>
                 <small>{by === null ? effect : `Lo tiene ${playerName(view, by)}.`}</small>
               </span>
               {by !== null && <Icon name={view.players[by].faction} size={26} />}
@@ -131,10 +134,10 @@ export function Sins({ view, onAction }: { view: GameView; onAction: (action: Ac
                   disabled={problem !== null}
                   onClick={() => onAction(action)}
                 >
-                  <Icon name={sin} size={26} />
+                  <Engraving of={sin} />
                   <span>
                     <b>
-                      {SIN_TEXT[sin].name}, de {playerName(view, by)}
+                      <Icon name={sin} size={18} /> {SIN_TEXT[sin].name}, de {playerName(view, by)}
                     </b>
                     <small>
                       {problem && !shared && <em>{problem} </em>}

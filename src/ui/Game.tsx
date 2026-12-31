@@ -21,7 +21,7 @@ import {
   type WheelFace,
   whyNot,
 } from "../engine/index.ts";
-import { DemonFace, Portrait } from "./art.tsx";
+import { DemonFace, Engraving, Portrait } from "./art.tsx";
 import { BattleChoice, BattleReport } from "./BattleDialogs.tsx";
 import { Board } from "./Board.tsx";
 import { wallsText } from "./battleText.ts";
@@ -586,6 +586,12 @@ function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) =>
   );
 }
 
+const CardTitle = ({ card }: { card: CardId }) => (
+  <h2 className="with-art">
+    <Engraving of={card} /> {CARD_TEXT[card].name}
+  </h2>
+);
+
 function IntentPanel({
   view,
   intent,
@@ -620,7 +626,7 @@ function IntentPanel({
     const hint = AIM_TEXT[card]?.[first === null ? 0 : 1];
     return (
       <section className="panel">
-        <h2>{CARD_TEXT[card].name}</h2>
+        <CardTitle card={card} />
         <p>{hint}</p>
         <button type="button" onClick={onCancel}>
           Cancelar
@@ -670,7 +676,7 @@ function IntentPanel({
     const { card } = intent;
     return (
       <section className="panel">
-        <h2>{CARD_TEXT[card].name}</h2>
+        <CardTitle card={card} />
         <p>{AIM_TEXT[card]?.[0]}</p>
         <div className="choices">
           {view.missions.map((mission) => (
@@ -696,7 +702,7 @@ function IntentPanel({
     const { card, ring } = intent;
     return (
       <section className="panel">
-        <h2>{CARD_TEXT[card].name}</h2>
+        <CardTitle card={card} />
         <p>{AIM_TEXT[card]?.[0]}</p>
         <RingChoice
           ring={ring}
@@ -730,7 +736,7 @@ function IntentPanel({
   const problem = whyNot(view, action);
   return (
     <section className="panel">
-      <h2>{card ? CARD_TEXT[card].name : "Girar un anillo"}</h2>
+      {card ? <CardTitle card={card} /> : <h2>Girar un anillo</h2>}
       <p>
         {card === "clock"
           ? "La rueda anunciará lo que elijas, y girará si ningún otro giro le gana con almas. El tablero enseña cómo quedaría."
