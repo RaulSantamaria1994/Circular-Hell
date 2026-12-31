@@ -34,6 +34,7 @@ import {
   noUnits,
   type Player,
   type PlayerId,
+  POWER_IDS,
   POWERS,
   type PowerId,
   pickerOf,
@@ -642,7 +643,9 @@ function powerValue(view: GameView, power: PowerId): number {
   const rounds = Math.min(roundsLeft(view) - 0.5, 5);
   // El azufre que queda al final no sirve de nada.
   const price = powerPrice(view.players[view.viewer]) * RESOURCE * 0.8 * Math.min(1, rounds / 4);
-  return powerWorth(view, power) * rounds - price;
+  // Si dos empatan, que no decida cuál salió antes a la mesa.
+  const tie = POWER_IDS.indexOf(power) * 1e-6;
+  return powerWorth(view, power) * rounds - price - tie;
 }
 
 function marchValue(

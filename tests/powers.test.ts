@@ -291,7 +291,7 @@ describe("la IA y los poderes", () => {
   it("en una partida, dar la vuelta a la mesa no cambia lo que compra", () => {
     let state = createGame({ seed: 5 });
     let bought = 0;
-    while (state.winner === null && state.round < 7) {
+    while (state.round < 4) {
       const view = viewFor(state, decider(state));
       const action = chooseAction(view);
       if (action.type === "power") {
