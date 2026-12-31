@@ -1,30 +1,35 @@
 :root {
-  color-scheme: dark;
-  /* Sangre de buey, hueso y basalto. El color vivo queda para los demonios: significa posesión. */
-  --ground: #3b0a14;
-  --deep: #26050c;
-  --raised: #521220;
-  --bone: #f7e8d3;
-  --bone-dim: #d8b9a3;
-  --basalt-1: #7b6a68;
-  --basalt-2: #62504f;
-  --basalt-3: #4c3a3b;
-  --sulphur: #ffd84a;
+  color-scheme: light;
+  /* Un libro viejo: papel, tinta y rojo de imprenta. El color vivo queda para los demonios. */
+  --paper: #e8d8b4;
+  --paper-deep: #dac596;
+  --paper-light: #f5ead0;
+  --ink: #1d120d;
+  --ink-dim: #5a4230;
+  --rubric: #8e1f12;
+  --gold: #efb321;
+  --land-1: #f3e6c8;
+  --land-2: #e6d5ae;
+  --land-3: #d8c497;
   --title: "Grenze Gotisch Variable", "Grenze Gotisch", serif;
-  --text: "Alegreya Sans", system-ui, sans-serif;
+  --text: "Alegreya", Georgia, serif;
   --turn: 700ms cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 .of-baal {
-  --own: #ff7043;
+  --own: #dc5631;
 }
 .of-mammon {
-  --own: #f3bd35;
+  --own: #dfa02a;
 }
 .of-belcebu {
-  --own: #8fce5b;
+  --own: #86a33c;
 }
 .of-leviatan {
-  --own: #58b8ee;
+  --own: #4d9abf;
+}
+/* El color de un demonio cuando es letra o símbolo sobre el papel. */
+[class*="of-"] {
+  --own-ink: color-mix(in srgb, var(--own) 55%, var(--ink));
 }
 
 * {
@@ -33,10 +38,25 @@
 }
 body {
   margin: 0;
-  background: var(--ground);
-  color: var(--bone);
+  color: var(--ink);
   font: 17px / 1.4 var(--text);
   overflow-x: clip;
+}
+html {
+  background: var(--paper);
+}
+/* El papel, con los bordes tostados. Fijo: en una pantalla larga el borde sigue en el borde. */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+}
+body::before,
+.dialog.handoff::backdrop {
+  background:
+    radial-gradient(farthest-corner, transparent 62%, rgb(96 44 12 / 0.42)),
+    url("./art/paper.webp") var(--paper);
 }
 h1,
 h2,
@@ -71,48 +91,57 @@ small {
   flex: none;
   vertical-align: -0.2em;
 }
+.coin {
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-light);
+  object-fit: cover;
+}
 
 button {
   min-height: 44px;
   padding: 6px 14px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--raised);
-  color: var(--bone);
+  border: 1.5px solid var(--ink);
+  border-radius: 1px;
+  background: var(--paper-light);
+  color: var(--ink);
   font: 700 16px / 1.2 var(--text);
   cursor: pointer;
 }
 button:hover:not(:disabled) {
-  background: #6a1a2b;
+  background: #fffaf0;
 }
 button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 button.primary {
-  background: var(--bone);
-  color: var(--deep);
+  background: var(--ink);
+  color: var(--paper-light);
 }
 button.primary:hover:not(:disabled) {
-  background: #fff;
+  background: #47301f;
 }
 button.quiet {
+  border-color: transparent;
   background: none;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 button.quiet[aria-pressed="true"] {
-  color: var(--bone);
+  color: var(--ink);
   text-decoration-thickness: 3px;
 }
 button[aria-pressed="true"]:not(.demon, .quiet) {
-  background: var(--bone);
-  color: var(--deep);
+  background: var(--ink);
+  color: var(--paper-light);
   text-decoration: none;
 }
 :focus-visible {
-  outline: 3px solid var(--sulphur);
+  outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
 
@@ -125,23 +154,16 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   padding: 24px 16px;
   overflow: clip;
 }
-.showcase {
-  height: 190px;
-  margin: -24px -16px 0;
-}
-.showcase .board {
-  width: 150vw;
-  margin: calc(190px - 150vw) 0 0 -25vw;
-}
 .menu h1 {
-  font-size: clamp(60px, 13vw, 132px);
+  color: var(--rubric);
+  font-size: clamp(60px, 15vw, 124px);
   font-weight: 700;
   line-height: 0.85;
 }
 .masthead p {
   margin-top: 12px;
   font-size: 21px;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 .masthead .start {
   margin-top: 16px;
@@ -156,41 +178,54 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .menu legend {
   margin-bottom: 10px;
 }
+/* Cuatro láminas del libro: el grabado, el nombre y lo que hace. */
+.menu .demons {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
 .demon {
+  position: relative;
   display: grid;
-  grid-template-columns: 56px 1fr auto;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-  background: color-mix(in srgb, var(--own) 14%, var(--deep));
-  text-align: start;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 10px 12px;
+  outline: 1px solid var(--ink);
+  outline-offset: -6px;
+  text-align: center;
 }
-.demon:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--own) 24%, var(--deep));
+.portrait {
+  display: block;
+  width: 100%;
+  object-fit: contain;
 }
-.demon .icon,
-.demon em {
-  color: var(--own);
+.demon .portrait {
+  aspect-ratio: 9 / 10;
 }
 .demon b {
-  font: 600 30px / 1 var(--title);
+  font: 600 32px / 1 var(--title);
 }
 .demon small {
   display: block;
   margin-top: 4px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 400;
+  line-height: 1.25;
 }
 .demon em {
+  order: -1;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--own) 45%, var(--paper-light));
+  font-size: 15px;
   font-style: normal;
 }
 .demon[aria-pressed="true"],
 .demon[aria-pressed="true"]:hover {
   background: var(--own);
-  color: var(--deep);
 }
-.demon[aria-pressed="true"] :is(.icon, em) {
-  color: var(--deep);
+.demon[aria-pressed="true"] em {
+  background: var(--ink);
+  color: var(--paper-light);
 }
 .start {
   display: flex;
@@ -203,45 +238,39 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 @media (min-width: 900px) {
   .menu {
-    grid-template-columns: minmax(0, 560px) 1fr;
-    grid-template-rows: 1fr repeat(4, auto) 1fr;
-    column-gap: 48px;
-    padding-inline: clamp(24px, 5vw, 80px);
-  }
-  .menu > * {
-    grid-column: 1;
+    width: min(1180px, 100%);
+    gap: 18px;
+    margin-inline: auto;
+    padding: 20px 32px;
   }
   .masthead {
-    grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
   }
-  .menu fieldset {
-    grid-row: 3;
+  .masthead > * {
+    grid-column: 1;
   }
-  .menu fieldset ~ fieldset {
-    grid-row: 4;
+  .masthead .start {
+    grid-area: 1 / 2 / 3 / 3;
+    flex-direction: column;
   }
-  .menu > .start {
-    grid-row: 5;
+  /* Que se vea el botón de empezar sin desplazar. */
+  .demon .portrait {
+    height: clamp(170px, 27vh, 300px);
   }
-  .lobby {
-    grid-template: none / minmax(0, 640px);
-    justify-content: center;
+  .menu .demons {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
   }
-  .lobby > * {
-    grid-row: auto !important;
+  .demon {
+    padding: 18px 16px 16px;
   }
-  .showcase {
-    grid-area: 1 / 2 / -1 / 3;
-    align-self: center;
-    height: auto;
-    margin: 0;
+  .demon b {
+    font-size: 40px;
   }
-  .showcase .board {
-    width: 118vh;
-    margin: 0;
-  }
-  .menu h1 {
-    font-size: 104px;
+  .demon small {
+    font-size: 17px;
   }
 }
 
@@ -257,44 +286,42 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   width: 100%;
   min-height: 48px;
   padding: 8px 12px;
-  border: 2px solid var(--basalt-1);
-  border-radius: 4px;
-  background: var(--deep);
-  color: var(--bone);
+  border: 1.5px solid var(--ink);
+  border-radius: 1px;
+  background: var(--paper-light);
+  color: var(--ink);
   /* Con menos de 16 px el iPhone amplía la página al escribir. */
   font: 400 18px var(--text);
 }
 .field input[aria-invalid="true"] {
-  border-color: var(--sulphur);
+  border-color: var(--rubric);
 }
 .share input {
-  color: var(--bone-dim);
+  color: var(--ink-dim);
   text-overflow: ellipsis;
 }
 .problem,
 .field small {
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .problem:empty {
   display: none;
 }
 .start .problem {
-  color: var(--sulphur);
+  color: var(--rubric);
   flex-basis: 100%;
 }
 .lobby .demon:disabled {
   opacity: 0.75;
 }
 .lobby .demon em {
-  max-width: 88px;
   overflow-wrap: anywhere;
-  text-align: end;
 }
 .clock {
   font-variant-numeric: tabular-nums;
 }
 .clock.late {
-  color: #b3001b;
+  color: #8e0016;
 }
 .purse .clock {
   display: block;
@@ -308,8 +335,8 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   justify-content: center;
   gap: 16px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  background: var(--deep);
-  box-shadow: 0 -2px 0 var(--sulphur);
+  background: var(--paper-deep);
+  box-shadow: 0 -2px 0 var(--ink);
 }
 /* El aviso no tapa lo último de la pantalla. */
 .game:has(> .notice) {
@@ -327,18 +354,19 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   grid-template-columns: repeat(4, 1fr);
 }
 .rivals li {
-  background: color-mix(in srgb, var(--own) 16%, var(--deep));
+  background: color-mix(in srgb, var(--own) 30%, var(--paper));
+  box-shadow: inset 0 -1.5px 0 var(--ink);
 }
 /* Botones que no lo parecen: se tocan para saber qué son. */
 :is(.rivals button, .wealth) {
-  border-radius: 0;
+  border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: start;
 }
 :is(.rivals button, .wealth):hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.08);
+  background: rgb(255 250 235 / 0.35);
 }
 .rivals li button {
   display: grid;
@@ -353,9 +381,11 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 :is(.rivals button, .wealth):focus-visible {
   outline-offset: -3px;
 }
-.rivals li .icon,
-.rivals strong {
-  color: var(--own);
+:is(.rivals, .podium) .portrait {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ink);
+  background: var(--paper-light);
 }
 .rivals li button > span:first-of-type {
   order: 3;
@@ -370,10 +400,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .rivals li.active {
   background: var(--own);
-  color: var(--deep);
-}
-.rivals li.active :is(.icon, strong) {
-  color: var(--deep);
 }
 .rivals .sin {
   order: 4;
@@ -381,9 +407,6 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font-size: 13px;
   line-height: 1.3;
   white-space: nowrap;
-}
-.rivals li.active .sin .icon {
-  color: inherit;
 }
 .rivals li small {
   display: none;
@@ -413,13 +436,13 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .wheel small {
   display: block;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 .wheel .icon:first-child {
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .wheel .icon:last-child {
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 .rivals.named li small {
   display: block;
@@ -451,7 +474,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   gap: 10px;
   margin-inline: -12px;
   padding: 8px 12px;
-  background: var(--deep);
+  background: var(--paper-deep);
 }
 .purse > :not(.primary) {
   flex: none;
@@ -473,7 +496,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .purse small {
   grid-column: 2;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
   line-height: 1;
 }
 .purse .primary {
@@ -497,7 +520,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .pips i {
   width: 12px;
   height: 12px;
-  border: 2px solid var(--own);
+  border: 1.5px solid var(--ink);
   rotate: 45deg;
 }
 .pips i.full {
@@ -514,7 +537,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .orders p {
   flex: 1 1 200px;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 .tools {
   display: flex;
@@ -531,8 +554,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   gap: 6px;
 }
 .notes details {
-  border-radius: 4px;
-  background: var(--raised);
+  border-block: 1px solid var(--ink);
+}
+.notes details + details {
+  margin-top: -7px;
 }
 .notes summary {
   display: flex;
@@ -551,7 +576,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .notes small {
   display: block;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
   line-height: 1.25;
 }
 .notes summary::after {
@@ -560,7 +585,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   width: 9px;
   height: 9px;
   margin: -5px 4px 0;
-  border: solid var(--bone-dim);
+  border: solid var(--ink-dim);
   border-width: 0 2px 2px 0;
   rotate: 45deg;
 }
@@ -577,10 +602,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   padding: 4px 12px 14px;
 }
 .help .notes summary .icon {
-  color: var(--own);
+  color: var(--own-ink);
 }
 .desk .why {
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .desk .card .why {
   flex: none;
@@ -619,18 +644,18 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .stepper {
   display: grid;
-  grid-template-columns: 26px 1fr 44px 28px 44px;
+  grid-template-columns: 38px 1fr 44px 28px 44px;
   align-items: center;
   gap: 8px;
 }
 .stepper .icon {
-  color: var(--own);
+  color: var(--own-ink);
 }
 .stepper small,
 .choices small {
   display: block;
   font-weight: 400;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 .stepper button {
   padding: 0;
@@ -655,7 +680,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   flex: 1;
 }
 .choices button.special > .icon {
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .choices strong {
   font: 700 26px / 1 var(--title);
@@ -666,7 +691,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 
 /* Pecados */
 .free {
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .sr {
   position: absolute;
@@ -678,12 +703,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .rivals-sins .choices {
   padding: 0 12px 12px;
 }
-.rivals-sins .choices button {
-  background: var(--deep);
-}
 .rivals-sins .choices button > .icon,
 .picking .choices button:disabled > .icon {
-  color: var(--own);
+  color: var(--own-ink);
 }
 .picking .choices button {
   padding: 6px 12px;
@@ -694,9 +716,8 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   display: grid;
   gap: 6px;
   padding: 12px;
-  border-radius: 4px;
-  background: var(--bone);
-  color: var(--deep);
+  background: var(--ink);
+  color: var(--paper-light);
 }
 .guide header {
   display: flex;
@@ -707,15 +728,15 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font-weight: 700;
 }
 .guide .primary {
-  background: var(--ground);
-  color: var(--bone);
+  background: var(--paper);
+  color: var(--ink);
 }
 .guide .primary:hover:not(:disabled) {
-  background: var(--raised);
+  background: var(--paper-light);
 }
 .guide .quiet {
   padding-inline: 0;
-  color: var(--ground);
+  color: var(--paper);
 }
 .guide .quiet:hover {
   background: none;
@@ -726,9 +747,8 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   display: grid;
   gap: 6px;
   padding: 12px;
-  border-radius: 4px;
-  background: var(--bone);
-  color: var(--deep);
+  background: var(--ink);
+  color: var(--paper-light);
 }
 .tip ul {
   display: flex;
@@ -752,19 +772,18 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--sulphur);
-  color: var(--deep);
+  background: var(--gold);
   text-align: start;
 }
 .ready button:hover {
-  background: #ffe680;
+  background: #ffcf4d;
 }
 .ready strong {
   font: 700 24px / 1 var(--title);
   white-space: nowrap;
 }
 .missions .spent {
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .missions ul {
   display: grid;
@@ -775,12 +794,11 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   grid-template-columns: 44px 1fr auto;
   align-items: center;
   gap: 4px 10px;
-  padding: 10px 12px;
-  border-radius: 4px;
-  background: var(--raised);
+  padding: 10px 0;
+  border-top: 1px solid var(--ink);
 }
 .missions li strong {
-  color: var(--sulphur);
+  color: var(--rubric);
   font: 700 26px / 1 var(--title);
   white-space: nowrap;
 }
@@ -788,25 +806,23 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   font: 700 22px / 1 var(--title);
 }
 .missions li.done output {
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .missions li button {
   grid-column: 2 / -1;
   justify-self: end;
-  background: var(--deep);
 }
 :is(.missions, .powers li) small {
   display: block;
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 .powers ul {
   display: grid;
   gap: 6px;
 }
 .powers li {
-  padding: 10px 12px;
-  border-radius: 4px;
-  background: var(--raised);
+  padding: 10px 0;
+  border-top: 1px solid var(--ink);
 }
 /* El motivo de un botón apagado se tiene que leer bien. */
 .choices button:disabled {
@@ -817,7 +833,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   opacity: 0.5;
 }
 .choices em {
-  color: var(--sulphur);
+  color: var(--rubric);
   font-style: normal;
 }
 
@@ -829,7 +845,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   gap: 8px;
 }
 :is(.hand, .missions, .powers) > p {
-  color: var(--bone-dim);
+  color: var(--ink-dim);
 }
 .hand ul {
   display: flex;
@@ -845,17 +861,15 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   flex-direction: column;
   gap: 6px;
   padding: 10px;
-  border-radius: 6px;
-  background: var(--bone);
-  color: var(--deep);
+  border: 1.5px solid var(--ink);
+  background: var(--paper-light);
   scroll-snap-align: center;
 }
 .card header {
   margin: -10px -10px 0;
   padding: 6px 10px;
-  border-radius: 6px 6px 0 0;
   background: #28597a;
-  color: var(--bone);
+  color: var(--paper-light);
   font-size: 15px;
   font-weight: 700;
 }
@@ -863,20 +877,13 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   background: #7a5410;
 }
 .card.fresh header {
-  background: var(--sulphur);
-  color: var(--deep);
+  background: var(--gold);
+  color: var(--ink);
 }
 .card p {
   flex: 1;
   font-size: 16px;
   line-height: 1.3;
-}
-.card button.primary {
-  background: var(--deep);
-  color: var(--bone);
-}
-.card button.primary:hover:not(:disabled) {
-  background: var(--raised);
 }
 
 /* Tablero */
@@ -887,7 +894,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   user-select: none;
 }
 .board-bed {
-  fill: var(--deep);
+  fill: var(--ink);
 }
 .ring {
   transform: rotate(var(--spin));
@@ -898,34 +905,37 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   transition: transform var(--turn);
 }
 .sector {
-  color: var(--bone);
+  color: var(--ink);
   cursor: pointer;
   outline: none;
 }
 .face {
-  fill: var(--basalt-3);
+  fill: var(--land-3);
   transition: fill 200ms;
 }
 .depth-2 .face {
-  fill: var(--basalt-2);
+  fill: var(--land-2);
 }
 .depth-1 .face {
-  fill: var(--basalt-1);
+  fill: var(--land-1);
 }
 .depth-0 .face {
-  fill: var(--sulphur);
+  fill: var(--gold);
 }
-.depth-0:not(.owned) {
-  color: var(--deep);
+/* Sin explorar: sombreado a rayas. */
+.sector .veil {
+  fill: url("#hatch");
+  opacity: 0.55;
 }
-.hidden .face {
-  fill-opacity: 0.55;
+#hatch path {
+  stroke: var(--ink);
+  stroke-width: 1.8;
 }
 .unknown {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 .owned .face {
-  fill: color-mix(in srgb, var(--own) 42%, var(--deep));
+  fill: color-mix(in srgb, var(--own) 48%, var(--land-1));
 }
 .rim {
   fill: none;
@@ -933,29 +943,33 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   stroke-width: 10;
 }
 .sector:hover .face {
-  filter: brightness(1.18);
+  filter: brightness(1.07);
 }
 .sector:focus-visible .face,
 .selected .face {
-  stroke: var(--bone);
-  stroke-width: 7;
+  stroke: #fffaf0;
+  stroke-width: 9;
 }
 .target .face,
 .hint .face {
-  stroke: var(--sulphur);
-  stroke-width: 7;
+  stroke: var(--gold);
+  stroke-width: 9;
   animation: glow 1.2s ease-in-out infinite alternate;
 }
+/* Al elegir un sector, los que no valen quedan en sombra: el borde solo no basta sobre el papel. */
+.board:has(.target, .hint) .sector:not(.target, .hint, .selected) .face {
+  filter: brightness(0.78) saturate(0.8);
+}
 .ring.previewed .face {
-  stroke: var(--sulphur);
+  stroke: var(--gold);
   stroke-width: 4;
 }
 @keyframes glow {
   to {
-    filter: brightness(1.45);
+    filter: brightness(1.12) saturate(1.3);
   }
 }
-.sector path:not(.face, .rim) {
+.sector path:not(.face, .rim, .veil) {
   fill: currentColor;
 }
 .sector text {
@@ -965,41 +979,43 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   text-anchor: middle;
 }
 .sector .token circle {
-  fill: var(--own);
-  stroke: var(--deep);
+  fill: var(--paper-light);
+  stroke: var(--ink);
   stroke-width: 4;
 }
-.sector .token.elite > circle {
-  stroke: var(--bone);
-  stroke-width: 6;
+.token image {
+  clip-path: url("#coin");
 }
-.sector .token .token-icon {
-  fill: var(--deep);
+.sector .token.elite > circle {
+  stroke: var(--gold);
+  stroke-width: 7;
 }
 .sector .token .token-badge {
-  fill: var(--bone);
-  stroke-width: 3;
+  fill: var(--ink);
+  stroke-width: 0;
 }
 .sector .token .token-count {
-  fill: var(--deep);
+  fill: var(--paper-light);
   font-size: 32px;
 }
 .building rect {
-  fill: var(--bone);
+  fill: var(--paper-light);
+  stroke: var(--ink);
+  stroke-width: 4;
 }
 .building.level-2 rect {
-  fill: var(--sulphur);
+  fill: var(--gold);
 }
 .sector .building path {
-  fill: var(--deep);
+  fill: var(--ink);
 }
 .odds rect {
-  fill: var(--sulphur);
-  stroke: var(--deep);
+  fill: var(--gold);
+  stroke: var(--ink);
   stroke-width: 3;
 }
 .sector .odds text {
-  fill: var(--deep);
+  fill: var(--ink);
   font-size: 36px;
 }
 
@@ -1009,12 +1025,12 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .effects .link {
   fill: none;
-  stroke: var(--deep);
+  stroke: var(--paper-deep);
   stroke-width: 22;
   stroke-linecap: round;
 }
 .effects .link + .link {
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 12;
 }
 .effects path.link {
@@ -1028,7 +1044,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .effects .hold {
   fill: none;
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 6;
   stroke-dasharray: 26 14;
 }
@@ -1037,16 +1053,16 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   stroke: rgb(20 2 6 / 0.45);
 }
 .effects .badge circle {
-  fill: var(--deep);
+  fill: var(--paper-deep);
   stroke: var(--own);
   stroke-width: 6;
 }
 .effects .badge path {
-  fill: var(--bone);
+  fill: var(--ink);
 }
 .panel .effect {
   padding-inline-start: 10px;
-  border-inline-start: 3px solid var(--sulphur);
+  border-inline-start: 3px solid var(--rubric);
 }
 
 /* Diálogos */
@@ -1054,10 +1070,9 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   width: min(520px, 100vw - 24px);
   max-height: calc(100dvh - 24px);
   padding: 20px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--deep);
-  color: var(--bone);
+  border: 2px solid var(--ink);
+  background: url("./art/paper.webp") var(--paper);
+  color: var(--ink);
   overflow-y: auto;
 }
 .dialog[open] {
@@ -1075,7 +1090,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   gap: 8px;
 }
 :is(.side, .armies > p):not([class*="of-"]) {
-  --own: var(--basalt-1);
+  --own: var(--land-1);
 }
 .side {
   display: grid;
@@ -1083,15 +1098,14 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   align-content: start;
   gap: 8px;
   padding: 12px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--own) 22%, var(--deep));
+  background: color-mix(in srgb, var(--own) 38%, var(--paper));
   text-align: center;
 }
 .side em,
 .tactics em {
   padding: 1px 8px;
   border-radius: 3px;
-  background: var(--ground);
+  background: var(--paper);
   font-size: 15px;
   font-style: normal;
   white-space: nowrap;
@@ -1101,8 +1115,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   margin-inline-start: 6px;
 }
 .side em.best {
-  background: var(--sulphur);
-  color: var(--deep);
+  background: var(--gold);
   font-weight: 700;
 }
 .dice {
@@ -1135,7 +1148,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   line-height: 0;
 }
 .side .dice [aria-expanded="true"] {
-  outline: 3px solid var(--sulphur);
+  outline: 3px solid var(--gold);
   outline-offset: 1px;
 }
 .asked:empty {
@@ -1152,21 +1165,20 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 /* Cada tropa tira un dado de su color. */
 .die {
   width: 46px;
-  fill: var(--deep);
+  fill: var(--ink);
   animation: roll 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2);
 }
 .die .body {
-  fill: var(--bone);
-  stroke: var(--deep);
+  fill: #fffaf0;
+  stroke: var(--ink);
   stroke-width: 0.8;
 }
 .die.colossus,
 .die.hound {
-  fill: var(--bone);
+  fill: #fffaf0;
 }
 .die.colossus .body {
-  fill: #17060b;
-  stroke: var(--bone);
+  fill: var(--ink);
 }
 .die.hound .body {
   fill: #b3261e;
@@ -1177,12 +1189,12 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 /* Lo que pasa por debajo al desplazar no se tiene que ver. */
 :is(.battle, .rules, .help) .sticky {
   box-shadow:
-    0 0 0 8px var(--deep),
-    0 16px 0 8px var(--deep);
+    0 0 0 8px var(--paper),
+    0 16px 0 8px var(--paper);
 }
 .battle .sticky:disabled {
-  background: var(--basalt-3);
-  color: var(--bone-dim);
+  background: var(--paper-deep);
+  color: var(--ink-dim);
   opacity: 1;
 }
 .armies {
@@ -1195,7 +1207,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   gap: 4px;
   padding: 8px 12px;
   border-inline-start: 4px solid var(--own);
-  background: var(--raised);
+  background: var(--paper-light);
 }
 .troops {
   display: flex;
@@ -1210,14 +1222,14 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   align-items: start;
 }
 .tactics button[aria-pressed="true"] {
-  background: var(--bone);
-  color: var(--deep);
+  background: var(--ink);
+  color: var(--paper-light);
 }
 .tactics button[aria-pressed="true"] small {
-  color: var(--deep);
+  color: var(--paper-deep);
 }
 .tactics button[aria-pressed="true"] em {
-  color: var(--bone);
+  color: var(--ink);
 }
 .rules .dice {
   justify-content: start;
@@ -1236,11 +1248,15 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   justify-items: center;
   text-align: center;
 }
-.handoff::backdrop {
-  background: var(--ground);
+.handoff > .portrait {
+  width: min(230px, 55vw);
 }
-.handoff > .icon {
-  color: var(--own);
+/* En el final, que quepan también el título y los cuatro puestos. */
+.handoff:has(.podium) > .portrait {
+  max-height: 20vh;
+}
+.help > .portrait {
+  max-height: 220px;
 }
 .handoff .primary {
   width: 100%;
@@ -1257,11 +1273,11 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .podium li {
   display: grid;
-  grid-template-columns: 24px 1fr auto 40px;
+  grid-template-columns: 40px 1fr auto 40px;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  background: color-mix(in srgb, var(--own) 22%, var(--deep));
+  background: color-mix(in srgb, var(--own) 38%, var(--paper));
   text-align: start;
 }
 .podium small {
@@ -1312,7 +1328,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .rules h4 {
   margin: 6px 0;
-  color: var(--sulphur);
+  color: var(--rubric);
 }
 .rules section > p {
   margin-bottom: 8px;
@@ -1348,14 +1364,18 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    background: var(--deep);
+    border-inline-end: 1.5px solid var(--ink);
   }
   .rivals ul {
     grid-template-columns: 1fr;
-    gap: 2px;
+  }
+  .rivals .portrait {
+    grid-row: span 2;
+    width: 56px;
+    height: 56px;
   }
   .rivals li button {
-    grid-template-columns: 26px 1fr auto;
+    grid-template-columns: 56px 1fr auto;
     gap: 2px 10px;
     padding: 12px 14px;
   }
@@ -1367,14 +1387,12 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
     font: 600 24px / 1 var(--title);
   }
   .rivals li small {
-    display: inline;
-    margin-inline-start: 6px;
-  }
-  .rivals.named li small {
-    margin: 2px 0 0;
+    display: block;
+    font-size: 14px;
   }
   .rivals .sin {
     order: 0;
+    grid-column: 2 / -1;
     font-size: 16px;
   }
   .rivals .detail {
@@ -1422,6 +1440,18 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 @media (min-width: 900px) and (max-width: 1150px) {
   .game {
     grid-template-columns: 180px minmax(0, 1fr) 320px;
+  }
+  .rivals .portrait {
+    width: 42px;
+    height: 42px;
+  }
+  .rivals li button {
+    grid-template-columns: 42px 1fr auto;
+    gap: 2px 8px;
+    padding: 10px;
+  }
+  .rivals li b {
+    font-size: 21px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

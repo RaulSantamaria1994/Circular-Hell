@@ -1,4 +1,5 @@
 import type { BuildingId, Die as EngineDie, Face, FactionId, Terrain } from "../engine/index.ts";
+import { UNIT_ART } from "./art.tsx";
 import { FACE_TEXT } from "./battleText.ts";
 import { UNIT_TEXT } from "./text.ts";
 
@@ -86,7 +87,11 @@ export type Drawable = IconName | BuildingId | FactionId | Terrain;
 
 export const iconPath = (name: Drawable) => PATHS[name];
 
+const isUnit = (name: Drawable): name is keyof typeof UNIT_ART => name in UNIT_ART;
+
+/** Las tropas llevan su grabado, como en el tablero, salvo en pequeño: ahí no se distinguiría. */
 export function Icon({ name, size = 20, flip }: { name: Drawable; size?: number; flip?: boolean }) {
+  if (isUnit(name) && size >= 24) return <img className="icon coin" src={UNIT_ART[name]} alt="" />;
   return (
     <svg
       className="icon"

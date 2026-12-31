@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SKILLS } from "../ai/skill.ts";
 import { FACTION_IDS, type FactionId, type GameView } from "../engine/index.ts";
 import { cleanName, MAX_NAME, type RoomView } from "../online/protocol.ts";
+import { Portrait } from "./art.tsx";
 import { hashOf } from "./connection.ts";
 import { Game } from "./Game.tsx";
-import { Icon } from "./icons.tsx";
 import { forgetRoom, nickname, rememberRoom, saveNickname } from "./storage.ts";
 import { FACTION_TEXT, LOST_TEXT, plural, SKILL_TEXT } from "./text.ts";
 import { type OnlineRoom, seatText, useOnlineMatch, useRoom } from "./useRoom.ts";
@@ -150,7 +150,7 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
             />
             {missing && <small>Escribe tu apodo antes de elegir demonio.</small>}
           </label>
-          <fieldset>
+          <fieldset className="demons">
             <legend>{mine ? "Este es tu demonio. Puedes cambiarlo." : "Elige tu demonio."}</legend>
             {FACTION_IDS.map((faction) => {
               const seat = seats.find((other) => other.faction === faction);
@@ -166,7 +166,7 @@ function Lobby({ code, online, onExit, onRules }: Exits & { code: string; online
                   disabled={!isMine && seat.name !== null}
                   onClick={() => sit(faction)}
                 >
-                  <Icon name={faction} size={56} />
+                  <Portrait faction={faction} />
                   <span>
                     <b>{demon}</b>
                     <small>{passive}</small>

@@ -10,6 +10,7 @@ import {
   type Sector,
   UNIT_TYPES,
 } from "../engine/index.ts";
+import { UNIT_ART } from "./art.tsx";
 import { type IconName, iconPath } from "./icons.tsx";
 import { BUILDING_TEXT, effectsOn, LEVEL_TEXT, playerName, sectorName, unitsText } from "./text.ts";
 
@@ -34,14 +35,37 @@ function arcOf(sector: Sector): [number, number] {
   return [start, start + width];
 }
 
-function wedge(inner: number, outer: number, [start, end]: [number, number]): string {
+/** Cuánto se desvía una línea de la recta. Es siempre igual: nada se mueve al volver a dibujar. */
+const tremor = (seed: number, step: number) =>
+  1.7 * Math.sin(seed * 12.9 + step * 0.35) + 0.8 * Math.sin(seed * 4.7 + step * 0.9);
+
+/** Puntos de un arco trazado a pulso, sin las esquinas. */
+function penArc(radius: number, from: number, to: number, seed: number) {
+  const steps = Math.max(6, Math.round((Math.abs(to - from) * radius) / 480));
+  return Array.from({ length: steps - 1 }, (_, i) =>
+    point(radius + tremor(seed, i), from + ((to - from) * (i + 1)) / steps),
+  );
+}
+
+const pen = (points: (readonly [number, number])[]) =>
+  `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
+
+/** Un sector como lo cortaría un grabador: entre dos vecinos la tinta es más gruesa o más fina. */
+function wedge(inner: number, outer: number, [start, end]: [number, number], seed: number): string {
   const pad = (radius: number) => ((GAP / radius) * 180) / Math.PI;
-  const large = end - start > 180 ? 1 : 0;
-  const a = point(outer, start + pad(outer));
-  const b = point(outer, end - pad(outer));
-  const c = point(inner, end - pad(inner));
-  const d = point(inner, start + pad(inner));
-  return `M${a}A${outer} ${outer} 0 ${large} 1 ${b}L${c}A${inner} ${inner} 0 ${large} 0 ${d}Z`;
+  const middle = (inner + outer) / 2;
+  const side = (degrees: number, step: number) =>
+    point(middle, degrees + ((tremor(seed, step) / middle) * 180) / Math.PI);
+  return pen([
+    point(outer, start + pad(outer)),
+    ...penArc(outer, start + pad(outer), end - pad(outer), seed),
+    point(outer, end - pad(outer)),
+    side(end - pad(middle), 7),
+    point(inner, end - pad(inner)),
+    ...penArc(inner, end - pad(inner), start + pad(inner), seed + 0.5),
+    point(inner, start + pad(inner)),
+    side(start + pad(middle), 11),
+  ]);
 }
 
 const rimArc = (radius: number, [start, end]: [number, number]) =>
@@ -65,7 +89,7 @@ interface Placed {
 }
 
 /** Distancia entre fichas, para que quepan hasta tres tipos de tropa. */
-const tokenStep = (types: number) => (types < 3 ? 60 : 47);
+const tokenStep = (types: number) => (types < 3 ? 68 : 50);
 
 /**
  * Contenido de un sector, siempre derecho. A los lados del tablero la cuña es alta y estrecha,
@@ -110,10 +134,17 @@ function SectorContent({
             className={`token of-${owner?.faction}${owner && eliteOf(owner).includes(type) ? " elite" : ""}`}
             transform={`translate(${stacked ? `-30 ${along}` : `${along} ${-26 * side}`})`}
           >
-            <circle r="29" />
-            <Glyph name={type} x={0} y={0} size={42} className="token-icon" />
+            <circle r="33" />
+            <image
+              href={UNIT_ART[type]}
+              x="-30"
+              y="-30"
+              width="60"
+              height="60"
+              preserveAspectRatio="xMidYMid slice"
+            />
             {sector.units[type] > 1 && (
-              <g transform="translate(20 20)">
+              <g transform="translate(24 22)">
                 <circle className="token-badge" r="18" />
                 <text className="token-count" y="10">
                   {sector.units[type]}
@@ -284,6 +315,20 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
 
   return (
     <svg className="board" viewBox="-500 -500 1000 1000" aria-label="Tablero">
+      <defs>
+        <clipPath id="coin">
+          <circle r="31" />
+        </clipPath>
+        <pattern
+          id="hatch"
+          width="9"
+          height="9"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(38)"
+        >
+          <path d="M0 2.5H9M0 7H5" />
+        </pattern>
+      </defs>
       <circle className="board-bed" r="497" />
       {([3, 2, 1, 0] as const).map((ring) => {
         const steps = view.rotation[ring] + (preview.get(ring) ?? 0);
@@ -331,9 +376,12 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
                     }}
                   >
                     {ring === 0 ? (
-                      <circle className="face" r={outer} />
+                      <path className="face" d={pen(penArc(outer, 0, 360, 0.3))} />
                     ) : (
-                      <path className="face" d={wedge(inner, outer, arc)} />
+                      <path className="face" d={wedge(inner, outer, arc, sector.id)} />
+                    )}
+                    {!sector.revealed && (
+                      <path className="veil" d={wedge(inner, outer, arc, sector.id)} />
                     )}
                     {faction && ring > 0 && <path className="rim" d={rimArc(outer - 7, arc)} />}
                     <g

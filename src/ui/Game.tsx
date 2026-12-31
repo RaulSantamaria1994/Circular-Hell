@@ -21,6 +21,7 @@ import {
   type WheelFace,
   whyNot,
 } from "../engine/index.ts";
+import { DemonFace, Portrait } from "./art.tsx";
 import { BattleChoice, BattleReport } from "./BattleDialogs.tsx";
 import { Board } from "./Board.tsx";
 import { wallsText } from "./battleText.ts";
@@ -445,7 +446,7 @@ export function Game({
           title={`Pasa el dispositivo a ${playerName(view, handoff)}`}
           className={`handoff of-${view.players[handoff].faction}`}
         >
-          <Icon name={view.players[handoff].faction} size={120} />
+          <Portrait faction={view.players[handoff].faction} />
           <p>Ronda {view.round}. Nadie más debería mirar.</p>
           <button
             type="button"
@@ -527,7 +528,7 @@ function Rivals({ game, onAsk }: { game: MatchControls; onAsk: (sheet: Sheet) =>
             aria-current={player.id === turnOf ? "true" : undefined}
           >
             <button type="button" aria-haspopup="dialog" onClick={() => onAsk(player.id)}>
-              <Icon name={player.faction} size={26} />
+              <DemonFace faction={player.faction} />
               <span>
                 <b>{FACTION_TEXT[player.faction].name}</b>
                 {(online

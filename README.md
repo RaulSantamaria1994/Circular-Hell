@@ -53,6 +53,7 @@ Para jugar por Internet hay que publicarlo: [docs/PUBLICAR.md](docs/PUBLICAR.md)
 - [Arquitectura](docs/ARCHITECTURE.md)
 - [Publicar el juego](docs/PUBLICAR.md)
 - [Equilibrio](docs/EQUILIBRIO.md)
+- [Créditos de las ilustraciones y las letras](docs/CREDITOS.md)
 - [Cómo trabajan los agentes](AGENTS.md)
 
 ## Desarrollo

@@ -1,23 +1,15 @@
 import { useState } from "react";
 import { SKILLS, type Skill } from "../ai/skill.ts";
-import { createGame, FACTION_IDS, type FactionId, viewFor } from "../engine/index.ts";
-import { Board } from "./Board.tsx";
+import { FACTION_IDS, type FactionId } from "../engine/index.ts";
+import { Portrait } from "./art.tsx";
 import { createRoom } from "./connection.ts";
 import { guidedMatch } from "./guide.ts";
-import { Icon } from "./icons.tsx";
 import { newMatch } from "./newMatch.ts";
 import { lastRoom, loadMatch, type Match } from "./storage.ts";
 import { FACTION_TEXT, SKILL_TEXT } from "./text.ts";
 
-/** Tablero de la portada: todos los sectores a la vista, sin partida detrás. */
-const showcase = (() => {
-  const state = createGame({ seed: 6 });
-  for (const sector of state.sectors) sector.revealed = true;
-  return viewFor(state, 0);
-})();
 /** El juego en un solo fichero se abre sin servidor. */
 const HAS_SERVER = import.meta.env.MODE !== "single";
-const NO_TARGETS = new Map<number, string>();
 
 export function Menu({
   onStart,
@@ -31,24 +23,13 @@ export function Menu({
   const [saved] = useState(loadMatch);
   const [humans, setHumans] = useState<FactionId[]>(["baal"]);
   const [skill, setSkill] = useState<Skill>("normal");
-  const [turns, setTurns] = useState(0);
-  const toggle = (faction: FactionId) => {
-    setTurns(turns + 1);
+  const toggle = (faction: FactionId) =>
     setHumans((now) =>
       now.includes(faction) ? now.filter((f) => f !== faction) : [...now, faction],
     );
-  };
 
   return (
     <main className="menu">
-      <div className="showcase" aria-hidden="true" inert>
-        <Board
-          view={{ ...showcase, rotation: [0, turns, -turns, turns] }}
-          selected={null}
-          targets={NO_TARGETS}
-          preview={new Map()}
-        />
-      </div>
       <div className="masthead">
         <h1>Circular Hell</h1>
         <p>Cuatro demonios, un trono y un infierno que gira bajo sus pies.</p>
@@ -59,7 +40,7 @@ export function Menu({
           {HAS_SERVER && <RoomButtons onRoom={onRoom} />}
         </div>
       </div>
-      <fieldset>
+      <fieldset className="demons">
         <legend>
           En este dispositivo: toca los demonios que llevan personas. La IA juega el resto.
         </legend>
@@ -74,7 +55,7 @@ export function Menu({
               aria-pressed={human}
               onClick={() => toggle(faction)}
             >
-              <Icon name={faction} size={56} />
+              <Portrait faction={faction} />
               <span>
                 <b>{name}</b>
                 <small>{passive}</small>

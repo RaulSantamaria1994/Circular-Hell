@@ -1,6 +1,6 @@
 import "@fontsource-variable/grenze-gotisch/index.css";
-import "@fontsource/alegreya-sans/latin-400.css";
-import "@fontsource/alegreya-sans/latin-700.css";
+import "@fontsource/alegreya/latin-400.css";
+import "@fontsource/alegreya/latin-700.css";
 import "./styles.css";
 import { StrictMode, useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
