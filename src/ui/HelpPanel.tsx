@@ -1,4 +1,5 @@
 import type { GameView, PlayerId } from "../engine/index.ts";
+import { Portrait } from "./art.tsx";
 import { Dialog } from "./Dialog.tsx";
 import { demonNotes, type Note } from "./help.ts";
 import { Icon } from "./icons.tsx";
@@ -46,6 +47,7 @@ export function HelpDialog({
   const { name, passive } = FACTION_TEXT[faction];
   return (
     <Dialog title={name} className={`help of-${faction}`} onClose={onClose}>
+      <Portrait faction={faction} />
       <p>{passive}</p>
       <Notes notes={demonNotes(view, sheet)} />
       <button type="button" className="primary sticky" onClick={onClose}>

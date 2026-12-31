@@ -1,6 +1,6 @@
 import { type PlayerId, ranking } from "../engine/index.ts";
+import { DemonFace, Portrait } from "./art.tsx";
 import { Dialog } from "./Dialog.tsx";
-import { Icon } from "./icons.tsx";
 import { eventText, FACTION_TEXT, ORIGIN_TEXT, placeText, playerName, plural } from "./text.ts";
 import type { MatchControls } from "./useMatch.ts";
 
@@ -24,13 +24,13 @@ export function Ending({
       title={`${FACTION_TEXT[winner.faction].name} gobierna el infierno`}
       className={`handoff of-${winner.faction}`}
     >
-      <Icon name={winner.faction} size={88} />
+      <Portrait faction={winner.faction} />
       {story && <p>El Dominio de cada uno: misiones públicas, misiones secretas y el Trono.</p>}
       {/* Así el final se abre por arriba, y no por los botones. */}
       <ol className="podium" tabIndex={-1} data-autofocus>
         {order.map((id) => (
           <li key={id} className={`of-${view.players[id].faction}`}>
-            <Icon name={view.players[id].faction} size={24} />
+            <DemonFace faction={view.players[id].faction} />
             <b>
               {playerName(view, id)}
               {online && <small>{online.seats[id].name ?? "IA"}</small>}

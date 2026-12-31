@@ -230,7 +230,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
         <Chapter title="Tropas">
           <p>
             Cada una cuesta {resourceText("souls", UNITS.imp.cost)}. Las mejores llevan un aro
-            claro: un poder cambia un fallo de su dado por un ataque.
+            dorado: un poder cambia un fallo de su dado por un ataque.
           </p>
           <ul className="plain">
             {UNIT_TYPES.map((type) => (
@@ -311,6 +311,24 @@ export function Rules({ onClose }: { onClose: () => void }) {
                 </span>
               </li>
             ))}
+          </ul>
+        </Chapter>
+        <Chapter title="Quién hizo los dibujos">
+          <p>
+            Los demonios y las tropas son grabados antiguos, hechos a mano y de dominio público. Los
+            símbolos y los dados se dibujaron para este juego.
+          </p>
+          <ul>
+            <li>
+              Baal, Mammón, Belcebú, las tropas y el papel de fondo:{" "}
+              <i lang="fr">Dictionnaire infernal</i>, de Jacques Collin de Plancy, París, 1863.
+              Dibujos de Louis Le Breton, grabados por Jarrault. El lobo de los Cerberos no lleva
+              firma.
+            </li>
+            <li>
+              Leviatán: la serpiente marina de Olaus Magnus, de 1555, copiada en{" "}
+              <i lang="en">Sea Monsters Unmasked</i>, de Henry Lee, Londres, 1883.
+            </li>
           </ul>
         </Chapter>
       </div>

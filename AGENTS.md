@@ -11,6 +11,7 @@ Objetivo, alcance y principios: [docs/CONSTITUTION.md](docs/CONSTITUTION.md).
 - [docs/REGLAS.md](docs/REGLAS.md): reglas completas del juego y sus valores.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): capas, fronteras y modo online.
 - [docs/PUBLICAR.md](docs/PUBLICAR.md): cómo se publica en Internet, cuánto aguanta y qué guarda.
+- [docs/CREDITOS.md](docs/CREDITOS.md): de quién es cada imagen y cada letra.
 - [docs/EQUILIBRIO.md](docs/EQUILIBRIO.md): método y resultados de la simulación.
 
 ## Comandos
