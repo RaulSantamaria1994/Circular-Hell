@@ -85,6 +85,7 @@ describe("lo que se mueve en el tablero", () => {
       const border = siegeOf(march.view, home.id, near.id, ["imp", "colossus"], "imp");
       expect(march.show.moving[0].to).toEqual(border);
       expect(march.show.landing.size).toBe(0);
+      expect(march.show.siege).toBe(true);
 
       let now = march.next;
       let end = march;
@@ -96,7 +97,8 @@ describe("lo que se mueve en el tablero", () => {
       const battle = now.events.findLast((event) => event.type === "battle");
       if (battle?.type !== "battle") throw new Error("sin batalla");
       seen.add(battle.attackerWins);
-      const { moving } = end.show;
+      const { moving, siege } = end.show;
+      expect(siege).toBe(false);
       const total = (list: typeof moving) => list.reduce((sum, { count }) => sum + count, 0);
       expect(total(moving.filter(({ to }) => to === null))).toBe(
         countUnits(battle.attack.losses) + countUnits(battle.defense.losses),
@@ -108,6 +110,25 @@ describe("lo que se mueve en el tablero", () => {
       expect(end.show.taken.has(near.id)).toBe(battle.attackerWins);
     }
     expect(seen.size).toBe(2);
+  });
+
+  it("un sector oculto acaba de darse la vuelta antes de que la batalla lo tape", () => {
+    const enter = (guardian: number) => {
+      const state = openGame();
+      const home = sectorAt(state, 3, 0);
+      const near = sectorAt(state, 2, 0);
+      home.units = army({ imp: 3 });
+      Object.assign(near, { revealed: false, guardian });
+      const { show } = after(state, {
+        type: "march",
+        from: home.id,
+        to: near.id,
+        units: army({ imp: 3 }),
+      });
+      return show.flipped.get(near.id);
+    };
+    expect(enter(0)).toBe(FLIGHT);
+    expect(enter(2)).toBe(FLIGHT - 260);
   });
 
   it("la cosecha sale de los sectores que la dan, y solo para quien mira", () => {

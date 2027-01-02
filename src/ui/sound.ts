@@ -263,7 +263,7 @@ export const newsCues = (events: GameEvent[], humans: boolean[], holder: PlayerI
   cuesOf(events, humans, holder).filter((cue) => cue !== "battleWon" && cue !== "battleLost");
 
 /** Las rondas de batalla que ya han sonado. */
-export type Heard = Set<string>;
+export type Heard = Pick<Set<string>, "has" | "add">;
 
 const roundKey = (battle: number, index: number) => `${battle}:${index}`;
 export const wasHeard = (heard: Heard, battle: number, index: number): boolean =>

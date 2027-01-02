@@ -65,7 +65,9 @@ it("hasta tirar los dados no se dice quién gana ni qué ha salido", () => {
     Object.assign(to, { owner: 1, units: army({ hound: 2 }) });
   const [before, after] = [report(defend, { thrown: false }), report(defend)];
   expect(after).toMatch(/<h2>(Gana .+|.+ resiste)<\/h2>/);
-  expect(before).toMatch(/<h2>Ronda \d<\/h2>/);
+  // El título dice lo mismo si la batalla sigue, y cuántas rondas hay no se sabe todavía.
+  expect(before).toMatch(/<h2>Ronda \d de 3<\/h2>/);
+  expect(before).not.toContain("segments");
   expect(before).toContain("Tirar los dados");
   expect(before).not.toMatch(/Superioridad|\d de \d bajas/);
   const faces = (html: string) => html.match(/aria-label="(Coloso|Cerbero): [^"]+"/g) ?? [];

@@ -1,6 +1,7 @@
 import { SKILLS, type Skill } from "../ai/skill.ts";
-import { type GameState, STATE_VERSION } from "../engine/index.ts";
+import { type GameState, RULES, STATE_VERSION } from "../engine/index.ts";
 import type { LessonId } from "./guide.ts";
+import type { Heard } from "./sound.ts";
 
 export interface Match {
   state: GameState;
@@ -61,6 +62,27 @@ export function parseMatch(text: string | null): Match | null {
 }
 
 export const loadMatch = () => parseMatch(read(KEY));
+
+const THROWN = "circular-hell:dados";
+
+/**
+ * Las rondas que ya se han tirado en esta pantalla. Las últimas se guardan, para no volver a tirarlas
+ * al recargar en mitad de una batalla (`fighting`). `room` es la sala, o nada en una partida local.
+ */
+export function keepHeard(room: string, fighting: boolean): Heard {
+  const saved = fighting ? read(THROWN)?.split(" ") : undefined;
+  const heard = new Set(saved?.[0] === `:${room}` ? saved.slice(1) : []);
+  // Lo de otra partida no vale: los números de sus batallas se repiten.
+  if (!fighting) write(THROWN, null);
+  return {
+    has: (key) => heard.has(key),
+    add(key) {
+      heard.add(key);
+      write(THROWN, [`:${room}`, ...[...heard].slice(-RULES.battleRounds)].join(" "));
+      return this as Set<string>;
+    },
+  };
+}
 
 const DEVICE = "circular-hell:dispositivo";
 const NICKNAME = "circular-hell:apodo";

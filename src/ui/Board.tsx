@@ -309,18 +309,27 @@ export interface BoardProps {
   preview: Map<number, number>;
   /** Lo que se está moviendo. */
   shows?: Show[];
+  /** Algo tapa el tablero, y lo que ha pasado se enseñará después. */
+  covered?: boolean;
   onPick?: (sector: number) => void;
 }
 
 /** Las fichas en movimiento, y las tropas que atacan mientras dura su batalla. */
-function Pieces({ view, shows }: { view: GameView; shows: Show[] }) {
+function Pieces({ view, shows, covered }: { view: GameView; shows: Show[]; covered: boolean }) {
   const { battle, active } = view;
+  const arrival = shows.findLast(({ siege }) => siege);
   const attackers = UNIT_TYPES.filter((type) => battle && battle.units[type] > 0);
   return (
     // biome-ignore lint/a11y/noAriaHiddenOnFocusable: un grupo sin `tabIndex` no recibe el foco.
     <g className="pieces" aria-hidden="true">
       {battle && (
-        <g className="landing" style={since(FLIGHT)}>
+        // Tapadas, esperan sin verse: puede que aún no se haya enseñado cómo llegan.
+        <g
+          key={arrival?.id}
+          className={arrival && "landing"}
+          style={since(FLIGHT)}
+          visibility={covered ? "hidden" : undefined}
+        >
           {attackers.map((type) => (
             <g
               key={type}
@@ -367,6 +376,7 @@ export function Board({
   hints = [],
   preview,
   shows = [],
+  covered = false,
   onPick,
 }: BoardProps) {
   const label = (sector: Sector) => {
@@ -507,7 +517,7 @@ export function Board({
             <EffectMark key={effectKey(effect)} view={view} effect={effect} preview={preview} />
           ))}
       </g>
-      <Pieces view={view} shows={shows} />
+      <Pieces view={view} shows={shows} covered={covered} />
     </svg>
   );
 }

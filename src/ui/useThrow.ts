@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { type Die, type Face, faceOf } from "../engine/index.ts";
 import { type Cue, type Heard, hear, play, wasHeard } from "./sound.ts";
 
@@ -14,7 +14,8 @@ const landsAt = (index: number) => 4 + index;
 
 /**
  * La cara que enseña un dado. El resultado lo ha decidido el motor: hasta que cae pasan caras de ese
- * dado en un orden fijo, que no dice nada.
+ * dado en un orden fijo, que no dice nada. Agitarlos empieza en blanco, y con «reducir movimiento»
+ * se queda así: una cara quieta parecería el resultado.
  */
 export function shownFace(
   { unit, face }: Pick<Die, "unit" | "face">,
@@ -24,7 +25,8 @@ export function shownFace(
 ): { face: Face | null; thrown: boolean } {
   if (phase === "landed" || (phase === "rolling" && tick >= landsAt(index)))
     return { face, thrown: true };
-  if (phase === "ready") return { face: null, thrown: false };
+  if (phase === "ready" || (phase === "shaking" && tick === 0))
+    return { face: null, thrown: false };
   return { face: faceOf(unit, ((tick * 5 + index * 3) % 6) + 1, false), thrown: false };
 }
 
@@ -34,7 +36,7 @@ export interface Throw {
   landed: boolean;
   /** Para el botón que tira: se agita al mantenerlo pulsado y se tira al soltar. */
   hold: {
-    onPointerDown: () => void;
+    onPointerDown: (event: PointerEvent) => void;
     onClick: (event: MouseEvent) => void;
     onContextMenu: (event: MouseEvent) => void;
   };
@@ -113,7 +115,8 @@ export function useThrow({
     tick,
     landed: phase === "landed",
     hold: {
-      onPointerDown: () => {
+      onPointerDown: ({ button }) => {
+        if (button !== 0) return;
         pressed.current = phase;
         if (phase === "ready") go("shaking");
       },

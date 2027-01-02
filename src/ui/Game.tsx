@@ -49,7 +49,8 @@ import {
 } from "./plan.ts";
 import { SectorPanel } from "./SectorPanel.tsx";
 import { SinChoice, Sins, SinTag } from "./Sins.tsx";
-import { type Heard, setSound, soundOn } from "./sound.ts";
+import { setSound, soundOn } from "./sound.ts";
+import { keepHeard } from "./storage.ts";
 import {
   AIM_TEXT,
   CARD_TEXT,
@@ -79,12 +80,15 @@ const NONE: Intent = { type: "none" };
 
 export function Game({
   game,
+  room = "",
   pace,
   onExit,
   onRules,
   onRematch,
 }: {
   game: MatchControls;
+  /** La sala, en una partida a distancia. */
+  room?: string;
   /** Velocidad de la IA, si se puede elegir. */
   pace?: { now: Pace; set: (pace: Pace) => void };
   onExit: () => void;
@@ -108,7 +112,7 @@ export function Game({
   /** Las rondas que se han mirado de una batalla. La última puede jugarse sola, sin haberla visto. */
   const [watched, setWatched] = useState({ battle: 0, rounds: 0 });
   const seenOf = (id: number) => (watched.battle === id ? watched.rounds : 0);
-  const [heard] = useState<Heard>(() => new Set());
+  const [heard] = useState(() => keepHeard(room, view.battle !== null));
   // La portada y la sala son más largas que la pantalla: la partida se abre por el tablero.
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -118,7 +122,8 @@ export function Game({
   const choiceAt = `${view.round} ${turnOf}`;
   const [sheet, setSheet] = useState<Sheet | null>(null);
   // Con una batalla que leer o el dispositivo por pasar, el tablero está tapado.
-  const shows = useShows(view, battle !== null || handoff !== null);
+  const covered = battle !== null || handoff !== null;
+  const shows = useShows(view, covered);
   const me = view.players[view.viewer];
   const sector = selected === null ? null : view.sectors[selected];
 
@@ -219,6 +224,7 @@ export function Game({
           hints={intent.type === "none" ? prompt?.hints : undefined}
           preview={previewOf(view, intent)}
           shows={shows}
+          covered={covered}
           onPick={pick}
         />
         <p className="status" aria-live="polite">
@@ -423,6 +429,8 @@ export function Game({
           seen={seenOf(battle.id)}
           heard={heard}
           learned={game.guide}
+          deciding={game.myTurn}
+          clock={clock}
           onClose={game.closeBattle}
         />
       )}

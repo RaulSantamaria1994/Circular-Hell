@@ -10,6 +10,7 @@ import {
   FACTION_IDS,
   type FactionId,
   type GameState,
+  isArriving,
   type PlayerId,
   pickerOf,
   remember,
@@ -34,7 +35,10 @@ export const TIMES = {
   comeback: 30 * SECOND,
   /** Entre dos acciones de la IA, para poder seguirlas. */
   ai: 750,
-  /** Lo que tarda en elegir táctica: hasta que acaba la ronda no hay nada que seguir. */
+  /**
+   * Lo que tarda en elegir táctica: hasta que acaba la ronda no hay nada que seguir. La primera
+   * espera lo mismo que una acción, porque las tropas están llegando.
+   */
   aiTactic: 200,
   /** Sin nadie dentro, la sala se borra. */
   forget: 7 * 24 * 3600 * SECOND,
@@ -254,7 +258,8 @@ export function dueAt(room: Room): number | null {
   if (room.emptySince !== null) return room.emptySince + TIMES.forget;
   if (!room.state || room.state.winner !== null) return null;
   const seat = room.seats[decider(room.state)];
-  if (byAi(seat)) return room.movedAt + (room.state.battle ? TIMES.aiTactic : TIMES.ai);
+  const { battle } = room.state;
+  if (byAi(seat)) return room.movedAt + (battle && !isArriving(battle) ? TIMES.aiTactic : TIMES.ai);
   return seat.leftAt === null ? room.deadline : Math.min(room.deadline, seat.leftAt + TIMES.grace);
 }
 

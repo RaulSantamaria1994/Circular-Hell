@@ -14,6 +14,8 @@ import { type Point, placeOf, siegeOf, spotOf } from "./boardLayout.ts";
 
 /** Lo que tarda una ficha en llegar, en milisegundos. El aviso de batalla espera lo mismo. */
 export const FLIGHT = 450;
+/** Lo que tarda un sector en darse la vuelta, como en la hoja de estilos. */
+const FLIP = 260;
 /** Con esto ha acabado todo lo que puede mover una acción. */
 const SHOW_TIME = 1800;
 
@@ -37,6 +39,8 @@ export interface Show {
   moving: Moving[];
   /** Tipos de tropa que llegan a un sector donde no había, y cuándo: la ficha de allí espera. */
   landing: Map<number, { types: UnitType[]; at: number }>;
+  /** Las tropas van a una batalla que sigue en curso: las que esperan en el borde, también. */
+  siege: boolean;
   /** Sectores que se dan la vuelta, que cambian de dueño y donde se construye, y cuándo. */
   flipped: Map<number, number>;
   taken: Map<number, number>;
@@ -71,12 +75,15 @@ export function showOf(view: GameView, fresh: GameEvent[]): Show {
     id: fresh.at(-1)?.id ?? 0,
     moving: [],
     landing: new Map(),
+    siege: false,
     flipped: new Map(),
     taken: new Map(),
     built: new Map(),
     loot: [],
   };
   let at = 0;
+  /** La última marcha acaba en batalla. */
+  let fought = false;
   const move = (
     units: Units,
     player: PlayerId | null,
@@ -104,8 +111,9 @@ export function showOf(view: GameView, fresh: GameEvent[]): Show {
     switch (event.type) {
       case "march": {
         const { player, from, to, units } = event;
-        const fought =
-          view.battle?.to === to ||
+        show.siege = view.battle?.to === to;
+        fought =
+          show.siege ||
           fresh.some((next) => next.type === "battle" && next.id > event.id && next.sector === to);
         at = 0;
         const types = typesOf(units);
@@ -120,7 +128,8 @@ export function showOf(view: GameView, fresh: GameEvent[]): Show {
         break;
       }
       case "reveal":
-        show.flipped.set(event.sector, at);
+        // Con batalla, el sector ya está descubierto al llegar las tropas: después lo tapa su aviso.
+        show.flipped.set(event.sector, fought ? at - FLIP : at);
         break;
       case "battle": {
         const { sector, attack, defense, guards, attackerWins } = event;
@@ -175,8 +184,9 @@ export function useShows(view: GameView, paused: boolean): Show[] {
   const [{ seen, shows }, setShown] = useState({ seen: last, shows: [] as Show[] });
   if (!paused && last !== seen) {
     const fresh = view.events.filter((event) => event.id > seen);
-    // Con la IA rápida, una acción llega antes de que acabe la anterior.
-    setShown({ seen: last, shows: [...shows, showOf(view, fresh)].slice(-4) });
+    // Con la IA rápida, una acción llega antes de que acabe la anterior. Lo deshecho deja de moverse.
+    const kept = fresh.some(({ type }) => type === "undo") ? [] : shows;
+    setShown({ seen: last, shows: [...kept, showOf(view, fresh)].slice(-4) });
   }
   useEffect(() => {
     if (shows.length === 0) return;

@@ -22,7 +22,10 @@ describe("tirar los dados", () => {
             );
             expect(new Set(shown.map(({ face }) => face)).size).toBe(1);
             expect(shown.every(({ thrown }) => !thrown)).toBe(true);
-            if (phase !== "ready") expect(facesOf(unit)).toContain(shown[0].face);
+            // Con «reducir movimiento» no se pasa del principio: nada que parezca un resultado.
+            const blank = phase === "ready" || (phase === "shaking" && tick === 0);
+            if (blank) expect(shown[0].face).toBeNull();
+            else expect(facesOf(unit)).toContain(shown[0].face);
           }
   });
 

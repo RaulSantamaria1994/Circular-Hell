@@ -3,6 +3,7 @@ import {
   type BattleRound,
   type BattleSide,
   countUnits,
+  decider,
   type GameView,
   type PlayerId,
   RULES,
@@ -215,6 +216,28 @@ const Round = ({
   </div>
 );
 
+/** El título de una ronda. No dice si es la última que se ha jugado. */
+const roundTitle = (round: number, guards: number) =>
+  `Ronda ${round} de ${guards > 0 ? 1 : RULES.battleRounds}`;
+
+/** El tiempo que le queda a quien decide, a distancia. */
+function TimeLeft({
+  view,
+  deciding,
+  clock,
+}: {
+  view: GameView;
+  deciding: boolean;
+  clock?: ReactNode;
+}) {
+  if (!clock) return null;
+  return (
+    <p>
+      {deciding ? "Te quedan" : `A ${playerName(view, decider(view))} le quedan`} {clock}
+    </p>
+  );
+}
+
 /** Lo que añade la guía de la primera partida. */
 function Tips({ tips, legend = false }: { tips: string[]; legend?: boolean }) {
   if (tips.length === 0) return null;
@@ -294,15 +317,11 @@ export function BattleChoice({
       : `${playerName(view, active)} te ataca`;
   const waiting = playerName(view, who[mine === "attack" ? "defense" : "attack"]);
   const last = rounds.at(-1);
-  const time = clock && (
-    <p>
-      {deciding ? "Te quedan" : `A ${waiting} le quedan`} {clock}
-    </p>
-  );
+  const time = <TimeLeft view={view} deciding={deciding} clock={clock} />;
 
   if (last && rounds.length > seen)
     return (
-      <Dialog title={`Ronda ${rounds.length} de ${RULES.battleRounds}`} className="battle">
+      <Dialog title={roundTitle(rounds.length, guards)} className="battle">
         <Round
           key={rounds.length}
           view={view}
@@ -433,6 +452,8 @@ export function BattleReport({
   seen,
   heard,
   learned,
+  deciding = false,
+  clock,
   onClose,
 }: {
   view: GameView;
@@ -443,6 +464,9 @@ export function BattleReport({
   heard: Heard;
   /** Las lecciones aprendidas, si se sigue la guía. */
   learned?: LessonId[];
+  /** Le toca jugar a quien mira. */
+  deciding?: boolean;
+  clock?: ReactNode;
   onClose: () => void;
 }) {
   const { attack, defense, attackerWins, rounds, guards, spoils, cards } = battle;
@@ -462,28 +486,18 @@ export function BattleReport({
   });
   /** Ya se sabe cómo ha acabado. */
   const ended = final && throwing.landed;
+  /** Con todas las rondas tiradas se puede volver a cualquiera. Antes se sabría cuántas hay. */
+  const told = rounds.every((_, i) =>
+    i === shown ? throwing.landed : i < seen || wasHeard(heard, battle.id, i),
+  );
   return (
     <Dialog
-      title={ended ? (attackerWins ? `Gana ${name}` : `${name} resiste`) : `Ronda ${shown + 1}`}
+      title={
+        ended ? (attackerWins ? `Gana ${name}` : `${name} resiste`) : roundTitle(shown + 1, guards)
+      }
       onClose={onClose}
       className="battle report"
     >
-      {rounds.length > 1 && (
-        <div className="segments">
-          {rounds.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-pressed={i === shown}
-              // Una ronda sin tirar contaría cómo acaba la anterior.
-              disabled={i !== shown && i >= seen && !wasHeard(heard, battle.id, i)}
-              onClick={() => setShown(i)}
-            >
-              Ronda {i + 1}
-            </button>
-          ))}
-        </div>
-      )}
       {round && (
         <Round
           // Otra clave que la del botón de abajo: son hermanos.
@@ -495,6 +509,16 @@ export function BattleReport({
           mine={mine}
           throwing={throwing}
         />
+      )}
+      {told && rounds.length > 1 && (
+        // Debajo de los dados, para que no se muevan al aparecer.
+        <div className="segments">
+          {rounds.map((_, i) => (
+            <button key={i} type="button" aria-pressed={i === shown} onClick={() => setShown(i)}>
+              Ronda {i + 1}
+            </button>
+          ))}
+        </div>
       )}
       {ended && (
         <>
@@ -514,6 +538,7 @@ export function BattleReport({
       {learned && round && throwing.landed && (
         <Tips tips={[...roundTips(round, mine), ...(ended ? [endTip(battle, mine)] : [])]} />
       )}
+      <TimeLeft view={view} deciding={deciding} clock={clock} />
       <ThrowButton key={shown} throwing={throwing} next={final ? "Seguir" : "Siguiente ronda"} />
     </Dialog>
   );

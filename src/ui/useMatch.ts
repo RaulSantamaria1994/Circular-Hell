@@ -8,6 +8,7 @@ import {
   type GameEvent,
   type GameState,
   type GameView,
+  isArriving,
   type PlayerId,
   pickerOf,
   sideOf,
@@ -15,12 +16,15 @@ import {
 } from "../engine/index.ts";
 import type { SeatView } from "../online/protocol.ts";
 import type { LessonId } from "./guide.ts";
+import { FLIGHT } from "./motion.ts";
 import { type BattleEvent, newsCues, play } from "./sound.ts";
 import { type Match, saveMatch } from "./storage.ts";
 import { advance, rewind } from "./turn.ts";
 
 export const AI_DELAY = { normal: 750, fast: 160 } as const;
 export type Pace = keyof typeof AI_DELAY;
+/** La primera táctica espera a que lleguen las tropas, con un margen para que nada coincida. */
+const AI_ARRIVAL = FLIGHT + 50;
 
 /** Lo que la pantalla sabe de una partida y puede pedirle, se juegue donde se juegue. */
 export interface MatchControls {
@@ -168,11 +172,13 @@ export function useMatch(initial: Match, pace: Pace): MatchControls {
 
   useEffect(() => {
     if (over || battle || handoff !== null || humans[turnOf]) return;
-    const timer = setTimeout(
-      () => dispatch(chooseAction(viewFor(state, turnOf), skill)),
-      // Hasta que acaba la ronda de una batalla no hay nada que seguir.
-      state.battle ? AI_DELAY.fast : AI_DELAY[pace],
-    );
+    const wait = state.battle
+      ? isArriving(state.battle)
+        ? AI_ARRIVAL
+        : AI_DELAY.fast
+      : AI_DELAY[pace];
+    // Hasta que acaba la ronda de una batalla no hay nada que seguir.
+    const timer = setTimeout(() => dispatch(chooseAction(viewFor(state, turnOf), skill)), wait);
     return () => clearTimeout(timer);
   }, [state, humans, skill, turnOf, over, battle, handoff, pace, dispatch]);
 

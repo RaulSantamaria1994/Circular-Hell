@@ -1076,7 +1076,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .pieces {
   pointer-events: none;
 }
-.pieces > path {
+.fall > path {
   fill: var(--ink);
 }
 .flight,
@@ -1483,6 +1483,10 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .untold {
   visibility: hidden;
+}
+/* El tablero, la bolsa y las misiones ya están como acaba la ronda: nada de eso se ve sin tirar. */
+.battle:has(.throw)::backdrop {
+  background: rgb(20 2 6);
 }
 /* Una batalla se abre cuando han llegado las tropas. Mientras, no recoge toques. */
 .battle.coming,
