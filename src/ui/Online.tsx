@@ -83,7 +83,13 @@ function OnlineGame({
   };
   const error = warned && game.online?.lost ? STUCK_TEXT : game.error;
   return (
-    <Game game={{ ...game, error }} onExit={exit} onRules={onRules} onRematch={online.rematch} />
+    <Game
+      game={{ ...game, error }}
+      room={code}
+      onExit={exit}
+      onRules={onRules}
+      onRematch={online.rematch}
+    />
   );
 }
 

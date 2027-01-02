@@ -52,6 +52,13 @@ const turnOf = (room: Room) => {
 const act = (room: Room, key: string, action: Action, now: number) =>
   tell(room, key, { type: "act", move: room.move, action }, now);
 
+/** Quien lucha juega la primera táctica que puede. */
+const choose = (room: Room, key: string, now: number) => {
+  const { view } = roomView(room, key, now);
+  if (!view) throw new Error("No juega.");
+  expect(act(room, key, legalActions(view)[0], now)).toBeNull();
+};
+
 const isPicking = (room: Room) => pickerOf(room.state as GameState) !== null;
 /** La persona a la que le toca decide sin mirar: elige el primer pecado libre o acaba el turno. */
 const skip = (room: Room, now: number) =>
@@ -392,12 +399,6 @@ describe("el reloj", () => {
     expect(act(room, ANA, march, now + spent)).toBeNull();
     return { room, now: now + spent, left: TIMES.turn - spent };
   }
-  const choose = (room: Room, key: string, now: number) => {
-    const { view } = roomView(room, key, now);
-    if (!view) throw new Error("No juega.");
-    expect(act(room, key, legalActions(view)[0], now)).toBeNull();
-  };
-
   it("el turno se para mientras el otro elige táctica, y sigue donde estaba", () => {
     const { room, now, left } = ambush();
     expect(roomView(room, ANA, now).left).toBe(left);
@@ -755,6 +756,21 @@ describe("los mensajes", () => {
     expect(cleanName("a\u202Eb\u200Bc")).toBe("a b c");
     expect([...cleanName("👹".repeat(40))]).toHaveLength(16);
   });
+});
+
+it("la IA espera a que lleguen sus tropas antes de la primera táctica", () => {
+  const room = playing();
+  const waits = new Set<string>();
+  for (let i = 0, now = START; i < 600 && waits.size < 2; i++) {
+    const { key, away } = turnOf(room);
+    now = key && !away ? now + 1000 : (dueAt(room) as number);
+    const battle = room.state?.battle;
+    if (battle && !key) waits.add(`${battle.orders.attack.length} ${now - room.movedAt}`);
+    if (!key || away) tick(room, now);
+    else if (battle) choose(room, key, now);
+    else skip(room, now);
+  }
+  expect([...waits].sort()).toEqual([`0 ${TIMES.ai}`, `1 ${TIMES.aiTactic}`]);
 });
 
 const seats: PlayerId[] = [0, 1, 2, 3];

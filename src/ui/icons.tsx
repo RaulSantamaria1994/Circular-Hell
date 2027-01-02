@@ -118,12 +118,20 @@ const FACES: Record<Face, IconName[]> = {
   either: ["horn", "shield"],
 };
 
-/** El dado de una tropa. Con una raya entre los símbolos, vale solo uno de los dos. */
-export function Die({ unit, face, lost }: EngineDie) {
-  const symbols = FACES[face];
+/**
+ * El dado de una tropa. Con una raya entre los símbolos, vale solo uno de los dos. Sin cara, está sin
+ * tirar; `thrown` dice si la cara ya es la suya o la enseña mientras rueda.
+ */
+export function Die({
+  unit,
+  face,
+  lost,
+  thrown = true,
+}: Omit<EngineDie, "face"> & { face: EngineDie["face"] | null; thrown?: boolean }) {
+  const symbols = face ? FACES[face] : [];
   const size = symbols.length > 1 ? 10 : 15;
   const at = symbols.length > 1 ? [7.8, 16.2] : [12];
-  const label = `${UNIT_TEXT[unit].name}: ${FACE_TEXT[face]}${lost ? ", anulado" : ""}`;
+  const label = `${UNIT_TEXT[unit].name}: ${face && thrown ? FACE_TEXT[face] : "sin tirar"}${lost ? ", anulado" : ""}`;
   return (
     <svg
       className={`die ${unit}${lost ? " lost" : ""}`}

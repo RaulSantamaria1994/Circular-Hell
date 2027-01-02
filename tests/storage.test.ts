@@ -1,6 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGame } from "../src/engine/index.ts";
-import { forgetRoom, lastRoom, type Match, parseMatch, rememberRoom } from "../src/ui/storage.ts";
+import {
+  forgetRoom,
+  keepHeard,
+  lastRoom,
+  type Match,
+  parseMatch,
+  rememberRoom,
+} from "../src/ui/storage.ts";
 
 const saved = (): Match => ({
   state: createGame({ seed: 3 }),
@@ -71,4 +78,42 @@ it("mirar otra sala no hace olvidar la tuya", () => {
   forgetRoom("abcdefgh2345");
   expect(lastRoom()).toBeNull();
   vi.unstubAllGlobals();
+});
+
+describe("rondas ya tiradas", () => {
+  const stored = new Map<string, string>();
+  beforeEach(() => {
+    stored.clear();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+      removeItem: (key: string) => stored.delete(key),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("al recargar en mitad de una batalla no se vuelven a tirar", () => {
+    const heard = keepHeard("", false);
+    heard.add("57:0");
+    expect(heard.has("57:0")).toBe(true);
+    expect(keepHeard("", true).has("57:0")).toBe(true);
+    expect(keepHeard("", true).has("57:1")).toBe(false);
+  });
+
+  it("las de otra partida no valen", () => {
+    keepHeard("sala", false).add("57:0");
+    expect(keepHeard("sala", true).has("57:0")).toBe(true);
+    expect(keepHeard("", true).has("57:0")).toBe(false);
+    // Una partida nueva empieza sin batalla, y sus números se repiten.
+    keepHeard("sala", false);
+    expect(keepHeard("sala", true).has("57:0")).toBe(false);
+  });
+
+  it("solo guarda las de la última batalla", () => {
+    const heard = keepHeard("", false);
+    for (let battle = 1; battle < 50; battle++)
+      for (const i of [0, 1, 2]) heard.add(`${battle}:${i}`);
+    expect(heard.has("1:0")).toBe(true);
+    expect([...stored.values()].join().length).toBeLessThan(20);
+  });
 });

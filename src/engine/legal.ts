@@ -70,6 +70,10 @@ export function decider(state: PublicState): PlayerId {
   return sectors[battle.to].owner ?? active;
 }
 
+/** La batalla acaba de empezar: nadie ha elegido táctica y las tropas están llegando. */
+export const isArriving = ({ rounds, orders }: Battle) =>
+  rounds.length === 0 && orders.attack.length === 0;
+
 /** Las rondas de esta batalla para las que alguien puede elegir táctica todavía. */
 export const roundsToPlan = ({ guards, rounds }: Battle) =>
   (guards > 0 ? 1 : RULES.battleRounds) - rounds.length;

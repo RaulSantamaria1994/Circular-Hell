@@ -58,10 +58,10 @@ describe("qué suena", () => {
         attack: { losses: { ...noUnits(), imp: attack } },
         defense: { losses: { ...noUnits(), hound: defense } },
       }) as BattleRound;
-    expect(roundCues(round("attack", 0, 2), "attack")).toEqual(["dice", "superior", "kill"]);
-    expect(roundCues(round("attack", 0, 2), "defense")).toEqual(["dice", "fall"]);
-    expect(roundCues(round(null, 1, 1), "attack")).toEqual(["dice", "kill", "fall"]);
-    expect(roundCues(round("defense", 0, 0), "attack")).toEqual(["dice", "parry"]);
+    expect(roundCues(round("attack", 0, 2), "attack")).toEqual(["superior", "kill"]);
+    expect(roundCues(round("attack", 0, 2), "defense")).toEqual(["fall"]);
+    expect(roundCues(round(null, 1, 1), "attack")).toEqual(["kill", "fall"]);
+    expect(roundCues(round("defense", 0, 0), "attack")).toEqual(["parry"]);
   });
 
   describe("una batalla acabada", () => {
@@ -80,9 +80,9 @@ describe("qué suena", () => {
       const won = ended(0, 1, true);
       expect(newsCues([won], HUMANS, 0)).toEqual([]);
       expect(newsCues([ended(1, 2, true)], HUMANS, 0)).toEqual(["battleFar"]);
-      expect(reportCues(won, "attack", 0)).toEqual(["dice", "fall"]);
-      expect(reportCues(won, "attack", 1)).toEqual(["dice", "kill", "battleWon"]);
-      expect(reportCues(ended(1, 0, true), "defense", 1)).toEqual(["dice", "fall", "battleLost"]);
+      expect(reportCues(won, "attack", 0)).toEqual(["fall"]);
+      expect(reportCues(won, "attack", 1)).toEqual(["kill", "battleWon"]);
+      expect(reportCues(ended(1, 0, true), "defense", 1)).toEqual(["fall", "battleLost"]);
     });
 
     it("si pierde la otra persona del dispositivo, no suena a victoria", () => {
@@ -134,6 +134,7 @@ describe("los sonidos", () => {
       "claim",
       "attacked",
       "hurry",
+      "shake",
       "fall",
       "battleWon",
       "battleLost",

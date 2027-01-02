@@ -26,6 +26,10 @@ export function Dialog({ title, children, onClose, className = "" }: DialogProps
         event.preventDefault();
         onClose?.();
       }}
+      // Con Intro mantenida, el navegador repite el toque: pasaría de un diálogo a otro sin leerlos.
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && event.repeat) event.preventDefault();
+      }}
     >
       <h2>{title}</h2>
       {children}

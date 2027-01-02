@@ -9,31 +9,15 @@ import {
   type Ring,
   type Sector,
   UNIT_TYPES,
+  type UnitType,
 } from "../engine/index.ts";
 import { UNIT_ART } from "./art.tsx";
+import { arcOf, placeOf, point, RADII, SHRINK, siegeOf, tokenPlace } from "./boardLayout.ts";
 import { type IconName, iconPath } from "./icons.tsx";
+import { FLIGHT, type Show } from "./motion.ts";
 import { BUILDING_TEXT, effectsOn, LEVEL_TEXT, playerName, sectorName, unitsText } from "./text.ts";
 
-/** Radios interior y exterior de cada anillo, en unidades del dibujo. */
-const RADII: Record<Ring, [number, number]> = {
-  0: [0, 104],
-  1: [110, 222],
-  2: [228, 352],
-  3: [358, 490],
-};
 const GAP = 3;
-
-const point = (radius: number, degrees: number) => {
-  const angle = (degrees * Math.PI) / 180;
-  return [radius * Math.sin(angle), -radius * Math.cos(angle)] as const;
-};
-
-/** Ángulos de un sector sin girar. La primera ciudadela queda centrada arriba. */
-function arcOf(sector: Sector): [number, number] {
-  const width = 360 / RING_SIZES[sector.ring];
-  const start = sector.index * width - 22.5;
-  return [start, start + width];
-}
 
 /** Cuánto se desvía una línea de la recta. Es siempre igual: nada se mueve al volver a dibujar. */
 const tremor = (seed: number, step: number) =>
@@ -88,8 +72,34 @@ interface Placed {
   className?: string;
 }
 
-/** Distancia entre fichas, para que quepan hasta tres tipos de tropa. */
-const tokenStep = (types: number) => (types < 3 ? 68 : 58);
+/** Una ficha de tropas, con cuántas son si hay más de una. */
+function Token({ type, count, owner }: { type: UnitType; count: number; owner: Player | null }) {
+  const elite = owner && eliteOf(owner).includes(type) ? " elite" : "";
+  return (
+    <g className={`token ${type} of-${owner?.faction}${elite}`}>
+      <circle r="33" />
+      <image
+        href={UNIT_ART[type]}
+        x="-30"
+        y="-30"
+        width="60"
+        height="60"
+        preserveAspectRatio="xMidYMid slice"
+      />
+      {count > 1 && (
+        <g transform="translate(24 22)">
+          <circle className="token-badge" r="18" />
+          <text className="token-count" y="10">
+            {count}
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** El momento en que le toca moverse a algo, para la hoja de estilos. */
+const since = (at: number) => ({ "--at": `${at}ms` }) as CSSProperties;
 
 /**
  * Contenido de un sector, siempre derecho. A los lados del tablero la cuña es alta y estrecha,
@@ -102,6 +112,7 @@ function SectorContent({
   tall,
   low,
   lean,
+  shows,
 }: {
   sector: Sector;
   owner: Player | null;
@@ -109,11 +120,14 @@ function SectorContent({
   low: boolean;
   /** Cuánto se aparta hacia fuera la fila de dentro, que en diagonal es la estrecha. */
   lean: number;
+  shows: Show[];
 }) {
   const troops = UNIT_TYPES.filter((type) => sector.units[type] > 0);
   const { building, guardian, terrain, revealed } = sector;
   const army = troops.length > 0;
   const stacked = tall && army;
+  const flipped = shows.findLast((show) => show.flipped.has(sector.id));
+  const built = shows.findLast((show) => show.built.has(sector.id));
   const side = low ? -1 : 1;
   const shift = army ? lean : 0;
   const [terrainX, terrainY] = stacked
@@ -125,71 +139,69 @@ function SectorContent({
 
   return (
     <>
+      {/* Al revés, para que la siguiente ficha no tape el número de la anterior. */}
       {troops.toReversed().map((type) => {
-        // Al revés, para que la siguiente ficha no tape el número de la anterior.
-        const along = (troops.indexOf(type) - (troops.length - 1) / 2) * tokenStep(troops.length);
+        const [x, y] = tokenPlace(troops, type, tall, low);
+        const arrival = shows.findLast(({ landing }) =>
+          landing.get(sector.id)?.types.includes(type),
+        );
         return (
-          <g
-            key={type}
-            className={`token ${type} of-${owner?.faction}${owner && eliteOf(owner).includes(type) ? " elite" : ""}`}
-            transform={`translate(${stacked ? `-30 ${along}` : `${along} ${-26 * side}`})`}
-          >
-            <circle r="33" />
-            <image
-              href={UNIT_ART[type]}
-              x="-30"
-              y="-30"
-              width="60"
-              height="60"
-              preserveAspectRatio="xMidYMid slice"
-            />
-            {sector.units[type] > 1 && (
-              <g transform="translate(24 22)">
-                <circle className="token-badge" r="18" />
-                <text className="token-count" y="10">
-                  {sector.units[type]}
-                </text>
-              </g>
-            )}
+          <g key={type} transform={`translate(${x} ${y})`}>
+            {/* Otra clave vuelve a empezar la animación. */}
+            <g
+              key={arrival?.id}
+              className={arrival && "landing"}
+              style={arrival && since(arrival.landing.get(sector.id)?.at ?? 0)}
+            >
+              <Token type={type} count={sector.units[type]} owner={owner} />
+            </g>
           </g>
         );
       })}
       <g transform={`translate(${terrainX} ${terrainY})`}>
-        {!revealed && <Glyph name="unknown" x={0} y={0} size={46} className="unknown" />}
-        {terrain === "throne" && <Glyph name="throne" x={0} y={guardian ? -28 : 0} size={60} />}
-        {terrain === "citadel" && <Glyph name="citadel" x={0} y={0} size={44} />}
-        {terrain !== null &&
-          terrain !== "throne" &&
-          terrain !== "citadel" &&
-          (stacked ? (
-            <>
-              <Glyph name={terrain} x={0} y={-20} size={40} />
-              <text y="36">{sector.yield}</text>
-            </>
-          ) : (
-            <g transform={`translate(0 ${guardian ? 24 : 0})`}>
-              <Glyph name={terrain} x={-16} y={0} size={42} />
-              <text x="20" y="13">
-                {sector.yield}
+        <g
+          key={flipped?.id}
+          className={flipped && "turned"}
+          style={flipped && since(flipped.flipped.get(sector.id) ?? 0)}
+        >
+          {!revealed && <Glyph name="unknown" x={0} y={0} size={46} className="unknown" />}
+          {terrain === "throne" && <Glyph name="throne" x={0} y={guardian ? -28 : 0} size={60} />}
+          {terrain === "citadel" && <Glyph name="citadel" x={0} y={0} size={44} />}
+          {terrain !== null &&
+            terrain !== "throne" &&
+            terrain !== "citadel" &&
+            (stacked ? (
+              <>
+                <Glyph name={terrain} x={0} y={-20} size={40} />
+                <text y="36">{sector.yield}</text>
+              </>
+            ) : (
+              <g transform={`translate(0 ${guardian ? 24 : 0})`}>
+                <Glyph name={terrain} x={-16} y={0} size={42} />
+                <text x="20" y="13">
+                  {sector.yield}
+                </text>
+              </g>
+            ))}
+          {guardian > 0 && (
+            <g transform={`translate(0 ${terrain === "throne" ? 26 : -24})`}>
+              <Glyph name="guardian" x={-20} y={0} size={42} />
+              <text x="20" y="14">
+                {guardian}
               </text>
             </g>
-          ))}
-        {guardian > 0 && (
-          <g transform={`translate(0 ${terrain === "throne" ? 26 : -24})`}>
-            <Glyph name="guardian" x={-20} y={0} size={42} />
-            <text x="20" y="14">
-              {guardian}
-            </text>
-          </g>
-        )}
+          )}
+        </g>
       </g>
       {building && (
         <g
           transform={`translate(${buildingX} ${buildingY})`}
           className={`building level-${sector.level}`}
         >
-          <rect x="-25" y="-25" width="50" height="50" rx="5" />
-          <Glyph name={building} x={0} y={0} size={40} />
+          <g key={built?.id} className={built && "stamp"}>
+            <rect x="-25" y="-25" width="50" height="50" rx="5" />
+            <Glyph name={building} x={0} y={0} size={40} />
+          </g>
         </g>
       )}
     </>
@@ -295,10 +307,78 @@ export interface BoardProps {
   hints?: number[];
   /** Pasos de cada anillo que se enseñan antes de confirmar un giro. */
   preview: Map<number, number>;
+  /** Lo que se está moviendo. */
+  shows?: Show[];
+  /** Algo tapa el tablero, y lo que ha pasado se enseñará después. */
+  covered?: boolean;
   onPick?: (sector: number) => void;
 }
 
-export function Board({ view, selected, targets, hints = [], preview, onPick }: BoardProps) {
+/** Las fichas en movimiento, y las tropas que atacan mientras dura su batalla. */
+function Pieces({ view, shows, covered }: { view: GameView; shows: Show[]; covered: boolean }) {
+  const { battle, active } = view;
+  const arrival = shows.findLast(({ siege }) => siege);
+  const attackers = UNIT_TYPES.filter((type) => battle && battle.units[type] > 0);
+  return (
+    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: un grupo sin `tabIndex` no recibe el foco.
+    <g className="pieces" aria-hidden="true">
+      {battle && (
+        // Tapadas, esperan sin verse: puede que aún no se haya enseñado cómo llegan.
+        <g
+          key={arrival?.id}
+          className={arrival && "landing"}
+          style={since(FLIGHT)}
+          visibility={covered ? "hidden" : undefined}
+        >
+          {attackers.map((type) => (
+            <g
+              key={type}
+              transform={`translate(${siegeOf(view, battle.from, battle.to, attackers, type)}) scale(${SHRINK})`}
+            >
+              <Token type={type} count={battle.units[type]} owner={view.players[active]} />
+            </g>
+          ))}
+        </g>
+      )}
+      {shows.flatMap(({ id, moving }) =>
+        moving.map(({ player, unit, count, from, to, at }, i) => {
+          const [endX, endY] = to ?? from;
+          const path = {
+            "--x": `${from[0]}px`,
+            "--y": `${from[1]}px`,
+            "--to-x": `${endX}px`,
+            "--to-y": `${endY}px`,
+            ...since(at),
+          } as CSSProperties;
+          return (
+            <g key={`${id}-${i}`} className={to ? "flight" : "fall"} style={path}>
+              {unit ? (
+                <Token
+                  type={unit}
+                  count={count}
+                  owner={player === null ? null : view.players[player]}
+                />
+              ) : (
+                <Glyph name="guardian" x={0} y={0} size={60} />
+              )}
+            </g>
+          );
+        }),
+      )}
+    </g>
+  );
+}
+
+export function Board({
+  view,
+  selected,
+  targets,
+  hints = [],
+  preview,
+  shows = [],
+  covered = false,
+  onPick,
+}: BoardProps) {
   const label = (sector: Sector) => {
     const parts = [sectorName(view, sector)];
     if (sector.owner !== null && sector.home === null)
@@ -350,14 +430,14 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
               .map((sector) => {
                 const arc = arcOf(sector);
                 const [inner, outer] = RADII[ring];
-                const [x, y] =
-                  ring === 0 ? [0, 0] : point((inner + outer) / 2 - 8, (arc[0] + arc[1]) / 2);
-                const heading = (((arc[0] + arc[1]) / 2 + steps * 45) * Math.PI) / 180;
-                const tall = ring > 0 && Math.abs(Math.sin(heading)) > 0.85;
-                const low = ring > 0 && Math.cos(heading) < -0.3;
+                // El grupo del anillo ya está girado: aquí, el sitio sin girar.
+                const [x, y] = placeOf(sector, 0).center;
+                const { sine, tall, low } = placeOf(sector, steps);
                 const owner = sector.owner === null ? null : view.players[sector.owner];
                 const faction = owner?.faction;
                 const target = targets.get(sector.id);
+                const flipped = shows.findLast((show) => show.flipped.has(sector.id));
+                const taken = shows.findLast((show) => show.taken.has(sector.id));
                 const classes = [
                   "sector",
                   `depth-${ring}`,
@@ -366,6 +446,7 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
                   target !== undefined && "target",
                   target && "attack",
                   hints.includes(sector.id) && "hint",
+                  taken && "taken",
                 ];
                 return (
                   // biome-ignore lint/a11y/useSemanticElements: un <button> no cabe dentro de un SVG.
@@ -377,6 +458,7 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
                     aria-label={label(sector)}
                     aria-pressed={sector.id === selected}
                     data-sector={sector.id}
+                    style={taken && since(taken.taken.get(sector.id) ?? 0)}
                     onClick={() => onPick?.(sector.id)}
                     onKeyDown={(event: KeyboardEvent) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
@@ -389,21 +471,29 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
                     ) : (
                       <path className="face" d={wedge(inner, outer, arc, sector.id)} />
                     )}
-                    {!sector.revealed && (
-                      <path className="veil" d={wedge(inner, outer, arc, sector.id)} />
+                    {(!sector.revealed || flipped) && (
+                      <path
+                        key={flipped?.id}
+                        className={flipped ? "veil lifted" : "veil"}
+                        style={flipped && since(flipped.flipped.get(sector.id) ?? 0)}
+                        d={wedge(inner, outer, arc, sector.id)}
+                      />
                     )}
-                    {faction && ring > 0 && <path className="rim" d={rimArc(outer - 7, arc)} />}
+                    {faction && ring > 0 && (
+                      <path key={taken?.id} className="rim" d={rimArc(outer - 7, arc)} />
+                    )}
                     <g
                       className="upright"
                       style={{ "--x": `${x}px`, "--y": `${y}px` } as CSSProperties}
                     >
-                      <g transform={ring === 0 ? undefined : "scale(0.92)"}>
+                      <g transform={ring === 0 ? undefined : `scale(${SHRINK})`}>
                         <SectorContent
                           sector={sector}
                           owner={owner}
                           tall={tall}
                           low={low}
-                          lean={ring > 1 ? Math.sin(heading) * 34 : 0}
+                          shows={shows}
+                          lean={ring > 1 ? sine * 34 : 0}
                         />
                       </g>
                       {target && (
@@ -427,6 +517,7 @@ export function Board({ view, selected, targets, hints = [], preview, onPick }: 
             <EffectMark key={effectKey(effect)} view={view} effect={effect} preview={preview} />
           ))}
       </g>
+      <Pieces view={view} shows={shows} covered={covered} />
     </svg>
   );
 }

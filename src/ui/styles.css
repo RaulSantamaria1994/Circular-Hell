@@ -933,6 +933,8 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   width: min(100%, 100dvh - 90px);
   font-family: var(--title);
   user-select: none;
+  /* Las tropas que caen sobre una ciudadela de arriba vienen de fuera. */
+  overflow: visible;
 }
 .board-bed {
   fill: var(--ink);
@@ -953,6 +955,13 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .face {
   fill: var(--land-3);
   transition: fill 200ms;
+}
+/* El color cambia cuando llegan las tropas. */
+.taken .face {
+  transition-delay: var(--at);
+}
+.taken .rim {
+  animation: show 200ms var(--at) backwards;
 }
 .depth-2 .face {
   fill: var(--land-2);
@@ -1013,13 +1022,13 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .sector path:not(.face, .rim, .veil) {
   fill: currentColor;
 }
-.sector text {
+:is(.sector, .pieces) text {
   fill: currentColor;
   font-size: 42px;
   font-weight: 700;
   text-anchor: middle;
 }
-.sector .token circle {
+:is(.sector, .pieces) .token circle {
   fill: var(--die, var(--paper-light));
   stroke: var(--ink);
   stroke-width: 4;
@@ -1027,15 +1036,15 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .token image {
   clip-path: url("#coin");
 }
-.sector .token.elite > circle {
+:is(.sector, .pieces) .token.elite > circle {
   stroke: var(--gold);
   stroke-width: 7;
 }
-.sector .token .token-badge {
+:is(.sector, .pieces) .token .token-badge {
   fill: var(--ink);
   stroke-width: 0;
 }
-.sector .token .token-count {
+:is(.sector, .pieces) .token .token-count {
   fill: var(--paper-light);
   font-size: 32px;
 }
@@ -1058,6 +1067,136 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .sector .odds text {
   fill: var(--ink);
   font-size: 36px;
+}
+
+/*
+ * Lo que se mueve. Va encima del tablero, que ya está como queda, y no se toca. Sin animación no se
+ * ve, y por eso con «reducir movimiento» las fichas están directamente en su sitio.
+ */
+.pieces {
+  pointer-events: none;
+}
+.fall > path {
+  fill: var(--ink);
+}
+.flight,
+.fall {
+  opacity: 0;
+  animation: fly 450ms var(--at) cubic-bezier(0.4, 0, 0.3, 1);
+}
+.fall {
+  animation: fall 600ms var(--at) ease-in;
+}
+/* Un poco antes, para que la ficha no parpadee al llegar. */
+.landing {
+  animation: show 1ms calc(var(--at) - 30ms) backwards;
+}
+.stamp {
+  animation: stamp 320ms ease-in;
+}
+.turned {
+  animation: unfold 260ms var(--at) ease-out backwards;
+}
+.sector .veil.lifted {
+  opacity: 0;
+  animation: lift 260ms var(--at) backwards;
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fly {
+  from {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(0.92);
+  }
+  50% {
+    transform: translate(
+        calc((var(--x) + var(--to-x)) / 2),
+        calc((var(--y) + var(--to-y)) / 2 - 14px)
+      )
+      scale(1.25);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.92);
+  }
+}
+@keyframes fall {
+  from {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(0.92);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(var(--x), calc(var(--y) - 16px)) rotate(-24deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 46px)) rotate(85deg) scale(0.5);
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+}
+@keyframes unfold {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* La cosecha, del tablero a la bolsa. */
+.loot {
+  position: fixed;
+  z-index: 4;
+  top: -19px;
+  left: -19px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  animation: gather 750ms var(--at) cubic-bezier(0.5, 0, 0.6, 1);
+}
+@keyframes gather {
+  from {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(var(--x), calc(var(--y) - 16px)) scale(1.3);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.8);
+  }
+}
+.purse b {
+  display: inline-block;
+  animation: bump 320ms;
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.35);
+  }
 }
 
 /* Cartas en curso. No se tocan: el dedo llega al sector que hay debajo. */
@@ -1195,6 +1334,7 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   padding: 0;
   background: none;
   line-height: 0;
+  opacity: 1;
 }
 .side .dice [aria-expanded="true"] {
   outline: 3px solid var(--rubric);
@@ -1215,7 +1355,21 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 .die {
   width: 46px;
   fill: var(--ink);
-  animation: roll 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+/* En la mano, rodando y al caer. */
+.shaking .die {
+  animation: shake 160ms linear infinite alternate;
+}
+.shaking .die:nth-child(even),
+.shaking button:nth-child(even) .die {
+  animation-duration: 130ms;
+  animation-direction: alternate-reverse;
+}
+.rolling .die {
+  animation: tumble 320ms linear infinite;
+}
+.dice .settled .die {
+  animation: settle 240ms ease-out;
 }
 .die .body {
   fill: #fffaf0;
@@ -1292,11 +1446,57 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 }
 .rules .die {
   width: 36px;
-  animation: none;
 }
-@keyframes roll {
+@keyframes shake {
   from {
-    transform: rotate(-200deg) scale(0.4);
+    transform: translate(-3px, 2px) rotate(-14deg);
+  }
+  to {
+    transform: translate(3px, -3px) rotate(13deg);
+  }
+}
+@keyframes tumble {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-12px) rotate(180deg);
+  }
+  to {
+    transform: translateY(0) rotate(360deg);
+  }
+}
+@keyframes settle {
+  from {
+    transform: translateY(-8px) scale(1.25);
+  }
+  60% {
+    transform: scale(0.94);
+  }
+}
+/* Mantener pulsado no selecciona texto ni desplaza el diálogo. */
+.throw {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.untold {
+  visibility: hidden;
+}
+/* El tablero, la bolsa y las misiones ya están como acaba la ronda: nada de eso se ve sin tirar. */
+.battle:has(.throw)::backdrop {
+  background: rgb(20 2 6);
+}
+/* Una batalla se abre cuando han llegado las tropas. Mientras, no recoge toques. */
+.battle.coming,
+.battle.coming::backdrop {
+  animation: open 200ms 450ms backwards;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 .handoff {
@@ -1532,7 +1732,8 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::backdrop {
     animation: none !important;
     transition: none !important;
   }
