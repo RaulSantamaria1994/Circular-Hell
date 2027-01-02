@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameView } from "../src/engine/index.ts";
 import { LOOP_MARGIN, LOOPS, layersOf, takesOf, tensionOf } from "../src/ui/audio.ts";
+import { SoundPanel } from "../src/ui/SoundPanel.tsx";
 import { type Cue, clipOf, SCORES } from "../src/ui/sound.ts";
 
 const SOUNDS = "src/ui/sounds";
@@ -136,6 +139,15 @@ describe("tocar los sonidos", () => {
     vi.unstubAllGlobals();
   });
 
+  it("cada volumen lleva su nombre", () => {
+    const html = renderToStaticMarkup(createElement(SoundPanel, { onClose: () => undefined }));
+    const labels = [...html.matchAll(/<label.*?<\/label>/g)].map(([label]) => label);
+    expect(labels).toHaveLength(2);
+    // Una etiqueta nombra al primer elemento de formulario que lleva dentro, y `output` lo es.
+    for (const label of labels)
+      expect(label.match(/<(input|output|button|meter)/)?.[1]).toBe("input");
+  });
+
   it("sin audio, vibración ni almacenamiento no falla", async () => {
     vi.resetModules();
     vi.stubGlobal("document", { hidden: false });
@@ -170,6 +182,17 @@ describe("tocar los sonidos", () => {
       "lava",
       "pulse",
     ]);
+  });
+
+  it("volver a la página sin haber tocado nada no pide el audio", async () => {
+    const { followPage, page, request, contexts } = await browser();
+    for (const hidden of [true, false]) {
+      page.hidden = hidden;
+      followPage();
+    }
+    await settle();
+    expect(contexts).toEqual([]);
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("apagado ni suena, ni vibra, ni descarga nada", async () => {

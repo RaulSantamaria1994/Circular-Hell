@@ -140,6 +140,8 @@ export function cuesOf(
   const heard = new Set(cues.filter((cue) => cue !== null));
   // La batalla ya cuenta la marcha, y el final de la partida, todo lo demás.
   if (heard.has("battleWon") || heard.has("battleLost")) heard.delete("march");
+  // Quien elige pecado el último puede empezar turno: suena el turno, y las monedas llegan a tiempo.
+  if (heard.has("turn")) heard.delete("card");
   if (heard.has("victory")) return ["victory"];
   if (heard.has("defeat")) return ["defeat"];
   return [...heard];

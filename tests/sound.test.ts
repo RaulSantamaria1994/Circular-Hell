@@ -35,6 +35,12 @@ describe("qué suena", () => {
     ]);
   });
 
+  it("si elegir pecado empieza el turno, las monedas no esperan también a la carta", () => {
+    const [pick, turn, harvest] = ["pick", "turn", "harvest"].map((type) => ({ type, player: 0 }));
+    expect(cues(pick)).toEqual(["card"]);
+    expect(cues(pick, turn, harvest)).toEqual(["turn", "coins"]);
+  });
+
   it("una batalla suena según cómo le va a la persona, ataque o defienda", () => {
     expect(cues(battle(0, 1, true))).toEqual(["battleWon"]);
     expect(cues(battle(0, null, false))).toEqual(["battleLost"]);

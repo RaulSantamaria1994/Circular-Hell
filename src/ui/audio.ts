@@ -99,10 +99,11 @@ export function wakeSound(): void {
   mixLayers();
 }
 
-/** Con la página oculta no suena nada. */
+/** Con la página oculta no suena nada. Sin un toque antes no hay nada que parar ni que reanudar. */
 export function followPage(): void {
+  if (!desk) return;
   if (!document.hidden) wakeSound();
-  else if (desk?.context.state === "running") desk.context.suspend().catch(() => undefined);
+  else if (desk.context.state === "running") desk.context.suspend().catch(() => undefined);
 }
 
 /** Lleva el ambiente a esta tensión, o lo apaga poco a poco con `null`. */

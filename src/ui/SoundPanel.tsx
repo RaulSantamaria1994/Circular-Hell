@@ -20,7 +20,7 @@ export function SoundPanel({ onClose }: { onClose: () => void }) {
       {CHANNELS.map(([channel, name, what]) => (
         <label key={channel} className="volume">
           <b>{name}</b>
-          <output>{Math.round(volume[channel] * 10)}</output>
+          <span aria-hidden="true">{Math.round(volume[channel] * 10)}</span>
           <input
             type="range"
             max={10}
