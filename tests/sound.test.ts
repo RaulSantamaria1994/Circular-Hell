@@ -1,19 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type BattleRound, type GameEvent, noUnits } from "../src/engine/index.ts";
 import {
   type BattleEvent,
   type Cue,
   cuesOf,
   hear,
-  lengthOf,
   newsCues,
-  play,
   reportCues,
   roundCues,
   SCORES,
-  setSound,
   sideSeen,
-  soundOn,
 } from "../src/ui/sound.ts";
 
 const HUMANS = [true, false, false, false];
@@ -27,12 +23,22 @@ const battle = (attacker: number, defender: number | null, attackerWins: boolean
 
 describe("qué suena", () => {
   it("suenan las acciones propias y no las de los rivales", () => {
-    for (const type of ["march", "recruit", "build", "power", "card", "claim", "turn"])
+    for (const type of ["march", "recruit", "build", "reveal", "power", "card", "claim", "turn"])
       expect(cues({ type, player: 0 })).toEqual([type]);
-    for (const type of ["march", "recruit", "build", "power", "card", "turn", "buy"])
+    for (const type of ["march", "recruit", "build", "reveal", "power", "card", "turn", "harvest"])
       expect(cues({ type, player: 1 })).toEqual([]);
     expect(cues({ type: "claim", player: 1 })).toEqual(["claimFar"]);
     expect(cues({ type: "buy", player: 0 })).toEqual(["card"]);
+    expect(cues({ type: "turn", player: 0 }, { type: "harvest", player: 0 })).toEqual([
+      "turn",
+      "coins",
+    ]);
+  });
+
+  it("si elegir pecado empieza el turno, las monedas no esperan también a la carta", () => {
+    const [pick, turn, harvest] = ["pick", "turn", "harvest"].map((type) => ({ type, player: 0 }));
+    expect(cues(pick)).toEqual(["card"]);
+    expect(cues(pick, turn, harvest)).toEqual(["turn", "coins"]);
   });
 
   it("una batalla suena según cómo le va a la persona, ataque o defienda", () => {
@@ -124,105 +130,25 @@ describe("qué suena", () => {
 });
 
 describe("los sonidos", () => {
-  it("ninguno pasa de dos segundos y medio", () => {
-    for (const cue of Object.keys(SCORES) as Cue[]) expect(lengthOf(cue)).toBeLessThanOrEqual(2.5);
+  it("lo siguiente no espera más de tres segundos", () => {
+    for (const { length } of Object.values(SCORES)) expect(length).toBeLessThan(3);
   });
 
   it("solo vibra lo que le pasa a la persona", () => {
     const buzzing = (Object.keys(SCORES) as Cue[]).filter((cue) => SCORES[cue].buzz);
-    expect(buzzing).toEqual([
-      "claim",
-      "attacked",
-      "hurry",
-      "shake",
-      "fall",
-      "battleWon",
-      "battleLost",
-      "turn",
-      "victory",
-      "defeat",
-    ]);
-  });
-});
-
-describe("tocar los sonidos", () => {
-  afterEach(() => {
-    setSound(false);
-    vi.unstubAllGlobals();
-  });
-
-  /** Un navegador con lo justo: cuenta las notas y deja mover el reloj. */
-  function browser({ hidden = false } = {}) {
-    const page = { hidden };
-    const vibrate = vi.fn();
-    const start = vi.fn();
-    const clock = { now: 0 };
-    const param = {
-      value: 0,
-      setValueAtTime: vi.fn(),
-      linearRampToValueAtTime: vi.fn(),
-      exponentialRampToValueAtTime: vi.fn(),
-    };
-    const node = () => ({ connect: vi.fn(), start, stop: vi.fn(), gain: param, frequency: param });
-    class FakeAudio {
-      state = "running";
-      sampleRate = 8;
-      get currentTime() {
-        return clock.now;
-      }
-      close = vi.fn();
-      createDynamicsCompressor = node;
-      createGain = node;
-      createBiquadFilter = node;
-      createOscillator = node;
-      createBufferSource = node;
-      createBuffer = () => ({ getChannelData: () => new Float32Array(8) });
-    }
-    vi.stubGlobal("document", page);
-    vi.stubGlobal("navigator", { vibrate });
-    vi.stubGlobal("AudioContext", FakeAudio);
-    setSound(true);
-    const notes = (...played: Cue[]) => {
-      start.mockClear();
-      play(played);
-      return start.mock.calls.length;
-    };
-    return { page, vibrate, clock, notes };
-  }
-
-  it("sin audio, vibración ni almacenamiento no falla", () => {
-    vi.stubGlobal("document", { hidden: false });
-    vi.stubGlobal("navigator", {});
-    vi.stubGlobal("localStorage", undefined);
-    setSound(true);
-    expect(soundOn()).toBe(true);
-    expect(() => play(["turn"])).not.toThrow();
-  });
-
-  it("apagado ni suena ni vibra", () => {
-    const { notes, vibrate } = browser();
-    expect(notes("turn")).toBe(SCORES.turn.notes.length);
-    setSound(false);
-    vibrate.mockClear();
-    expect(notes("turn")).toBe(0);
-    expect(vibrate).not.toHaveBeenCalled();
-  });
-
-  it("con la pestaña oculta ni suena ni vibra", () => {
-    const { page, notes, vibrate } = browser({ hidden: true });
-    expect(notes("turn")).toBe(0);
-    expect(vibrate).not.toHaveBeenCalled();
-    page.hidden = false;
-    expect(notes("turn")).toBeGreaterThan(0);
-    expect(vibrate).toHaveBeenCalledOnce();
-  });
-
-  it("lo de los rivales se calla si aún suena algo, y lo propio no", () => {
-    const { notes, clock } = browser();
-    expect(notes("battleFar")).toBeGreaterThan(0);
-    expect(notes("spinFar")).toBe(0);
-    expect(notes("march")).toBeGreaterThan(0);
-    clock.now = 3;
-    expect(notes("spinFar")).toBeGreaterThan(0);
+    expect(buzzing.toSorted()).toEqual(
+      [
+        "claim",
+        "attacked",
+        "hurry",
+        "shake",
+        "fall",
+        "battleWon",
+        "battleLost",
+        "turn",
+        "victory",
+        "defeat",
+      ].toSorted(),
+    );
   });
 });

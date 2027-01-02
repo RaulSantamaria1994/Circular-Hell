@@ -4,13 +4,13 @@ import "@fontsource/alegreya/latin-700.css";
 import "./styles.css";
 import { StrictMode, useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { followPage, wakeSound } from "./audio.ts";
 import { codeOf, hashOf } from "./connection.ts";
 import { Game } from "./Game.tsx";
 import { Menu } from "./Menu.tsx";
 import { rematch } from "./newMatch.ts";
 import { Online } from "./Online.tsx";
 import { Rules } from "./Rules.tsx";
-import { wakeSound } from "./sound.ts";
 import type { Match } from "./storage.ts";
 import { type Pace, useMatch } from "./useMatch.ts";
 
@@ -89,6 +89,7 @@ function App() {
 }
 
 document.addEventListener("click", wakeSound, { capture: true });
+document.addEventListener("visibilitychange", followPage);
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
