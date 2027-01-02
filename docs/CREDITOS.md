@@ -1,6 +1,6 @@
 # Créditos
 
-Las ilustraciones del juego son grabados antiguos hechos por personas. Vienen de libros digitalizados y son de dominio público. Los símbolos y las caras de los dados no vienen de ningún libro: se dibujaron para este juego y están en `src/ui/icons.tsx`.
+Las ilustraciones del juego son grabados antiguos hechos por personas, y los sonidos, grabaciones de cosas e instrumentos de verdad. Los grabados vienen de libros digitalizados y son de dominio público. Los símbolos y las caras de los dados no vienen de ningún libro: se dibujaron para este juego y están en `src/ui/icons.tsx`.
 
 ## Ilustraciones
 
@@ -80,6 +80,49 @@ Se ha recortado cada figura, se ha quitado el papel para dejar solo la tinta y s
 
 También se han quitado las firmas y todo lo escrito dentro de los dibujos, para que solo se vea la imagen. Quién hizo cada uno se dice aquí y en las reglas del juego. Donde la letra pisaba el dibujo, el hueco se ha rellenado con la trama de al lado: en el mostrador de `sins/greed.webp`, en el cielo de `cards/maelstrom.webp` y en la pared de `buildings/mine.webp`. En `cards/exchange.webp` se ha rehecho igual un trozo de la tienda de la derecha, que en el libro digitalizado tapa un dedo.
 
+## Sonidos
+
+| Fichero de `src/ui/sounds/` | Qué se oye | De dónde sale |
+| --- | --- | --- |
+| `march-1.mp3`, `march-2.mp3`, `march-3.mp3` | Piezas que se arrastran y se posan en la madera | Kenney, Casino Audio e Impact Sounds |
+| `recruit-1.mp3`, `recruit-2.mp3` | Piezas que caen sobre el tablero | Kenney, Impact Sounds y Casino Audio |
+| `build-1.mp3`, `build-2.mp3` | Un pico en la piedra, madera y bombo | Kenney, Impact Sounds; VSCO 2, bombo |
+| `reveal-1.mp3`, `reveal-2.mp3` | Una loseta que se da la vuelta | Kenney, RPG Audio e Impact Sounds |
+| `power.mp3` | Un libro que se abre, una página y un timbal | Kenney, RPG Audio; VSCO 2, timbal |
+| `card-1.mp3`, `card-2.mp3`, `card-3.mp3`, `card-4.mp3` | Una carta que se desliza y se posa | Kenney, Casino Audio |
+| `coins-1.mp3`, `coins-2.mp3` | Un puñado de monedas y fichas | Kenney, RPG Audio y Casino Audio |
+| `spin-1.mp3`, `spin-2.mp3` | El anillo: madera que cruje, más lenta que en la grabación, y encaja con un golpe | Kenney, RPG Audio, Casino Audio e Impact Sounds; VSCO 2, bombo |
+| `shake-1.mp3`, `shake-2.mp3`, `shake-3.mp3` | Dados que se agitan en la mano | Kenney, Casino Audio |
+| `dice-1.mp3`, `dice-2.mp3`, `dice-3.mp3` | Dados que caen | Kenney, Casino Audio |
+| `kill-1.mp3`, `kill-2.mp3` | Un tajo y piezas que caen | Kenney, RPG Audio e Impact Sounds |
+| `fall-1.mp3`, `fall-2.mp3` | Piezas propias que caen y un bombo lejano | Kenney, Impact Sounds; VSCO 2, bombo |
+| `parry-1.mp3`, `parry-2.mp3` | Hierro contra hierro | Kenney, Impact Sounds y RPG Audio |
+| `hurry.mp3` | Cuatro golpes de caja china | VCSL, *woodblock* |
+| `superior.mp3` | Dos notas de trompa | VSCO 2, trompa |
+| `claim.mp3` | Trompas, tuba, timbal y campana | VSCO 2, trompa, tuba y timbal; Kenney, Impact Sounds |
+| `attacked.mp3` | Trompa, trombón y bombo | VSCO 2, trompa, trombón y bombo |
+| `won.mp3`, `lost.mp3` | Trompa, trombón, tuba y percusión | VSCO 2, trompa, trombón, tuba, timbal y bombo |
+| `turn.mp3` | Dos campanadas, con una trompa por debajo | Kenney, Impact Sounds; VSCO 2, trompa |
+| `victory.mp3` | Trompas, trombón, tuba, percusión y campana | VSCO 2, trompa, trombón, tuba, timbal y bombo; Kenney, Impact Sounds |
+| `defeat.mp3` | Violonchelos y tuba que bajan, bombo y campana | VSCO 2, violonchelos, tuba, trombón y bombo; Kenney, Impact Sounds |
+| `lava.mp3` | La lava del volcán Benbow, desde el borde del cráter | Ambrym, Vanuatu, 2011 |
+| `fire.mp3` | Una hoguera | Neuffen, Alemania, 2020 |
+| `drone.mp3` | Violonchelos graves, sin parar | VSCO 2, violonchelos |
+| `pulse.mp3` | Un latido de bombo y timbal | VSCO 2, bombo y timbal |
+
+### Los autores
+
+- [Kenney](https://kenney.nl), con licencia CC0: [Casino Audio](https://kenney.nl/assets/casino-audio), [RPG Audio](https://kenney.nl/assets/rpg-audio) e [Impact Sounds](https://kenney.nl/assets/impact-sounds).
+- Versilian Studios y Sam Gossner, con licencia CC0: las bibliotecas de instrumentos [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) y [VCSL](https://github.com/sgossner/VCSL).
+- La lava la grabó spaxwax y es de dominio público: [*Lava on the rim of Benbow Volcano in Ambrym*](https://archive.org/details/aporee_21162_24586).
+- La hoguera la grabó Hoerma y es de dominio público: [*fireplace*](https://archive.org/details/aporee_51595_58876).
+
+Las dos últimas vienen del mapa sonoro [radio aporee](https://aporee.org/maps/).
+
+### Qué se ha cambiado
+
+Cada efecto mezcla varias de esas grabaciones, recortadas, a un volumen parejo y con algo de eco. Las melodías de los avisos se compusieron para este juego y se montaron nota a nota con los instrumentos grabados. Las cuatro capas del ambiente (`lava`, `fire`, `drone` y `pulse`) tienen el final fundido con el principio, para que den la vuelta sin corte.
+
 ## Letras
 
 - [Grenze Gotisch](https://github.com/Omnibus-Type/Grenze-Gotisch), de Omnibus-Type, en los títulos.
@@ -87,6 +130,8 @@ También se han quitado las firmas y todo lo escrito dentro de los dibujos, para
 
 Las dos tienen licencia SIL Open Font License 1.1.
 
-## Añadir una imagen
+## Añadir una imagen o un sonido
 
 Cada fichero de `src/ui/art/` tiene su fila en la tabla, con el libro y la página o la lámina: lo comprueba `tests/art.test.ts`. Solo entran imágenes hechas por personas y de dominio público o con una licencia que permita usarlas aquí.
+
+Cada fichero de `src/ui/sounds/` tiene también su fila, con lo que se oye y de quién es: lo comprueba `tests/audio.test.ts`. Solo entran grabaciones de cosas, personas o instrumentos reales, de dominio público o con licencia CC0.

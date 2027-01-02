@@ -321,6 +321,23 @@ button[aria-pressed="true"]:not(.demon, .quiet) {
   color: var(--ink-dim);
   text-overflow: ellipsis;
 }
+.volume {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+}
+.volume :is(input, small) {
+  grid-column: 1 / -1;
+}
+.volume input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.volume small {
+  color: var(--ink-dim);
+}
 .problem,
 .field small {
   color: var(--rubric);

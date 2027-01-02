@@ -84,6 +84,31 @@ export function keepHeard(room: string, fighting: boolean): Heard {
   };
 }
 
+/** Los volúmenes van de 0 a 1. Callarlo todo no los cambia. */
+export interface Volume {
+  on: boolean;
+  effects: number;
+  ambience: number;
+}
+
+const SOUND = "circular-hell:sonido";
+const VOLUME = "circular-hell:volumen";
+
+export function loadVolume(): Volume {
+  const [effects, ambience] = (read(VOLUME) ?? "").split(" ").map(Number.parseFloat);
+  const level = (saved: number | undefined, usual: number) =>
+    saved !== undefined && saved >= 0 && saved <= 1 ? saved : usual;
+  return {
+    on: read(SOUND) !== "no",
+    effects: level(effects, 0.8),
+    ambience: level(ambience, 0.5),
+  };
+}
+export function saveVolume({ on, effects, ambience }: Volume): void {
+  write(SOUND, on ? "sí" : "no");
+  write(VOLUME, `${effects} ${ambience}`);
+}
+
 const DEVICE = "circular-hell:dispositivo";
 const NICKNAME = "circular-hell:apodo";
 const ROOM = "circular-hell:sala";

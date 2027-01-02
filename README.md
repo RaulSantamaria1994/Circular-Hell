@@ -1,6 +1,6 @@
 # Circular Hell
 
-Juego de mesa 4X digital para cuatro demonios en un infierno de anillos que giran. Se juega en el navegador, en ordenador y en móvil, de una a cuatro personas en el mismo dispositivo. La IA lleva los demonios que falten, en tres niveles de dificultad. Tiene sonido y, en los móviles que lo permiten, vibración; un botón los apaga.
+Juego de mesa 4X digital para cuatro demonios en un infierno de anillos que giran. Se juega en el navegador, en ordenador y en móvil, de una a cuatro personas en el mismo dispositivo. La IA lleva los demonios que falten, en tres niveles de dificultad. Suena a mesa, con un ambiente de lava y fuego, y vibra en los móviles que lo permiten; el botón «Sonido» cambia el volumen o lo calla todo.
 
 ## Requisitos
 

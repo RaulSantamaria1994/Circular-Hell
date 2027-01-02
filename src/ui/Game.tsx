@@ -1,4 +1,4 @@
-import { type CSSProperties, useLayoutEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
   type Action,
   CARDS,
@@ -22,6 +22,7 @@ import {
   whyNot,
 } from "../engine/index.ts";
 import { DemonFace, Engraving, Portrait } from "./art.tsx";
+import { setTension, tensionOf, volumeNow } from "./audio.ts";
 import { BattleChoice, BattleReport } from "./BattleDialogs.tsx";
 import { Board } from "./Board.tsx";
 import { wallsText } from "./battleText.ts";
@@ -49,7 +50,7 @@ import {
 } from "./plan.ts";
 import { SectorPanel } from "./SectorPanel.tsx";
 import { SinChoice, Sins, SinTag } from "./Sins.tsx";
-import { setSound, soundOn } from "./sound.ts";
+import { SoundPanel } from "./SoundPanel.tsx";
 import { keepHeard } from "./storage.ts";
 import {
   AIM_TEXT,
@@ -107,12 +108,15 @@ export function Game({
   // A distancia el turno se puede acabar solo, con algo a medio preparar.
   if (!myTurn && intent.type !== "none") setIntent(NONE);
   const [tab, setTab] = useState<Tab>("missions");
-  const [sound, setSoundState] = useState(soundOn);
+  const [mixing, setMixing] = useState(false);
   const [chronicle, setChronicle] = useState(false);
   /** Las rondas que se han mirado de una batalla. La última puede jugarse sola, sin haberla visto. */
   const [watched, setWatched] = useState({ battle: 0, rounds: 0 });
   const seenOf = (id: number) => (watched.battle === id ? watched.rounds : 0);
   const [heard] = useState(() => keepHeard(room, view.battle !== null));
+  const tension = tensionOf(view);
+  useEffect(() => setTension(tension), [tension]);
+  useEffect(() => () => setTension(null), []);
   // La portada y la sala son más largas que la pantalla: la partida se abre por el tablero.
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -398,16 +402,8 @@ export function Game({
               IA rápida
             </button>
           )}
-          <button
-            type="button"
-            className="quiet"
-            aria-pressed={sound}
-            onClick={() => {
-              setSound(!sound);
-              setSoundState(!sound);
-            }}
-          >
-            Sonido
+          <button type="button" className="quiet" onClick={() => setMixing(true)}>
+            {volumeNow().on ? "Sonido" : "Sin sonido"}
           </button>
           <button type="button" className="quiet" onClick={onExit}>
             Salir
@@ -502,6 +498,7 @@ export function Game({
           </button>
         </Dialog>
       )}
+      {mixing && <SoundPanel onClose={() => setMixing(false)} />}
       {online && !over && (online.away || online.lost) && (
         <div className="notice" role="alert">
           <p>

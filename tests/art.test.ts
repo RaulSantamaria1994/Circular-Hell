@@ -11,7 +11,7 @@ const credits = readFileSync("docs/CREDITOS.md", "utf8");
 it("cada imagen tiene su fila, con lo que es, el libro y la página", () => {
   const rows = credits
     .split("\n")
-    .filter((line) => line.startsWith("| `"))
+    .filter((line) => line.startsWith("| `") && line.includes(".webp`"))
     .map((line) => line.split("|").map((cell) => cell.trim()));
   const named = rows.flatMap(([, names]) =>
     [...names.matchAll(/`([\w/-]+\.webp)`/g)].map(([, name]) => name),
