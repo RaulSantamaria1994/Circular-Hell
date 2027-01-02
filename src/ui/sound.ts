@@ -20,6 +20,7 @@ export type Cue =
   | "claimFar"
   | "attacked"
   | "hurry"
+  | "shake"
   | "dice"
   | "superior"
   | "kill"
@@ -126,6 +127,7 @@ export const SCORES: Record<Cue, Score> = {
     notes: [0, 0.18, 0.36].flatMap((at) => bell(at, A4, 0.24, 0.3)),
     buzz: [60, 60, 60, 60, 60],
   },
+  shake: { notes: rattle(0.5), buzz: [15] },
   dice: { notes: rattle(1.1) },
   superior: { notes: [...horn(0, A3, 0.1, 0.12), ...horn(0.12, D4, 0.11, 0.26)] },
   // Un tajo y el golpe.
@@ -236,11 +238,11 @@ export function cuesOf(
   return [...heard];
 }
 
-/** Lo que suena al descubrir una ronda de batalla, desde el bando de quien mira. */
+/** Lo que suena al caer los dados de una ronda, desde el bando de quien mira. */
 export function roundCues(round: BattleRound, mine: Side): Cue[] {
   const killed = countUnits(round[otherSide(mine)].losses) > 0;
   const lost = countUnits(round[mine].losses) > 0;
-  const cues: Cue[] = ["dice"];
+  const cues: Cue[] = [];
   if (round.superior === mine) cues.push("superior");
   if (killed) cues.push("kill");
   if (lost) cues.push("fall");
@@ -263,11 +265,14 @@ export const newsCues = (events: GameEvent[], humans: boolean[], holder: PlayerI
 /** Las rondas de batalla que ya han sonado. */
 export type Heard = Set<string>;
 
+const roundKey = (battle: number, index: number) => `${battle}:${index}`;
+export const wasHeard = (heard: Heard, battle: number, index: number): boolean =>
+  heard.has(roundKey(battle, index));
+
 /** Apunta que suena una ronda. Devuelve `false` si ya había sonado. */
 export function hear(heard: Heard, battle: number, index: number): boolean {
-  const key = `${battle}:${index}`;
-  if (heard.has(key)) return false;
-  heard.add(key);
+  if (wasHeard(heard, battle, index)) return false;
+  heard.add(roundKey(battle, index));
   return true;
 }
 

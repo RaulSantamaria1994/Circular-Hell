@@ -75,18 +75,25 @@ export function useNews(
   holder: PlayerId | null,
   fromStart = false,
 ): [BattleEvent | null, () => void] {
+  const last = events.at(-1)?.id ?? 0;
   const [battle, setBattle] = useState<BattleEvent | null>(null);
-  const seen = useRef(fromStart ? 0 : (events.at(-1)?.id ?? 0));
-  useEffect(() => {
-    const fresh = events.filter((event) => event.id > seen.current);
-    seen.current = events.at(-1)?.id ?? 0;
-    play(newsCues(fresh, people, holder));
-    const shown = fresh.findLast(
+  const [read, setRead] = useState(fromStart ? 0 : last);
+  // Al dibujar y no después: el tablero tiene que saber ya que la batalla lo tapa.
+  if (read !== last) {
+    setRead(last);
+    const shown = events.findLast(
       (event): event is BattleEvent =>
+        event.id > read &&
         event.type === "battle" &&
         [event.attack.player, event.defense.player].some((id) => id !== null && people[id]),
     );
     if (shown) setBattle(shown);
+  }
+  const heard = useRef(read);
+  useEffect(() => {
+    const fresh = events.filter((event) => event.id > heard.current);
+    heard.current = events.at(-1)?.id ?? 0;
+    play(newsCues(fresh, people, holder));
   }, [events, people, holder]);
   return [battle, useCallback(() => setBattle(null), [])];
 }

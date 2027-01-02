@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo, useState } from "react";
 import {
   type Action,
   CARDS,
@@ -35,6 +35,7 @@ import { HelpDialog, type Sheet, Why } from "./HelpPanel.tsx";
 import { because } from "./help.ts";
 import { Icon } from "./icons.tsx";
 import { Missions, ReadyMissions } from "./Missions.tsx";
+import { type Show, useShows } from "./motion.ts";
 import { Powers } from "./Powers.tsx";
 import {
   battleId,
@@ -116,6 +117,8 @@ export function Game({
   const [choice, setChoice] = useState({ at: "", open: true });
   const choiceAt = `${view.round} ${turnOf}`;
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  // Con una batalla que leer o el dispositivo por pasar, el tablero está tapado.
+  const shows = useShows(view, battle !== null || handoff !== null);
   const me = view.players[view.viewer];
   const sector = selected === null ? null : view.sectors[selected];
 
@@ -215,6 +218,7 @@ export function Game({
           targets={targets}
           hints={intent.type === "none" ? prompt?.hints : undefined}
           preview={previewOf(view, intent)}
+          shows={shows}
           onPick={pick}
         />
         <p className="status" aria-live="polite">
@@ -232,10 +236,12 @@ export function Game({
             onClick={() => setSheet(view.viewer)}
           >
             <span>
-              <Icon name="souls" size={22} /> <b>{me.souls}</b> <small>+{income.souls}</small>
+              {/* Con otra clave, el número salta cada vez que cambia. */}
+              <Icon name="souls" size={22} /> <b key={me.souls}>{me.souls}</b>{" "}
+              <small>+{income.souls}</small>
             </span>
             <span>
-              <Icon name="brimstone" size={22} /> <b>{me.brimstone}</b>{" "}
+              <Icon name="brimstone" size={22} /> <b key={me.brimstone}>{me.brimstone}</b>{" "}
               <small>+{income.brimstone}</small>
             </span>
             {myTurn && (
@@ -403,6 +409,11 @@ export function Game({
         </nav>
       </aside>
 
+      {shows
+        .filter(({ loot }) => loot.length > 0)
+        .map((show) => (
+          <Loot key={show.id} loot={show.loot} />
+        ))}
       {battle && !over && (
         <BattleReport
           key={battle.id}
@@ -502,6 +513,35 @@ export function Game({
       {over && <Ending game={game} onExit={onExit} onRematch={onRematch} />}
     </main>
   );
+}
+
+/** La cosecha, que va de cada sector a la bolsa. Sale de donde está cada cosa en la pantalla. */
+function Loot({ loot }: { loot: Show["loot"] }) {
+  const [paths, setPaths] = useState<CSSProperties[]>([]);
+  useLayoutEffect(() => {
+    const middle = (selector: string) => {
+      const box = document.querySelector(selector)?.getBoundingClientRect();
+      return box ? [box.x + box.width / 2, box.y + box.height / 2] : [0, 0];
+    };
+    setPaths(
+      loot.map(({ sector, resource }, i) => {
+        const [x, y] = middle(`[data-sector="${sector}"] .upright`);
+        const [toX, toY] = middle(`.wealth > :nth-child(${resource === "souls" ? 1 : 2}) .icon`);
+        return {
+          "--x": `${x}px`,
+          "--y": `${y}px`,
+          "--to-x": `${toX}px`,
+          "--to-y": `${toY}px`,
+          "--at": `${i * 60}ms`,
+        } as CSSProperties;
+      }),
+    );
+  }, [loot]);
+  return paths.map((path, i) => (
+    <span key={i} className="loot" style={path} aria-hidden="true">
+      <Icon name={loot[i].resource} size={24} />
+    </span>
+  ));
 }
 
 const SPIN_RINGS: SpinRing[] = [2, 3, 1];

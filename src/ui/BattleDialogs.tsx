@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type BattleRound,
   type BattleSide,
@@ -35,13 +35,11 @@ import { Die, Icon } from "./icons.tsx";
 import { battleId } from "./plan.ts";
 import {
   type BattleEvent,
-  type Cue,
   type Heard,
-  hear,
-  play,
   reportCues,
   roundCues,
   sideSeen,
+  wasHeard,
 } from "./sound.ts";
 import {
   capital,
@@ -53,6 +51,7 @@ import {
   toPlayer,
   UNIT_TEXT,
 } from "./text.ts";
+import { type Phase, shownFace, type Throw, useThrow } from "./useThrow.ts";
 
 const SIDES: Side[] = ["attack", "defense"];
 
@@ -72,13 +71,41 @@ function Troops({ units }: { units: Units }) {
   );
 }
 
-/** Lo que ha sacado un bando en una ronda. La táctica y cada dado se tocan para saber qué han hecho. */
+const diceOf = (round: BattleRound | undefined) =>
+  round ? round.attack.dice.length + round.defense.dice.length : 0;
+
+const THROW_TEXT: Record<Exclude<Phase, "landed">, string> = {
+  ready: "Tirar los dados",
+  shaking: "Suelta para tirar",
+  rolling: "Ruedan los dados",
+};
+
+/** El botón de una ronda: primero tira los dados y después sigue. */
+const ThrowButton = ({ throwing, next }: { throwing: Throw; next: string }) => (
+  <button
+    type="button"
+    className={`primary sticky${throwing.landed ? "" : " throw"}`}
+    {...throwing.hold}
+    // biome-ignore lint/a11y/noAutofocus: es la acción principal del diálogo.
+    autoFocus
+    data-autofocus
+  >
+    {throwing.phase === "landed" ? next : THROW_TEXT[throwing.phase]}
+  </button>
+);
+
+/**
+ * Lo que ha sacado un bando en una ronda. La táctica y cada dado se tocan para saber qué han hecho.
+ * Hasta que caen los dados no cuenta nada que dependa de ellos.
+ */
 function RoundPart({
   view,
   who,
   round,
   side,
   isGuard,
+  throwing: { phase, tick, landed },
+  order,
 }: {
   view: GameView;
   who: PlayerId | null;
@@ -86,6 +113,9 @@ function RoundPart({
   side: Side;
   /** Lo defiende un guardián o un Bastión vacío. */
   isGuard: boolean;
+  throwing: Throw;
+  /** Cuántos dados caen antes que los suyos. */
+  order: number;
 }) {
   const [asked, setAsked] = useState<number | null>(null);
   const { tactic, version, beaten, dice, attack, guard, support, losses } = round[side];
@@ -102,29 +132,37 @@ function RoundPart({
             <b>{version ? VERSION_TEXT[version].name : improvised(tactic)}</b>
             {version && `, ${stance.toLowerCase()}`}
             {beaten && <em>Vencida</em>}
-            {round.superior === side && <em className="best">Superioridad</em>}
+            {landed && round.superior === side && <em className="best">Superioridad</em>}
           </span>
         </summary>
-        {tacticNotes(round, side).map((note) => (
-          <p key={note}>{note}</p>
-        ))}
+        {(landed ? tacticNotes(round, side) : ["Lo que hace se sabe al tirar los dados."]).map(
+          (note) => (
+            <p key={note}>{note}</p>
+          ),
+        )}
       </details>
-      <div className="dice">
-        {dice.map((die, i) => (
-          <button
-            key={i}
-            type="button"
-            aria-expanded={i === asked}
-            onClick={() => setAsked(i === asked ? null : i)}
-          >
-            <Die {...die} />
-          </button>
-        ))}
+      <div className={`dice ${phase}`}>
+        {dice.map((die, i) => {
+          const shown = shownFace(die, order + i, phase, tick);
+          return (
+            <button
+              key={i}
+              type="button"
+              className={phase === "rolling" && shown.thrown ? "settled" : undefined}
+              disabled={!landed}
+              aria-expanded={i === asked}
+              onClick={() => setAsked(i === asked ? null : i)}
+            >
+              <Die {...die} {...shown} lost={landed ? die.lost : undefined} />
+            </button>
+          );
+        })}
       </div>
       <p className="asked" aria-live="polite">
         {asked !== null && dieNote(round, side, dice[asked])}
       </p>
-      <p className="tally">
+      {/* Ocupa su sitio antes de tirar, para que nada se mueva al caer los dados. */}
+      <p className={landed ? "tally" : "tally untold"}>
         <span role="img" aria-label={plural(attack, "ataque", "ataques")}>
           <Icon name="trident" size={18} /> {attack}
         </span>
@@ -135,7 +173,7 @@ function RoundPart({
           <Icon name="horn" size={18} /> {support}
         </span>
       </p>
-      <p>{lossText(losses, isGuard)}</p>
+      <p className={landed ? undefined : "untold"}>{lossText(losses, isGuard)}</p>
     </section>
   );
 }
@@ -145,14 +183,23 @@ const Round = ({
   round,
   who,
   guards,
+  mine,
+  throwing,
 }: {
   view: GameView;
   round: BattleRound;
   who: Fighters;
   guards: number;
+  /** El bando de quien mira: sus dados caen primero. */
+  mine: Side;
+  throwing: Throw;
 }) => (
   <div className="sides">
-    <p className="ask">Toca una táctica o un dado para saber qué ha hecho.</p>
+    <p className="ask">
+      {throwing.landed
+        ? "Toca una táctica o un dado para saber qué ha hecho."
+        : "Mantén pulsado el botón para agitar los dados."}
+    </p>
     {SIDES.map((side) => (
       <RoundPart
         key={side}
@@ -161,6 +208,8 @@ const Round = ({
         round={round}
         side={side}
         isGuard={guards > 0 && side === "defense"}
+        throwing={throwing}
+        order={side === mine ? 0 : round[mine].dice.length}
       />
     ))}
   </div>
@@ -189,13 +238,6 @@ function Tips({ tips, legend = false }: { tips: string[]; legend?: boolean }) {
       ))}
     </aside>
   );
-}
-
-/** Hace sonar cada ronda la primera vez que se enseña, sea en la batalla o en su informe. */
-function useRoundSound(heard: Heard, battle: number, index: number | null, cues: () => Cue[]) {
-  useEffect(() => {
-    if (index !== null && hear(heard, battle, index)) play(cues());
-  });
 }
 
 /** La batalla en curso de quien mira: el resultado de la última ronda y la elección de táctica. */
@@ -232,9 +274,14 @@ export function BattleChoice({
   const mine = sideOf(view, viewer);
   const played = battle?.rounds.length ?? 0;
   const shown = battle?.rounds.at(-1);
-  useRoundSound(heard, battleId(view), played > seen ? played - 1 : null, () =>
-    shown && mine ? roundCues(shown, mine) : [],
-  );
+  const throwing = useThrow({
+    heard,
+    battle: battleId(view),
+    round: played > seen ? played - 1 : null,
+    dice: diceOf(shown),
+    cues: () => (shown && mine ? roundCues(shown, mine) : []),
+    next: () => onSeen(played),
+  });
   if (!battle || !mine) return null;
 
   const { rounds, guards } = battle;
@@ -256,19 +303,18 @@ export function BattleChoice({
   if (last && rounds.length > seen)
     return (
       <Dialog title={`Ronda ${rounds.length} de ${RULES.battleRounds}`} className="battle">
-        <Round key={rounds.length} view={view} round={last} who={who} guards={guards} />
-        {learned && <Tips tips={roundTips(last, mine)} />}
+        <Round
+          key={rounds.length}
+          view={view}
+          round={last}
+          who={who}
+          guards={guards}
+          mine={mine}
+          throwing={throwing}
+        />
+        {learned && throwing.landed && <Tips tips={roundTips(last, mine)} />}
         {time}
-        <button
-          type="button"
-          className="primary sticky"
-          onClick={() => onSeen(rounds.length)}
-          // biome-ignore lint/a11y/noAutofocus: es la única acción del diálogo.
-          autoFocus
-          data-autofocus
-        >
-          Siguiente ronda
-        </button>
+        <ThrowButton throwing={throwing} next="Siguiente ronda" />
       </Dialog>
     );
 
@@ -281,7 +327,7 @@ export function BattleChoice({
   };
   const walls = wallsText(view, target);
   return (
-    <Dialog title={title} className="battle">
+    <Dialog title={title} className={rounds.length === 0 ? "battle coming" : "battle"}>
       <p>
         {sectorName(view, target)}. Ronda {rounds.length + 1} de{" "}
         {guards > 0 ? 1 : RULES.battleRounds}.{" "}
@@ -403,11 +449,19 @@ export function BattleReport({
   const [shown, setShown] = useState(Math.min(seen, rounds.length - 1));
   const winner = attackerWins ? attack : defense;
   const name = capital(playerName(view, winner.player));
-  const ended = shown >= rounds.length - 1;
+  const final = shown >= rounds.length - 1;
   const round = rounds[shown];
   const mine = sideSeen(battle, humans, view.viewer);
-  useRoundSound(heard, battle.id, shown, () => reportCues(battle, mine, shown));
-  const next = () => (ended ? onClose() : setShown(shown + 1));
+  const throwing = useThrow({
+    heard,
+    battle: battle.id,
+    round: shown,
+    dice: diceOf(round),
+    cues: () => reportCues(battle, mine, shown),
+    next: () => (final ? onClose() : setShown(shown + 1)),
+  });
+  /** Ya se sabe cómo ha acabado. */
+  const ended = final && throwing.landed;
   return (
     <Dialog
       title={ended ? (attackerWins ? `Gana ${name}` : `${name} resiste`) : `Ronda ${shown + 1}`}
@@ -417,7 +471,14 @@ export function BattleReport({
       {rounds.length > 1 && (
         <div className="segments">
           {rounds.map((_, i) => (
-            <button key={i} type="button" aria-pressed={i === shown} onClick={() => setShown(i)}>
+            <button
+              key={i}
+              type="button"
+              aria-pressed={i === shown}
+              // Una ronda sin tirar contaría cómo acaba la anterior.
+              disabled={i !== shown && i >= seen && !wasHeard(heard, battle.id, i)}
+              onClick={() => setShown(i)}
+            >
               Ronda {i + 1}
             </button>
           ))}
@@ -431,6 +492,8 @@ export function BattleReport({
           round={round}
           who={{ attack: attack.player, defense: defense.player }}
           guards={guards}
+          mine={mine}
+          throwing={throwing}
         />
       )}
       {ended && (
@@ -448,20 +511,10 @@ export function BattleReport({
           </p>
         </>
       )}
-      {learned && round && (
+      {learned && round && throwing.landed && (
         <Tips tips={[...roundTips(round, mine), ...(ended ? [endTip(battle, mine)] : [])]} />
       )}
-      <button
-        key={shown}
-        type="button"
-        className="primary sticky"
-        onClick={next}
-        // biome-ignore lint/a11y/noAutofocus: es la acción principal del diálogo.
-        autoFocus
-        data-autofocus
-      >
-        {ended ? "Seguir" : "Siguiente ronda"}
-      </button>
+      <ThrowButton key={shown} throwing={throwing} next={final ? "Seguir" : "Siguiente ronda"} />
     </Dialog>
   );
 }

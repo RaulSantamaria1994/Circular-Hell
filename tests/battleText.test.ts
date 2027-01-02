@@ -4,10 +4,14 @@ import { expect, it } from "vitest";
 import { type GameState, noUnits, viewFor } from "../src/engine/index.ts";
 import { BattleReport } from "../src/ui/BattleDialogs.tsx";
 import { lossText } from "../src/ui/battleText.ts";
+import { hear } from "../src/ui/sound.ts";
 import { act, army, finish, lastEvent, openGame, place, sectorAt } from "./helpers.ts";
 
 /** El resultado, ya acabado, de atacar con cinco Colosos lo que `defend` ponga enfrente. */
-function report(defend: (target: GameState["sectors"][number]) => void): string {
+function report(
+  defend: (target: GameState["sectors"][number]) => void,
+  { thrown = true } = {},
+): string {
   const state = openGame();
   const from = sectorAt(state, 3, 0);
   const to = sectorAt(state, 2, 0);
@@ -15,13 +19,16 @@ function report(defend: (target: GameState["sectors"][number]) => void): string 
   defend(to);
   place(from, 0, { colossus: 5 });
   const end = finish(act(state, { type: "march", from: from.id, to: to.id, units: from.units }));
+  const battle = lastEvent(end, "battle");
+  const heard = new Set<string>();
+  if (thrown) for (const i of battle.rounds.keys()) hear(heard, battle.id, i);
   return renderToStaticMarkup(
     createElement(BattleReport, {
       view: viewFor(end, 0),
       humans: [true, false, false, false],
-      battle: lastEvent(end, "battle"),
+      battle,
       seen: 3,
-      heard: new Set<string>(),
+      heard,
       onClose: () => undefined,
     }),
   );
@@ -51,4 +58,19 @@ it("el resultado habla de dados con un guardián o un Bastión vacío, y de baja
   const troops = report((to) => Object.assign(to, { owner: 1, units: army({ hound: 2 }) }));
   expect(troops).not.toMatch(/dados?\.|dados perdidos/);
   expect(troops.match(/\d de \d bajas/g)).toHaveLength(2);
+});
+
+it("hasta tirar los dados no se dice quién gana ni qué ha salido", () => {
+  const defend = (to: GameState["sectors"][number]) =>
+    Object.assign(to, { owner: 1, units: army({ hound: 2 }) });
+  const [before, after] = [report(defend, { thrown: false }), report(defend)];
+  expect(after).toMatch(/<h2>(Gana .+|.+ resiste)<\/h2>/);
+  expect(before).toMatch(/<h2>Ronda \d<\/h2>/);
+  expect(before).toContain("Tirar los dados");
+  expect(before).not.toMatch(/Superioridad|\d de \d bajas/);
+  const faces = (html: string) => html.match(/aria-label="(Coloso|Cerbero): [^"]+"/g) ?? [];
+  expect(faces(before).every((label) => label.includes("sin tirar"))).toBe(true);
+  expect(faces(after).some((label) => label.includes("sin tirar"))).toBe(false);
+  // Lo que ocupa su sitio sin contarse todavía.
+  expect(before.match(/untold/g)).toHaveLength(4);
 });
